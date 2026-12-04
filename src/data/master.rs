@@ -193,14 +193,20 @@ fn skill_row(r: &Row) -> rusqlite::Result<SkillData> {
                 target_value: g()?,
             })
         };
-        Ok(SkillDetailData {
+        let mut detail = SkillDetailData {
             precondition: s()?,
             condition: s()?,
             float_ability_time: g()?,
             ability_time_usage: g()?,
             float_cooldown_time: g()?,
             abilities: [ab()?, ab()?, ab()?],
-        })
+        };
+        // The 2026-12-02 Global master.mdb marks one unused slot (100101111's second) with condition "0"
+        // instead of leaving it blank. A slot with no effects is empty either way.
+        if detail.condition == "0" && detail.precondition.is_empty() && detail.abilities.iter().all(|a| a.ability_type == 0) {
+            detail.condition.clear();
+        }
+        Ok(detail)
     };
     Ok(SkillData {
         id: g()?,
