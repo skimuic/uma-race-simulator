@@ -379,8 +379,8 @@ Not modelled in P2/P4 contexts: the goddess (no Barb conditions or Arabian limit
 
 `configs/draft5v5/study_now.json` and `study_then.json` use the representative role rosters
 (`roles/*_representative.json`), the 103 runnable courses, the open, ban and `isolated` arms (`isolated` = no ban, at
-most 1 Runaway per race, for the k = 0 / k = 1 value table), 2 pre-bans, greedy drafter, and course weights = ranked
-Drafter pick counts. Seeds: Now from 0, Then from 200,000,000 (audited together).
+most 1 Runaway per race, for the k = 0 / k = 1 value table), 2 pre-bans, greedy drafter, and course weights = the
+common Drafter pick distribution (below). Seeds: Now from 0, Then from 200,000,000 (audited together).
 
 ### Course weights (Drafter pick frequency)
 
@@ -393,24 +393,37 @@ trimmed to `summary` and `trackEntries`) and outputs are in `configs/draft5v5/ma
 | Now | Season 3 (Grandmasters) | 247 | 1,482 | 22 | 0.0040 |
 | Then | Season 2 (Grand Concert) | 2,152 | 12,912 | 7 | 0.0012 |
 
-`*_picks.json` (rankedPicks) is the primary basis and is copied into `study.course_weights`; `*_races.json`
-(rankedRaces, races actually run including tiebreakers) is a sensitivity. Sean confirmed (2026-12-15) that the
-Then meta = Drafter Season 2. Pass each meta's `missing_weight` to `tools/analyze_study.py --missing-weight-now` / `--missing-weight-then`
-(Now 6/1482, Then 16/12912).
+The primary course weights are **common to both metas** (D1 S-01, adopted in DESIGN §6.9: one frozen Drafter pick
+distribution for Then and Now; era-specific weights are secondary). `common_picks.json` averages the two seasons'
+pick shares with equal weight (`tools/map_weights.py S2,S3 ...`) and is copied into `study.course_weights` of both
+study configs; its 11504 share is 0.002605 (pass it as `--missing-weight` to `tools/analyze_study.py`). Only 6 courses
+have weight 0 (no picks in either season), and every course picked in either season has weight > 0, so the
+era-specific weights (`now_picks.json` = S3, `then_picks.json` = S2, Sean confirmed Then = S2) can be applied in the
+analysis by reweighting. `*_races.json` (rankedRaces, races actually run including tiebreakers) is a sensitivity.
 Courses with weight 0 are never drawn for P2/P4 and add nothing to the shortlist, so the equal-weight sensitivity
-can only be recomputed for P1 (which runs every course) unless the run is repeated with equal weights.
+is recomputed for P1 only (it runs every course).
 
 | Stage | Sizes | Races at most (Now / Then) |
 |---|---|---|
-| value | 2 replicates x 103 maps, 512 per (role, map, k) stratum, cap 30,000/map; plus the open-arm table for P3 | 9.27M |
+| value | 2 replicates x 103 maps, 2,048 per (role, map, k) stratum (DESIGN §3), cap 400,000/map; plus the open-arm table for P3 | 123.6M cap; ~53M / ~45M expected |
 | select | P1 1,024 blocks/course for every shortlisted role; P4 4,096 matches x 4 counters | 14.9M / 11.5M |
 | confirm | P1 2,048 blocks/course; P2 4,096; P4 4,096 | 4.9M |
 | main | P1 8,192 blocks/course; P2 32,768 baselines x 4 reruns (also the 32,768-match P1 companion); P4 16,384; P3 32,768 drafts | 26.6M |
 
-At the measured 0.6 ms per race (8 threads, Sean's PC) that is at most about 9.3 h per meta. These are upper bounds
-(`study-plan`): P1 runs each distinct role once per block, so real counts are lower. The unrestricted multi-Runaway
-draft companion (32,768 matches per matchup, arm and format) and the composition grids (A6b) come on top and still
-need their final configs with the new rosters.
+The value table stops once every feasible stratum has 2,048 appearances. A dry run of the allocation alone (no races,
+9 maps) needs about 102,000 races per map per replicate for the isolated arm (Now and Then) and 310,000 (Now) /
+231,000 (Then) for the open arm, so the 400,000 cap is not reached. Expected study total: about 99M races (Now) and
+88M (Then), about 15-17 h per meta at the measured 0.6 ms per race (8 threads, Sean's PC). P1 runs each distinct role
+once per block, so its real count is lower than `study-plan`'s upper bound.
+
+The unrestricted multi-Runaway draft companion is `draft_now_v1.json` / `draft_then_v1.json`: the same representative
+rosters, maps, conditions and policies, arms open and ban (no per-race Runaway cap beyond the roster), 32,768 matches
+per matchup x arm x format (2 and 3 pre-bans), value tables at 2,048 per stratum with a replicate (cap 400,000/map).
+Seeds: Now from 100,000,000, Then from 300,000,000. Expected about 74M races (Now) and 58M (Then), cap 167.6M. `draft5v5 seeds` over the four configs
+and the pilot finds no overlap.
+
+The composition stress tests (DESIGN §3, 126 x 126 screen, 16 x 16 confirmation, 32 contrasts) are mechanical only
+and are frozen in a follow-up tag before they run.
 
 ## Decided in DESIGN.md §3 (A6b) and still open
 
