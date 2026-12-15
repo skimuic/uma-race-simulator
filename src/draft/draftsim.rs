@@ -555,6 +555,9 @@ pub struct DraftConfig {
     /// Label written into every draft output: no player ownership model (A5-04).
     #[serde(default = "unrestricted")]
     pub roster_model: String,
+    /// D1 study stages (`draft5v5 study`): comparator groups, P1-P4 and their seed domains. Unset: a plain draft run.
+    #[serde(default)]
+    pub study: Option<crate::draft::study::StudySpec>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -744,15 +747,18 @@ impl DraftConfig {
         if self.arms.is_empty() || self.matchups.is_empty() {
             return Err("need arms and matchups".into());
         }
+        if let Some(st) = &self.study {
+            st.validate(self)?;
+        }
         Ok(())
     }
 
-    fn policy(&self, name: &str) -> &Policy {
+    pub(crate) fn policy(&self, name: &str) -> &Policy {
         self.policies.iter().find(|p| p.name == name).unwrap()
     }
 }
 
-fn parse_order_token(t: &str) -> Option<(Side, usize)> {
+pub(crate) fn parse_order_token(t: &str) -> Option<(Side, usize)> {
     let side = match t.as_bytes().first()? {
         b'F' => Side::First,
         b'S' => Side::Second,
@@ -794,6 +800,9 @@ pub struct ValueTable {
     pub variants: Vec<Variant>,
     /// [variant][map][k]
     cells: Vec<Vec<[Moments; K_BUCKETS]>>,
+    /// Same layout: the variant's whole team's points per race (D1 S-02: replacement ranking uses team points).
+    #[serde(default)]
+    team_cells: Vec<Vec<[Moments; K_BUCKETS]>>,
     min_cell: u64,
     /// Calibration races actually run (a targeted table stops early once every feasible cell is full).
     #[serde(default)]
@@ -850,6 +859,47 @@ impl ValueTable {
         }
     }
 
+    /// Team-points estimate for `v` on `map` with `k` other Runaways, by the same fallback rule as `value` (exact cell
+    /// with `min_cell` samples, pooled k >= 3, (variant, map) mean), without counting lookups. None: no samples.
+    pub fn team_value(&self, v: Variant, map: usize, k: usize) -> Option<f64> {
+        let k = k.min(K_BUCKETS - 1);
+        let i = self.index(v)?;
+        let c = self.team_cells.get(i)?.get(map)?;
+        if c[k].n >= self.min_cell {
+            return Some(c[k].mean());
+        }
+        let pool = |r: std::ops::RangeInclusive<usize>| {
+            let (mut s, mut n) = (0.0, 0u64);
+            for m in &c[r] {
+                if m.n > 0 {
+                    s += m.mean() * m.n as f64;
+                    n += m.n;
+                }
+            }
+            (s, n)
+        };
+        if k >= 3 {
+            let (s, n) = pool(3..=K_BUCKETS - 1);
+            if n >= self.min_cell {
+                return Some(s / n as f64);
+            }
+        }
+        let (s, n) = pool(0..=K_BUCKETS - 1);
+        (n > 0).then(|| s / n as f64)
+    }
+
+    /// Individual-points samples in cell (variant index, map, k): (n, mean, sd).
+    pub fn ind_cell(&self, i: usize, map: usize, k: usize) -> (u64, f64, f64) {
+        let c = &self.cells[i][map][k];
+        (c.n, c.mean(), c.sd())
+    }
+
+    /// Team-points samples in cell (variant index, map, k).
+    pub fn team_cell(&self, i: usize, map: usize, k: usize) -> (u64, f64, f64) {
+        let c = &self.team_cells[i][map][k];
+        (c.n, c.mean(), c.sd())
+    }
+
     /// Samples in cell (variant index, map, k).
     pub fn cell_n(&self, i: usize, map: usize, k: usize) -> u64 {
         self.cells[i][map][k].n
@@ -892,7 +942,7 @@ impl ValueTable {
 
 pub const VALUE_HEADER: &str = "arm,replicate,uma,style,map,other_runaways,n,mean_points,sd_points";
 
-fn arm_variants(cfg: &DraftConfig, arm: &Arm) -> Vec<Variant> {
+pub(crate) fn arm_variants(cfg: &DraftConfig, arm: &Arm) -> Vec<Variant> {
     let mut v = Vec::new();
     for (u, r) in cfg.roster.iter().enumerate() {
         for s in r.styles(arm.runaway_ban) {
@@ -956,13 +1006,14 @@ pub fn build_value_table_rep(
     let ts = cfg.rules.team_size;
     let max_r = arm.max_runaways(ts);
     let r_max = max_runaways_in_race(cfg, arm);
-    let mut per_map: Vec<(Vec<[Moments; K_BUCKETS]>, u64)> = Vec::new();
+    let mut per_map: Vec<(Vec<[Moments; K_BUCKETS]>, Vec<[Moments; K_BUCKETS]>, u64)> = Vec::new();
     crate::draft::experiment::ordered_parallel(
         cfg.maps.len(),
         threads,
         |m| {
             let map = &cfg.maps[m];
             let mut cells = vec![[Moments::default(); K_BUCKETS]; variants.len()];
+            let mut team = vec![[Moments::default(); K_BUCKETS]; variants.len()];
             let mut n_races = 0u64;
             for r in 0..cfg.value_table.races_per_map {
                 let key = value_seed_key(cfg, rep, m, r);
@@ -999,14 +1050,17 @@ pub fn build_value_table_rep(
                 let res = run_lineups(cfg, data, arm, map, &chosen[..ts], &chosen[ts..], key);
                 n_races += 1;
                 let total_r = chosen.iter().filter(|v| v.style == Style::Runaway).count();
+                let tp = run::team_points(&res);
                 for (slot, rr) in res.iter().enumerate() {
                     let v = chosen[slot];
                     let k = total_r - (v.style == Style::Runaway) as usize;
                     let i = variants.iter().position(|&x| x == v).unwrap();
                     cells[i][k.min(K_BUCKETS - 1)].add(rr.points as f64);
+                    let t = if rr.team == Team::A { tp[0] } else { tp[1] };
+                    team[i][k.min(K_BUCKETS - 1)].add(t as f64);
                 }
             }
-            (cells, n_races)
+            (cells, team, n_races)
         },
         |c| {
             per_map.push(c);
@@ -1014,13 +1068,17 @@ pub fn build_value_table_rep(
         },
     )
     .expect("value table workers");
-    let races = per_map.iter().map(|(_, n)| n).sum();
+    let races = per_map.iter().map(|(_, _, n)| n).sum();
     let cells = (0..variants.len())
-        .map(|i| per_map.iter().map(|(m, _)| m[i]).collect())
+        .map(|i| per_map.iter().map(|(m, _, _)| m[i]).collect())
+        .collect();
+    let team_cells = (0..variants.len())
+        .map(|i| per_map.iter().map(|(_, t, _)| t[i]).collect())
         .collect();
     ValueTable {
         variants,
         cells,
+        team_cells,
         min_cell: cfg.value_table.min_cell,
         races,
         sources: Default::default(),
@@ -1141,6 +1199,9 @@ pub struct DraftState {
     pub log: Vec<(usize, Option<Side>, Action, String)>,
     /// Greedy choices that had a tie for best, broken by the seeded tie key (A5-07).
     pub ties: u32,
+    /// P3 (D1 S-01): per pre-ban decision, (uma step index, chosen outfit, the choice re-evaluated at the same state
+    /// with each `Ctx::ablate` role group disabled; None when nothing is left). Empty unless `ablate` is set.
+    pub p3: Vec<(usize, usize, Vec<Option<usize>>)>,
 }
 
 impl DraftState {
@@ -1254,11 +1315,14 @@ pub struct Ctx<'a> {
     pub map_table: &'a ValueTable,
     /// Seeds tie-breaks (A5-07); set per match.
     pub salt: u64,
+    /// P3 role groups (D1 S-01): when non-empty, every greedy pre-ban decision is also re-evaluated with each group's
+    /// roles disabled (recorded in `DraftState::p3`; the draft itself always follows the original choice).
+    pub ablate: &'a [Vec<Variant>],
 }
 
 /// Seeded tie key: among equal scores the higher key wins, so no list order (roster order, Runaway-first style order)
 /// decides ties.
-fn tie_key(salt: u64, x: u64) -> u64 {
+pub(crate) fn tie_key(salt: u64, x: u64) -> u64 {
     run::splitmix64(salt ^ x.wrapping_mul(0x9E37_79B9_7F4A_7C15))
 }
 
@@ -1267,9 +1331,17 @@ const TIE_EPS: f64 = 1e-12;
 impl Ctx<'_> {
     /// Best allowed style of an Uma and its summed value over `maps`, given `k` Runaways among the others.
     fn best(&self, u: usize, maps: &[usize], k: usize) -> (Style, f64) {
+        self.best_masked(u, maps, k, &[])
+    }
+
+    /// `best` with the roles in `mask` disabled; an Uma with no role left scores -inf.
+    fn best_masked(&self, u: usize, maps: &[usize], k: usize, mask: &[Variant]) -> (Style, f64) {
         let mut best: Option<(Style, f64)> = None;
         for s in self.cfg.roster[u].styles(self.arm.runaway_ban) {
             let v = Variant { uma: u, style: s };
+            if mask.contains(&v) {
+                continue;
+            }
             let x: f64 = maps.iter().map(|&m| self.table.value(v, m, k)).sum();
             let better = match best {
                 None => true,
@@ -1289,13 +1361,28 @@ impl Ctx<'_> {
 
     /// Runaways expected among already drafted Umas (both sides), by their best style, at most the arm's cap per side.
     fn expected_runaways(&self, st: &DraftState, maps: &[usize], except: Option<usize>) -> usize {
+        self.expected_runaways_masked(st, maps, except, &[])
+    }
+
+    fn expected_runaways_masked(
+        &self,
+        st: &DraftState,
+        maps: &[usize],
+        except: Option<usize>,
+        mask: &[Variant],
+    ) -> usize {
         let cap = self.arm.max_runaways(self.cfg.rules.team_size);
         [Side::First, Side::Second]
             .iter()
             .map(|&side| {
                 st.kept(side)
                     .into_iter()
-                    .filter(|&u| Some(u) != except && self.best(u, maps, 0).0 == Style::Runaway)
+                    .filter(|&u| {
+                        Some(u) != except && {
+                            let (s, x) = self.best_masked(u, maps, 0, mask);
+                            x.is_finite() && s == Style::Runaway
+                        }
+                    })
                     .count()
                     .min(cap)
             })
@@ -1475,6 +1562,7 @@ pub fn run_draft(
     }
     let maps = st.race_maps(&cfg.map_rules.race_order);
     let base = cfg.draft.map_steps.len() + 1;
+    let n_prebans = ctx.format.ban_steps().len();
     let uma_steps: Vec<Step> = ctx
         .format
         .ban_steps()
@@ -1497,6 +1585,27 @@ pub fn run_draft(
                     }
                 }
                 .ok_or("no Uma left to ban or pick")?;
+                if step.action == Action::BanUma
+                    && i < n_prebans
+                    && !ctx.ablate.is_empty()
+                    && p.uma == UmaPolicy::Greedy
+                {
+                    let alt = ctx
+                        .ablate
+                        .iter()
+                        .map(|mask| {
+                            let k = ctx.expected_runaways_masked(&st, &maps, None, mask);
+                            let live: Vec<usize> = cand
+                                .iter()
+                                .copied()
+                                .filter(|&x| ctx.best_masked(x, &maps, k, mask).1.is_finite())
+                                .collect();
+                            argmax(&live, ctx.salt, |x| ctx.best_masked(x, &maps, k, mask).1)
+                                .map(|(x, _)| x)
+                        })
+                        .collect();
+                    st.p3.push((i, u, alt));
+                }
                 if step.action == Action::BanUma {
                     st.banned.push(u);
                 } else {
@@ -1687,7 +1796,7 @@ struct MatchOut {
 }
 
 /// The (season, weather, ground) of `map` in match `m`, drawn from `cfg.conditions` by weight (same in every arm).
-fn draw_conditions(cfg: &DraftConfig, m: u32, map: usize) -> Option<&ConditionRow> {
+pub(crate) fn draw_conditions(cfg: &DraftConfig, m: u32, map: usize) -> Option<&ConditionRow> {
     if cfg.conditions.is_empty() {
         return None;
     }
@@ -1973,6 +2082,7 @@ pub fn run_draft_chunked(
                     table: &tables[ai],
                     map_table,
                     salt: 0,
+                    ablate: &[],
                 };
                 groups.push((ai, ctx, mi, mu));
             }
@@ -2187,7 +2297,12 @@ pub fn seed_domains(cfg: &DraftConfig) -> Vec<(String, u64, u64)> {
         * cfg.maps.len() as u64
         * cfg.value_table.races_per_map as u64;
     let d = cfg.matches as u64 * cfg.rules.max_races as u64;
-    run::seed_ranges(cfg.seed_offset, &[("value_table", v), ("draft_races", d)])
+    let mut ds: Vec<(String, u64)> = vec![("value_table".into(), v), ("draft_races".into(), d)];
+    if let Some(st) = &cfg.study {
+        ds.extend(st.domain_sizes(cfg));
+    }
+    let refs: Vec<(&str, u64)> = ds.iter().map(|(n, x)| (n.as_str(), *x)).collect();
+    run::seed_ranges(cfg.seed_offset, &refs)
 }
 
 fn map_rank(cfg: &DraftConfig, m: usize) -> u64 {

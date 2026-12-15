@@ -5,6 +5,8 @@
 //!   draft5v5 stamina <config.json> --out DIR [--threads N] [--spot-entry ...] [--data-dir D]
 //!   draft5v5 draft   <draft_config.json> --out DIR (--smoke | --pilot | --prereg-tag TAG) [--spot-entry ...] [--data-dir D]
 //!   draft5v5 draft-plan <draft_config.json>
+//!   draft5v5 study   <draft_config.json> --stage value|select|confirm|main|all --out DIR (--smoke | --pilot | --prereg-tag TAG) [--data-dir D]
+//!   draft5v5 study-plan <draft_config.json>
 //!
 //! `run` refuses without `--smoke` (capped at SMOKE_CAP races) or `--prereg-tag` (the frozen design tag, recorded in
 //! every output file), so the main grid can't be run by accident before DESIGN.md is pre-registered.
@@ -14,8 +16,8 @@ use std::time::Instant;
 
 use uma_race_sim::data::{DataEra, GameData};
 use uma_race_sim::draft::cli::{
-    Args, PILOT_SEED_BASE, RuntimeFacts, SMOKE_CAP, check_fresh_out, check_prereg, parse_from, prereg_dir,
-    verify_runtime,
+    Args, PILOT_SEED_BASE, RuntimeFacts, SMOKE_CAP, check_fresh_out, check_prereg, parse_from,
+    prereg_dir, verify_runtime,
 };
 use uma_race_sim::draft::config::{Config, SpotStruggleEntry, Style};
 use uma_race_sim::draft::experiment::{self, Provenance, fnv1a64};
@@ -155,6 +157,9 @@ fn real_main() -> Result<(), String> {
         std::fs::read_to_string(&a.config).map_err(|e| format!("{}: {e}", a.config.display()))?;
     if a.cmd == "draft" || a.cmd == "draft-plan" {
         return draft_main(&a, &text);
+    }
+    if a.cmd == "study" || a.cmd == "study-plan" {
+        return study_main(&a, &text);
     }
     if a.cmd == "seeds" {
         return seeds_main(&a);
@@ -482,5 +487,69 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
         out.display()
     );
     std::fs::write(out.join("provenance.txt"), prov.header()).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn study_main(a: &Args, text: &str) -> Result<(), String> {
+    use uma_race_sim::draft::draftsim::{self, DraftConfig};
+    use uma_race_sim::draft::study;
+    let mut cfg = DraftConfig::from_json(text)?;
+    if cfg.study.is_none() {
+        return Err("config has no study block".into());
+    }
+    if let Some(s) = a.spot {
+        cfg.spot_struggle_entry = s;
+    }
+    if a.cmd == "study-plan" {
+        for s in ["value", "select", "confirm", "main"] {
+            println!("{s}: races at most {}", study::plan(&cfg, s));
+        }
+        let (report, _) = experiment::seed_audit(&draftsim::seed_domains(&cfg));
+        print!("{report}");
+        return Ok(());
+    }
+    let stage = a
+        .stage
+        .clone()
+        .ok_or("--stage value|select|confirm|main|all is required")?;
+    let design_tag = design_tag(a, study::plan(&cfg, &stage), text)?;
+    let out = a.out.clone().ok_or("--out DIR is required")?;
+    if stage == "value" || stage == "all" {
+        check_fresh_out(&out)?;
+    }
+    let (data, mut prov) = load_and_provenance(
+        a,
+        text,
+        &design_tag,
+        &cfg.label,
+        &cfg.data_label,
+        cfg.era_date.as_deref(),
+        cfg.spot_struggle_entry,
+    )?;
+    run::check_skills_known(
+        &data,
+        cfg.roster.iter().flat_map(|u| {
+            u.builds
+                .values()
+                .flat_map(move |b| b.skills.iter().map(move |k| (u.name.as_str(), k.id)))
+        }),
+    )?;
+    prov.push("motivation", cfg.motivation);
+    prov.push("roster_model", &cfg.roster_model);
+    prov.push("race_type", cfg.race_type);
+    prov.push("base_seed", cfg.base_seed);
+    let t = Instant::now();
+    if !out.exists() {
+        std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+    }
+    if !out.join("config.json").exists() {
+        std::fs::write(out.join("config.json"), text).map_err(|e| e.to_string())?;
+    }
+    study::run_stage(&cfg, &data, &prov, &out, a.threads, &stage).map_err(|e| e.to_string())?;
+    println!(
+        "study {stage}: {:.1}s -> {}",
+        t.elapsed().as_secs_f64(),
+        out.display()
+    );
     Ok(())
 }

@@ -9,5 +9,6 @@ pub mod draftsim;
 pub mod experiment;
 pub mod rules;
 pub mod run;
+pub mod study;
 #[cfg(test)]
 mod tests;

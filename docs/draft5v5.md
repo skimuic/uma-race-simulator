@@ -333,6 +333,67 @@ left out of that roster (never silently). Skills with no known cost (1000013, 20
 The older `tools/build_roster.py` rosters (`global_roster.json`, `then_roster.json`) stay as they were for the
 existing configs and pilot.
 
+## D1 study stages (`draft5v5 study`)
+
+A draft config with a `study` block runs the D1 constructs (DESIGN §6.9). Module docs: `src/draft/study.rs`.
+
+    draft5v5 study-plan CFG                      # races per stage and the seed audit
+    draft5v5 study CFG --stage value  --out DIR (--smoke | --pilot | --prereg-tag TAG)
+    draft5v5 study CFG --stage select --out DIR ...   # CAL_SELECT: comparator groups, counter c* -> selection.json
+    draft5v5 study CFG --stage confirm --out DIR ...  # CAL_CONFIRM: P1, P2, P4 of every group (publish before MAIN)
+    draft5v5 study CFG --stage main   --out DIR ...   # MAIN: P1, P2, P4 on shared blocks, P3 drafts
+    python3 -I tools/analyze_study.py --now NOW_DIR --then THEN_DIR [--method eb|hoeffding|normal]
+
+`study` block: `arm` (must allow Runaways), `format` (P3 drafts), `policy` (greedy, P3), `k` (default: Runaway
+outfits), `shortlist_factor` (3), `course_weights` (course_set_id -> weight; empty = equal), `cal_select`,
+`cal_confirm`, `main` (`p1_blocks` per map, `p2_matches`, `p4_matches`), `p2_reruns` (4), `p3_drafts`.
+
+Seed domains (`seeds` / `study-plan` audit them): `value_table` (replicate 0 = VALUE_1, replicate 1 = VALUE_2),
+`draft_races`, then `CAL_SELECT.p1/.p2/.p4`, `CAL_CONFIRM.*`, `MAIN.*`, laid out in that order from `seed_offset`.
+P3 drafts take their RNG and tie salt from `MAIN.p3` (one index per draft; no engine seeds).
+
+Registered procedures (my implementation of D1; review welcome):
+- **Opportunity:** one focal slot in team A (random position); the other 9 runners (P4: 11, with the opponent's
+  bench) are distinct outfits drawn uniformly from outfits outside every focal group (Runaway outfits and all
+  comparator members), each in a uniform non-Runaway style. No other Runaway is ever on the field (isolated design).
+- **Focal role of a group:** its member with the highest VALUE_1 team value (k = 0) on the course (P1) or summed
+  over the match maps (P2, P4). **Replacement:** the highest-valued non-Runaway role other than the focal role whose
+  outfit is not on the field. Ties: seeded tie key.
+- **Comparator groups:** front, pace, late, end and overall. Shortlist = top `shortlist_factor x k` distinct outfits
+  by weighted VALUE_1 team value; members = the top k by CAL_SELECT P1. VALUE_2 shortlist overlap is reported.
+- **P2:** per-horse RNG; baseline (salt 0) and `p2_reruns` reruns with only the focal runner re-salted; every
+  trajectory stops at 25 on its own.
+- **P3:** greedy vs greedy drafts; at each of the 4 pre-bans the choice is re-evaluated with each group's roles
+  disabled (same state, same tie keys); the draft follows the original choice.
+- **P4:** map picks alternate (4 each, within each side's dirt/distance limits), then the tiebreaker. Fixed
+  vetoes (Runaway-agnostic: computed with the replacement): focal vetoes the opponent map best for the opponent;
+  the opponent's reference veto is the focal map best for the focal side. Counters (one adjustment, author Q1):
+  `alt_veto` (re-veto knowing the focal role), `bench_swap`, `role_swap` (the one swap that most raises the
+  opponent's value over the schedule, k = 1 if the focal role is a Runaway; none if nothing improves). The same
+  action applies to the focal and replacement trajectories. c* = argmin CAL_SELECT residual (ties: lower focal
+  points, fewer modified blocks, menu order). All 7 scheduled races run; the residual is per scheduled race.
+
+Not modelled in P2/P4 contexts: the goddess (no Barb conditions or Arabian limits), Turk tiebreaker bans.
+
+### Study configs and run budget (drafts for prereg-v1)
+
+`configs/draft5v5/study_now.json` and `study_then.json` use the representative role rosters
+(`roles/*_representative.json`), the 103 runnable courses, the open, ban and `isolated` arms (`isolated` = no ban, at
+most 1 Runaway per race, for the k = 0 / k = 1 value table), 2 pre-bans, greedy drafter, and equal course weights
+(Drafter pick frequencies are not in the repo yet). Seeds: Now from 0, Then from 200,000,000 (audited together).
+
+| Stage | Sizes | Races at most (Now / Then) |
+|---|---|---|
+| value | 2 replicates x 103 maps, 512 per (role, map, k) stratum, cap 30,000/map; plus the open-arm table for P3 | 9.27M |
+| select | P1 1,024 blocks/course for every shortlisted role; P4 4,096 matches x 4 counters | 14.9M / 11.5M |
+| confirm | P1 2,048 blocks/course; P2 4,096; P4 4,096 | 4.9M |
+| main | P1 8,192 blocks/course; P2 32,768 baselines x 4 reruns (also the 32,768-match P1 companion); P4 16,384; P3 32,768 drafts | 26.6M |
+
+At the measured 0.6 ms per race (8 threads, Sean's PC) that is at most about 9.3 h per meta. These are upper bounds
+(`study-plan`): P1 runs each distinct role once per block, so real counts are lower. The unrestricted multi-Runaway
+draft companion (32,768 matches per matchup, arm and format) and the composition grids (A6b) come on top and still
+need their final configs with the new rosters.
+
 ## Decided in DESIGN.md §3 (A6b) and still open
 
 Sample sizes are fixed in DESIGN.md §3 (A6b stats review): composition screen 126x126 at 32 races, confirmation 16x16
