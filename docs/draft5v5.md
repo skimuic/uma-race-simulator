@@ -301,6 +301,38 @@ out at run time, the executable hash and a hash over every file in the data dire
 - `configs/draft5v5/draft_then.json`: `draft_global.json` with that roster; maps, conditions, arms and sizes unchanged
   (courses and field held fixed across metas, RQ0).
 
+## Hold-out split and role builds (D1: S-34, S-13, S-15, S-16, build families)
+
+`tools/holdout_split.py` writes `configs/draft5v5/holdout_split_v1.json`: within each era and mode, about 20% of
+date groups go to the hold-out, chosen by SHA256("runaway-holdout-v1|" + group id) only. Command used:
+
+    python3 -I tools/holdout_split.py configs/draft5v5/holdout_split_v1.json \
+        then=GL_OUT:20260722..20261130 now=GM_OUT:20261201..
+
+| Era | Groups (hold-out) | Races train / hold-out |
+|---|---|---|
+| Now (GM, Dec 1-14) | 14 (3) | 367 / 97 |
+| Then (GL, Jul 22-Nov 30) | 39 (8) | 406 / 122 |
+
+`tools/build_roles.py` builds every role (era, outfit, style) from training records only and writes a roster plus a
+build-support manifest (fields as in D1 S-16). Builds are deduplicated by fingerprint; each role is one complete
+observed anchor (D1 S-15 ranking) from the first non-empty tier: outfit, character, style pool (base aptitude >= B).
+A Runaway role uses logged Runaway builds when there are any, else the Front build plus 202051, labelled synthetic.
+Nominal skill costs come from `data/names.json` `skill_sp` (engine data), which is already cumulative (a gold or
+upgraded skill includes its lower levels); uniques cost 0. Pooled era resource ceilings (nearest rank, distinct training builds):
+
+| Era | Stat sum q25 / q50 / q90 | Skill cost q25 / q50 / q90 |
+|---|---|---|
+| Then | 4912 / 5070 / 5312 | 3510 / 3680 / 4070 |
+| Now | 5270 / 5447 / 5740 | 3790 / 3980 / 4380 |
+
+`tools/make_roles.sh GL_OUT GM_OUT` regenerates all 14 variants in `configs/draft5v5/roles/`: representative (50%
+kit, primary), share40, share60, observed_kit (unmodified anchors), equal_budget (q50), low_resource (q25) and
+specialist (q90). Roles that no candidate fits under a ceiling are listed as `unsupported` in the support file and
+left out of that roster (never silently). Skills with no known cost (1000013, 202542, 108501211) are flagged.
+The older `tools/build_roster.py` rosters (`global_roster.json`, `then_roster.json`) stay as they were for the
+existing configs and pilot.
+
 ## Decided in DESIGN.md §3 (A6b) and still open
 
 Sample sizes are fixed in DESIGN.md §3 (A6b stats review): composition screen 126x126 at 32 races, confirmation 16x16
