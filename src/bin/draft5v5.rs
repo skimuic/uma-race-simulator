@@ -13,7 +13,10 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use uma_race_sim::data::{DataEra, GameData};
-use uma_race_sim::draft::cli::{Args, SMOKE_CAP, check_fresh_out, check_prereg, parse_from};
+use uma_race_sim::draft::cli::{
+    Args, RuntimeFacts, SMOKE_CAP, check_fresh_out, check_prereg, parse_from, prereg_dir,
+    verify_runtime,
+};
 use uma_race_sim::draft::config::{Config, SpotStruggleEntry};
 use uma_race_sim::draft::experiment::{self, Provenance, fnv1a64};
 use uma_race_sim::draft::run;
@@ -32,8 +35,42 @@ fn design_tag(a: &Args, planned: u64, config_text: &str) -> Result<String, Strin
         (true, None) => Ok("UNFROZEN-smoke (not for the paper)".to_string()),
         (false, Some(t)) => {
             let h = format!("{:016x}", fnv1a64(config_text.as_bytes()));
-            let m = check_prereg(t, &h, &Path::new(env!("CARGO_MANIFEST_DIR")).join("prereg"))?;
-            Ok(format!("{t} (design {}@{})", m.design_repo, m.design_commit))
+            let m = check_prereg(t, &h, &prereg_dir(a.prereg_dir.as_deref()))?;
+            // A6b S-32: the binary, data and overrides must be the frozen ones.
+            let facts = RuntimeFacts {
+                engine_commit: env!("UMA_BUILD_COMMIT").into(),
+                engine_dirty: env!("UMA_BUILD_DIRTY").into(),
+                data_manifest_fnv64: dir_manifest_hash(&a.data_dir),
+                overrides: a
+                    .spot
+                    .map(|s| format!("spot_entry={}", serde_json::to_value(s).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or(format!("{s:?}"))))
+                    .into_iter()
+                    .collect(),
+            };
+            verify_runtime(&m, &facts)?;
+            // Every frozen config sits beside this one with its frozen hash, and their seed ranges are disjoint.
+            let dir = a.config.parent().unwrap_or(Path::new("."));
+            let mut ranges = Vec::new();
+            for (file, want) in &m.configs {
+                let text = std::fs::read_to_string(dir.join(file)).map_err(|e| format!("frozen config {file}: {e}"))?;
+                let got = format!("{:016x}", fnv1a64(text.as_bytes()));
+                if !got.eq_ignore_ascii_case(want) {
+                    return Err(format!("frozen config {file}: hash {got} != {want} (edited, or line endings changed)"));
+                }
+                let ds = match uma_race_sim::draft::draftsim::DraftConfig::from_json(&text) {
+                    Ok(c) => uma_race_sim::draft::draftsim::seed_domains(&c),
+                    Err(_) => experiment::seed_domains(&Config::from_json(&text)?),
+                };
+                ranges.extend(ds.into_iter().map(|(d, s, n)| (format!("{file}:{d}"), s, n)));
+            }
+            let (report, bad) = experiment::seed_audit(&ranges);
+            if bad > 0 {
+                return Err(format!("frozen configs fail the seed audit:\n{report}"));
+            }
+            Ok(format!(
+                "{t} (design {}@{}, engine {}, analysis {})",
+                m.design_repo, m.design_commit, m.engine_commit, m.analysis_commit
+            ))
         }
         (false, None) => Err("refusing to run without --smoke or --prereg-tag TAG (DESIGN.md must be frozen before main runs)".into()),
     }

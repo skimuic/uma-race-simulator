@@ -21,6 +21,8 @@ pub struct Args {
     pub chunks: Option<usize>,
     /// `--only A..B`: run chunks A..B (0-based, B exclusive) of a chunked run, to split it over machines.
     pub only: Option<(usize, usize)>,
+    /// Directory of the frozen manifests (default: see `prereg_dir`).
+    pub prereg_dir: Option<PathBuf>,
     /// `seeds`: more configs (other stages) whose seed domains are audited together with this one.
     pub against: Vec<PathBuf>,
     /// `run --chunks N --resume`: continue a chunked run in an existing `--out`, skipping finished chunks.
@@ -53,6 +55,7 @@ pub fn parse_from(
         resume: false,
         against: Vec::new(),
         only: None,
+        prereg_dir: None,
     };
     while let Some(f) = it.next() {
         let mut val = || -> Result<String, String> {
@@ -82,6 +85,7 @@ pub fn parse_from(
                 a.chunks = Some(n)
             }
             "--resume" => a.resume = true,
+            "--prereg-dir" => a.prereg_dir = Some(PathBuf::from(val()?)),
             "--only" => {
                 let v = val()?;
                 let (x, y) = v.split_once("..").ok_or("--only wants A..B, e.g. 0..20")?;
@@ -121,8 +125,92 @@ pub struct PreregManifest {
     pub tag: String,
     pub design_repo: String,
     pub design_commit: String,
-    /// Config file name -> fnv1a64 hex of its bytes.
+    /// Config file name -> fnv1a64 hex of its bytes. Every listed config must sit beside the run's config with that
+    /// hash, and all of them together must pass the seed-range audit (A6b S-29, S-32).
     pub configs: std::collections::BTreeMap<String, String>,
+    /// The engine commit the binary must be built from (clean build; A6b S-32).
+    pub engine_commit: String,
+    /// `data_dir_manifest_fnv64` the data directory must have.
+    pub data_manifest_fnv64: String,
+    /// Command-line overrides allowed under this tag, e.g. "spot_entry=five_m" (default: none).
+    #[serde(default)]
+    pub allowed_overrides: Vec<String>,
+    /// The paper-repo commit of the analysis code (recorded in provenance).
+    pub analysis_commit: String,
+}
+
+/// What the running binary and machine actually have, checked against a manifest (A6b S-32).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RuntimeFacts {
+    pub engine_commit: String,
+    pub engine_dirty: String,
+    pub data_manifest_fnv64: String,
+    pub overrides: Vec<String>,
+}
+
+fn is_hex40(s: &str) -> bool {
+    s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Rejects a main run whose binary, data or overrides differ from the frozen manifest (A6b S-32).
+pub fn verify_runtime(m: &PreregManifest, f: &RuntimeFacts) -> Result<(), String> {
+    for (what, c) in [
+        ("design_commit", &m.design_commit),
+        ("engine_commit", &m.engine_commit),
+        ("analysis_commit", &m.analysis_commit),
+    ] {
+        if !is_hex40(c) {
+            return Err(format!("manifest {what} must be a full 40-hex commit"));
+        }
+    }
+    if !f.engine_commit.eq_ignore_ascii_case(&m.engine_commit) {
+        return Err(format!(
+            "binary built from {} but {} freezes engine {}",
+            f.engine_commit, m.tag, m.engine_commit
+        ));
+    }
+    if f.engine_dirty != "false" {
+        return Err(format!(
+            "binary built from a dirty or unknown tree (dirty={})",
+            f.engine_dirty
+        ));
+    }
+    if !f
+        .data_manifest_fnv64
+        .eq_ignore_ascii_case(&m.data_manifest_fnv64)
+    {
+        return Err(format!(
+            "data directory hash {} != frozen {}",
+            f.data_manifest_fnv64, m.data_manifest_fnv64
+        ));
+    }
+    for o in &f.overrides {
+        if !m.allowed_overrides.contains(o) {
+            return Err(format!("override {o:?} is not allowed under {}", m.tag));
+        }
+    }
+    Ok(())
+}
+
+/// Where to find `prereg/<tag>.json`: `--prereg-dir`, else `prereg` in the working directory, else beside the
+/// executable, else the source tree.
+pub fn prereg_dir(explicit: Option<&Path>) -> PathBuf {
+    if let Some(p) = explicit {
+        return p.to_path_buf();
+    }
+    let cwd = PathBuf::from("prereg");
+    if cwd.is_dir() {
+        return cwd;
+    }
+    if let Some(d) = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(|p| p.join("prereg")))
+    {
+        if d.is_dir() {
+            return d;
+        }
+    }
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("prereg")
 }
 
 /// A tag is `prereg-v<N>`.
@@ -149,7 +237,7 @@ pub fn check_prereg(
     if m.tag != tag {
         return Err(format!("{}: tag {:?} != {tag:?}", p.display(), m.tag));
     }
-    if m.design_commit.len() != 40 || !m.design_commit.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if !is_hex40(&m.design_commit) {
         return Err(format!(
             "{}: design_commit must be a full 40-hex commit",
             p.display()
@@ -247,7 +335,10 @@ mod tests {
             check_prereg("prereg-v1", "00", &dir).is_err(),
             "no manifest"
         );
-        let m = r#"{"tag":"prereg-v1","design_repo":"skimuic/runaway-paper","design_commit":"0123456789abcdef0123456789abcdef01234567","configs":{"main.json":"41221be9b174864a"}}"#;
+        let c40 = "0123456789abcdef0123456789abcdef01234567";
+        let m = format!(
+            r#"{{"tag":"prereg-v1","design_repo":"skimuic/runaway-paper","design_commit":"{c40}","configs":{{"main.json":"41221be9b174864a"}},"engine_commit":"{c40}","data_manifest_fnv64":"aa","allowed_overrides":["spot_entry=five_m"],"analysis_commit":"{c40}"}}"#
+        );
         std::fs::write(dir.join("prereg-v1.json"), m).unwrap();
         assert!(check_prereg("prereg-v1", "41221BE9B174864A", &dir).is_ok());
         assert!(
@@ -255,6 +346,55 @@ mod tests {
             "config not frozen"
         );
         assert!(check_prereg("prereg-v2", "41221be9b174864a", &dir).is_err());
+        // Runtime facts (A6b S-32).
+        let man = check_prereg("prereg-v1", "41221be9b174864a", &dir).unwrap();
+        let ok = RuntimeFacts {
+            engine_commit: c40.into(),
+            engine_dirty: "false".into(),
+            data_manifest_fnv64: "AA".into(),
+            overrides: vec![],
+        };
+        assert!(verify_runtime(&man, &ok).is_ok());
+        let bad = |f: RuntimeFacts| verify_runtime(&man, &f).is_err();
+        assert!(
+            bad(RuntimeFacts {
+                engine_commit: "f".repeat(40),
+                ..ok.clone()
+            }),
+            "other engine"
+        );
+        assert!(
+            bad(RuntimeFacts {
+                engine_dirty: "true".into(),
+                ..ok.clone()
+            }),
+            "dirty build"
+        );
+        assert!(
+            bad(RuntimeFacts {
+                engine_dirty: "unknown".into(),
+                ..ok.clone()
+            }),
+            "unknown build"
+        );
+        assert!(
+            bad(RuntimeFacts {
+                data_manifest_fnv64: "bb".into(),
+                ..ok.clone()
+            }),
+            "other data"
+        );
+        assert!(
+            bad(RuntimeFacts {
+                overrides: vec!["spot_entry=game_data".into()],
+                ..ok.clone()
+            }),
+            "override"
+        );
+        assert!(!bad(RuntimeFacts {
+            overrides: vec!["spot_entry=five_m".into()],
+            ..ok.clone()
+        }));
         assert!(check_fresh_out(&dir).is_err());
         assert!(check_fresh_out(&dir.join("nope")).is_ok());
         let _ = std::fs::remove_dir_all(&dir);
