@@ -402,19 +402,21 @@ can only be recomputed for P1 (which runs every course) unless the run is repeat
 
 | Stage | Sizes | Races at most (Now / Then) |
 |---|---|---|
-| value | 2 replicates x 103 maps, 2,048 per (role, map, k) stratum (DESIGN §3), cap 120,000/map; plus the open-arm table for P3 | 37.1M |
+| value | 2 replicates x 103 maps, 2,048 per (role, map, k) stratum (DESIGN §3), cap 400,000/map; plus the open-arm table for P3 | 123.6M cap; ~53M / ~45M expected |
 | select | P1 1,024 blocks/course for every shortlisted role; P4 4,096 matches x 4 counters | 14.9M / 11.5M |
 | confirm | P1 2,048 blocks/course; P2 4,096; P4 4,096 | 4.9M |
 | main | P1 8,192 blocks/course; P2 32,768 baselines x 4 reruns (also the 32,768-match P1 companion); P4 16,384; P3 32,768 drafts | 26.6M |
 
-At the measured 0.6 ms per race (8 threads, Sean's PC) that is at most about 14 h per meta. These are upper bounds
-(`study-plan`): the value table stops once every stratum has 2,048 appearances, and P1 runs each distinct role once
-per block, so real counts are lower.
+The value table stops once every feasible stratum has 2,048 appearances. A dry run of the allocation alone (no races,
+9 maps) needs about 102,000 races per map per replicate for the isolated arm (Now and Then) and 310,000 (Now) /
+231,000 (Then) for the open arm, so the 400,000 cap is not reached. Expected study total: about 99M races (Now) and
+88M (Then), about 15-17 h per meta at the measured 0.6 ms per race (8 threads, Sean's PC). P1 runs each distinct role
+once per block, so its real count is lower than `study-plan`'s upper bound.
 
 The unrestricted multi-Runaway draft companion is `draft_now_v1.json` / `draft_then_v1.json`: the same representative
 rosters, maps, conditions and policies, arms open and ban (no per-race Runaway cap beyond the roster), 32,768 matches
-per matchup x arm x format (2 and 3 pre-bans), value tables at 2,048 per stratum with a replicate. Seeds: Now from
-100,000,000, Then from 300,000,000. At most 52.2M races per meta (~8.7 h). `draft5v5 seeds` over the four configs
+per matchup x arm x format (2 and 3 pre-bans), value tables at 2,048 per stratum with a replicate (cap 400,000/map).
+Seeds: Now from 100,000,000, Then from 300,000,000. Expected about 74M races (Now) and 58M (Then), cap 167.6M. `draft5v5 seeds` over the four configs
 and the pilot finds no overlap.
 
 The composition stress tests (DESIGN §3, 126 x 126 screen, 16 x 16 confirmation, 32 contrasts) are mechanical only
