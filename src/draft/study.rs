@@ -83,6 +83,11 @@ pub struct StudySpec {
     /// P3 drafts (MAIN; D1: 32,768).
     #[serde(default)]
     pub p3_drafts: u32,
+    /// Arm of the P3 drafts (default: `arm`). The primary P3 draft is the unrestricted open arm, while `arm` may cap
+    /// Runaways per race at 1 for the isolated value table; the value stage then also builds this arm's table on the
+    /// same value seeds (value_p3.json), as the draft harness does for its arms.
+    #[serde(default)]
+    pub p3_arm: Option<String>,
 }
 
 fn three() -> usize {
@@ -125,6 +130,12 @@ impl StudySpec {
             .ok_or(format!("study.arm {:?} is not an arm", self.arm))?;
         if arm.runaway_ban {
             return Err("study.arm must allow Runaways".into());
+        }
+        if let Some(p) = &self.p3_arm {
+            match cfg.arms.iter().find(|a| &a.name == p) {
+                Some(a) if !a.runaway_ban => {}
+                _ => return Err(format!("study.p3_arm {p:?} must be an arm that allows Runaways")),
+            }
         }
         if !cfg.formats.iter().any(|f| f.name == self.format) {
             return Err(format!("study.format {:?} is not a format", self.format));
@@ -949,11 +960,15 @@ impl<'a> Study<'a> {
     pub fn p3(
         &self,
         groups: &[Vec<Variant>],
+        p3_table: &ValueTable,
         threads: usize,
         w: &mut impl std::io::Write,
     ) -> std::io::Result<()> {
         let spec = self.spec;
-        let arm = &self.cfg.arms[self.arm_idx];
+        let arm = match &spec.p3_arm {
+            Some(n) => self.cfg.arms.iter().find(|a| &a.name == n).unwrap(),
+            None => &self.cfg.arms[self.arm_idx],
+        };
         let format = self
             .cfg
             .formats
@@ -969,8 +984,8 @@ impl<'a> Study<'a> {
                     cfg: self.cfg,
                     arm,
                     format,
-                    table: self.table,
-                    map_table: self.table,
+                    table: p3_table,
+                    map_table: p3_table,
                     salt: run::race_key(self.cfg.base_seed, TAG_P3, d as u64, 1, 0),
                     ablate: groups,
                 };
@@ -1098,8 +1113,10 @@ pub fn plan(cfg: &DraftConfig, stage: &str) -> u64 {
     let groups = 6u64;
     let maps = cfg.maps.len() as u64;
     let mr = cfg.rules.max_races as u64;
-    let short_units = ru * 4 + 5 * st.shortlist_factor as u64 * k; // Runaway roles + shortlists (upper bound)
-    let value = cfg.value_table.replicates as u64 * maps * cfg.value_table.races_per_map as u64;
+    let short_units = ru + 5 * st.shortlist_factor as u64 * k; // Runaway roles + shortlists (upper bound)
+    let p3_extra = st.p3_arm.as_ref().is_some_and(|p| *p != st.arm) as u64;
+    let value =
+        (cfg.value_table.replicates as u64 + p3_extra) * maps * cfg.value_table.races_per_map as u64;
     let dom = |d: &str, units: u64, pols: u64, p2: bool| {
         let s = st.sizes(d);
         maps * s.p1_blocks as u64 * 2 * units
@@ -1193,6 +1210,14 @@ pub fn run_stage(
             std::fs::write(&tmp, serde_json::to_vec(&t).map_err(io)?)?;
             run::rename_retry(&tmp, &out.join(&name))?;
             println!("value: replicate {rep}, {} races", t.races);
+        }
+        if let Some(p) = spec.p3_arm.as_ref().filter(|p| **p != spec.arm) {
+            let ai = cfg.arms.iter().position(|a| &a.name == p).unwrap();
+            let t = draftsim::build_value_table_rep(cfg, data, ai, threads, 0);
+            let tmp = out.join("value_p3.json.tmp");
+            std::fs::write(&tmp, serde_json::to_vec(&t).map_err(io)?)?;
+            run::rename_retry(&tmp, &out.join("value_p3.json"))?;
+            println!("value: P3 arm {p}, {} races", t.races);
         }
         return Ok(());
     }
@@ -1417,8 +1442,14 @@ fn evaluate(
         for g in &sel.groups {
             let _ = write!(h, ",ablated_{0},changed_{0}", g.name);
         }
+        let p3_table: Option<ValueTable> = match s.spec.p3_arm.as_ref().filter(|p| **p != s.spec.arm) {
+            Some(_) => Some(
+                serde_json::from_slice(&std::fs::read(out.join("value_p3.json"))?).map_err(io)?,
+            ),
+            None => None,
+        };
         let mut w = csv_writer(out, "p3_main.csv", prov, &h)?;
-        s.p3(&gv, threads, &mut w)?;
+        s.p3(&gv, p3_table.as_ref().unwrap_or(s.table), threads, &mut w)?;
         finish(out, "p3_main.csv", w)?;
     }
     println!("{domain}: done");

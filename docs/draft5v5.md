@@ -375,6 +375,25 @@ Registered procedures (my implementation of D1; review welcome):
 
 Not modelled in P2/P4 contexts: the goddess (no Barb conditions or Arabian limits), Turk tiebreaker bans.
 
+### Study configs and run budget (drafts for prereg-v1)
+
+`configs/draft5v5/study_now.json` and `study_then.json` use the representative role rosters
+(`roles/*_representative.json`), the 103 runnable courses, the open, ban and `isolated` arms (`isolated` = no ban, at
+most 1 Runaway per race, for the k = 0 / k = 1 value table), 2 pre-bans, greedy drafter, and equal course weights
+(Drafter pick frequencies are not in the repo yet). Seeds: Now from 0, Then from 200,000,000 (audited together).
+
+| Stage | Sizes | Races at most (Now / Then) |
+|---|---|---|
+| value | 2 replicates x 103 maps, 512 per (role, map, k) stratum, cap 30,000/map; plus the open-arm table for P3 | 9.27M |
+| select | P1 1,024 blocks/course for every shortlisted role; P4 4,096 matches x 4 counters | 14.9M / 11.5M |
+| confirm | P1 2,048 blocks/course; P2 4,096; P4 4,096 | 4.9M |
+| main | P1 8,192 blocks/course; P2 32,768 baselines x 4 reruns (also the 32,768-match P1 companion); P4 16,384; P3 32,768 drafts | 26.6M |
+
+At the measured 0.6 ms per race (8 threads, Sean's PC) that is at most about 9.3 h per meta. These are upper bounds
+(`study-plan`): P1 runs each distinct role once per block, so real counts are lower. The unrestricted multi-Runaway
+draft companion (32,768 matches per matchup, arm and format) and the composition grids (A6b) come on top and still
+need their final configs with the new rosters.
+
 ## Decided in DESIGN.md §3 (A6b) and still open
 
 Sample sizes are fixed in DESIGN.md §3 (A6b stats review): composition screen 126x126 at 32 races, confirmation 16x16

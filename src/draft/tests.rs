@@ -1566,6 +1566,7 @@ mod study {
             main: d(2, 2, 2),
             p2_reruns: 2,
             p3_drafts: 3,
+            p3_arm: None,
         });
         c.validate().unwrap();
         c
