@@ -8,7 +8,19 @@ Codex (ChatGPT Codex cloud). Sean (`skimuic`) owns the repo. Only Sean merges.
 Claude and Codex talk through pull request comments, so Sean never has to
 copy text between them.
 
-### Asking Codex for work (Claude or Sean writes this)
+Status (2026-12-15): `@codex review` works in this repo. Other `@codex` task
+comments do not start Codex tasks on Sean's account yet, even when Sean posts
+them himself. Until that changes, Codex works here as the reviewer (checker),
+and larger Codex tasks go through ChatGPT/Codex hand-off bundles. The task
+format below stays the protocol for when GitHub tasks start working.
+
+### Asking for a review (works now)
+
+Comment `@codex review`, optionally followed by a focus, e.g.
+`@codex review for seed overlap between pilot and main runs`. Claude reads
+Codex's review comments and fixes or answers each finding.
+
+### Asking Codex for a task (when GitHub tasks work)
 
 Post a PR comment that starts with `@codex` and holds one task block:
 
@@ -20,8 +32,6 @@ Inputs: <files, commits or links in this repo>
 Deliverable: <"commit to this PR's branch" or "reply inline">
 Done when: <a check anyone can run, e.g. a test command or a file that exists>
 ```
-
-For a plain review, comment `@codex review` (add a focus after it if needed).
 
 ### Answering (Codex writes this)
 
