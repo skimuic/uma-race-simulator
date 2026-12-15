@@ -1,0 +1,1265 @@
+{
+ "label": "draft-smoke",
+ "data_label": "2026-12-02 Global (upstream 96ee9f6)",
+ "base_seed": 20261215,
+ "motivation": 5,
+ "maps": [
+  {
+   "name": "tokyo_2400",
+   "course_set_id": 10606,
+   "race_instance_id": 600005,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 1,
+   "time": 2
+  },
+  {
+   "name": "kyoto_3200",
+   "course_set_id": 10811,
+   "race_instance_id": 600006,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 1,
+   "time": 2
+  },
+  {
+   "name": "tokyo_1600",
+   "course_set_id": 10602,
+   "race_instance_id": 600007,
+   "ground_condition": 2,
+   "weather": 1,
+   "season": 2,
+   "time": 2
+  },
+  {
+   "name": "hanshin_2200",
+   "course_set_id": 10906,
+   "race_instance_id": 600008,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 2,
+   "time": 2
+  },
+  {
+   "name": "hanshin_1600",
+   "course_set_id": 10903,
+   "race_instance_id": 600009,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 3,
+   "time": 2
+  },
+  {
+   "name": "kyoto_3000",
+   "course_set_id": 10810,
+   "race_instance_id": 600010,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 3,
+   "time": 2
+  },
+  {
+   "name": "tokyo_2000",
+   "course_set_id": 10604,
+   "race_instance_id": 600011,
+   "ground_condition": 3,
+   "weather": 3,
+   "season": 3,
+   "time": 2
+  },
+  {
+   "name": "nakayama_2500",
+   "course_set_id": 10506,
+   "race_instance_id": 600012,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 4,
+   "time": 2
+  },
+  {
+   "name": "chukyo_1200",
+   "course_set_id": 10701,
+   "race_instance_id": 600001,
+   "ground_condition": 3,
+   "weather": 4,
+   "season": 4,
+   "time": 2
+  },
+  {
+   "name": "tokyo_dirt_1600",
+   "course_set_id": 10611,
+   "race_instance_id": 600002,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 4,
+   "time": 2
+  },
+  {
+   "name": "hanshin_3200",
+   "course_set_id": 10914,
+   "race_instance_id": 600003,
+   "ground_condition": 4,
+   "weather": 3,
+   "season": 1,
+   "time": 2
+  },
+  {
+   "name": "nakayama_2000",
+   "course_set_id": 10504,
+   "race_instance_id": 600004,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 1,
+   "time": 2
+  },
+  {
+   "name": "nakayama_1200",
+   "course_set_id": 10501,
+   "race_instance_id": 600032,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 2,
+   "time": 2
+  },
+  {
+   "name": "oi_dirt_2000",
+   "course_set_id": 11103,
+   "race_instance_id": 600033,
+   "ground_condition": 2,
+   "weather": 1,
+   "season": 3,
+   "time": 3
+  },
+  {
+   "name": "kyoto_2200",
+   "course_set_id": 10808,
+   "race_instance_id": 600035,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 3,
+   "time": 2
+  }
+ ],
+ "roster": [
+  {
+   "name": "Silence Suzuka",
+   "chara_id": 1002,
+   "card_id": 100201,
+   "builds": {
+    "runaway": {
+     "speed": 1600,
+     "stamina": 1300,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    },
+    "front": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Twin Turbo",
+   "chara_id": 1066,
+   "card_id": 106601,
+   "builds": {
+    "runaway": {
+     "speed": 1600,
+     "stamina": 1300,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Mejiro Palmer",
+   "chara_id": 1064,
+   "card_id": 106401,
+   "builds": {
+    "runaway": {
+     "speed": 1600,
+     "stamina": 1300,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    },
+    "front": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Daitaku Helios",
+   "chara_id": 1065,
+   "card_id": 106501,
+   "builds": {
+    "runaway": {
+     "speed": 1600,
+     "stamina": 1300,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    },
+    "front": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Seiun Sky",
+   "chara_id": 1020,
+   "card_id": 102001,
+   "builds": {
+    "front": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Maruzensky",
+   "chara_id": 1004,
+   "card_id": 100401,
+   "builds": {
+    "front": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Mihono Bourbon",
+   "chara_id": 1026,
+   "card_id": 102601,
+   "builds": {
+    "front": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Kitasan Black",
+   "chara_id": 1068,
+   "card_id": 106801,
+   "builds": {
+    "front": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    },
+    "pace": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Special Week",
+   "chara_id": 1001,
+   "card_id": 100101,
+   "builds": {
+    "pace": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    },
+    "late": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Tokai Teio",
+   "chara_id": 1003,
+   "card_id": 100301,
+   "builds": {
+    "pace": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Daiwa Scarlet",
+   "chara_id": 1009,
+   "card_id": 100901,
+   "builds": {
+    "pace": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    },
+    "front": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Symboli Rudolf",
+   "chara_id": 1017,
+   "card_id": 101701,
+   "builds": {
+    "pace": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "El Condor Pasa",
+   "chara_id": 1014,
+   "card_id": 101401,
+   "builds": {
+    "pace": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Air Groove",
+   "chara_id": 1018,
+   "card_id": 101801,
+   "builds": {
+    "pace": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Oguri Cap",
+   "chara_id": 1006,
+   "card_id": 100601,
+   "builds": {
+    "late": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    },
+    "pace": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Vodka",
+   "chara_id": 1008,
+   "card_id": 100801,
+   "builds": {
+    "late": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Grass Wonder",
+   "chara_id": 1011,
+   "card_id": 101101,
+   "builds": {
+    "late": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Mejiro McQueen",
+   "chara_id": 1013,
+   "card_id": 101301,
+   "builds": {
+    "pace": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    },
+    "late": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Rice Shower",
+   "chara_id": 1030,
+   "card_id": 103001,
+   "builds": {
+    "late": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Satono Diamond",
+   "chara_id": 1067,
+   "card_id": 106701,
+   "builds": {
+    "late": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Narita Brian",
+   "chara_id": 1016,
+   "card_id": 101601,
+   "builds": {
+    "late": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Super Creek",
+   "chara_id": 1045,
+   "card_id": 104501,
+   "builds": {
+    "late": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    },
+    "pace": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Gold Ship",
+   "chara_id": 1007,
+   "card_id": 100701,
+   "builds": {
+    "end": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Agnes Tachyon",
+   "chara_id": 1032,
+   "card_id": 103201,
+   "builds": {
+    "late": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    },
+    "end": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "Haru Urara",
+   "chara_id": 1052,
+   "card_id": 105201,
+   "builds": {
+    "end": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  },
+  {
+   "name": "T.M. Opera O",
+   "chara_id": 1015,
+   "card_id": 101501,
+   "builds": {
+    "pace": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    },
+    "late": {
+     "speed": 1600,
+     "stamina": 1100,
+     "pow": 1200,
+     "guts": 600,
+     "wiz": 1200,
+     "proper_distance": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      7,
+      7,
+      7,
+      7
+     ],
+     "proper_ground": [
+      7,
+      7
+     ],
+     "skills": []
+    }
+   }
+  }
+ ],
+ "arms": [
+  {
+   "name": "open",
+   "runaway_ban": false
+  },
+  {
+   "name": "ban",
+   "runaway_ban": true
+  }
+ ],
+ "policies": [
+  {
+   "name": "random",
+   "uma": "random",
+   "map": "random"
+  },
+  {
+   "name": "greedy",
+   "uma": "greedy",
+   "map": "random"
+  },
+  {
+   "name": "greedy_pro",
+   "uma": "greedy",
+   "map": "pro_runaway"
+  },
+  {
+   "name": "greedy_anti",
+   "uma": "greedy",
+   "map": "anti_runaway"
+  }
+ ],
+ "matchups": [
+  {
+   "a": "greedy",
+   "b": "random"
+  },
+  {
+   "a": "greedy",
+   "b": "greedy"
+  },
+  {
+   "a": "greedy_pro",
+   "b": "greedy_anti"
+  }
+ ],
+ "matches": 40,
+ "value_table": {
+  "races_per_map": 300
+ }
+}

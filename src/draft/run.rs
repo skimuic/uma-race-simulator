@@ -1,6 +1,6 @@
 //! Building and running one 5v5 race, and the per-runner record it yields.
 
-use crate::api::{RaceInput, span_kind};
+use crate::api::{HorseInput, RaceInput, span_kind};
 use crate::data::GameData;
 use crate::draft::config::{Builds, Comp, Config, CourseSpec, SpotStruggleEntry, Style};
 use crate::draft::rules::{Rules, Team};
@@ -71,24 +71,39 @@ pub fn build_race_with(
     key: u64,
     stamina: impl Fn(Team, Style) -> Option<i32>,
 ) -> RaceSetup {
-    let mut team_of_slot = Vec::new();
-    let mut style_of_slot = Vec::new();
+    let mut slots = Vec::new();
     for (t, c) in [(Team::A, a), (Team::B, b)] {
         for s in c.slots() {
-            team_of_slot.push(t);
-            style_of_slot.push(s);
+            let mut input = builds.get(s).horse_input(s, &course.name);
+            if let Some(st) = stamina(t, s) {
+                input.stamina = st;
+            }
+            slots.push(SlotSpec { team: t, style: s, input });
         }
     }
-    let n = style_of_slot.len();
+    build_race_slots(race_type, course, slots, key)
+}
+
+/// One runner to place: its team, role and engine input (gate fields are filled in by the gate draw).
+#[derive(Clone, Debug)]
+pub struct SlotSpec {
+    pub team: Team,
+    pub style: Style,
+    pub input: HorseInput,
+}
+
+/// A race from explicit slots (team A's first, then team B's). Gates are drawn from `key`.
+pub fn build_race_slots(race_type: i32, course: &CourseSpec, slots: Vec<SlotSpec>, key: u64) -> RaceSetup {
+    let n = slots.len();
     let gates = gate_of_slot(key, n);
-    let mut horses = vec![Default::default(); n];
-    for slot in 0..n {
-        let (t, s) = (team_of_slot[slot], style_of_slot[slot]);
-        let mut h = builds.get(s).horse_input(s, &course.name);
-        if let Some(st) = stamina(t, s) {
-            h.stamina = st;
-        }
+    let mut horses = vec![HorseInput::default(); n];
+    let mut team_of_slot = Vec::with_capacity(n);
+    let mut style_of_slot = Vec::with_capacity(n);
+    for (slot, sp) in slots.into_iter().enumerate() {
+        team_of_slot.push(sp.team);
+        style_of_slot.push(sp.style);
         let g = gates[slot];
+        let mut h = sp.input;
         // Popularity = gate (1-based): no favourite.
         h.popularity = g as i32 + 1;
         h.frame_order = g as i32 + 1;

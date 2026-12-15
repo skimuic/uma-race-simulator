@@ -4,6 +4,7 @@
 //! See docs/draft5v5.md.
 
 pub mod config;
+pub mod draftsim;
 pub mod experiment;
 pub mod rules;
 pub mod run;

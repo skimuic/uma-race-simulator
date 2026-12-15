@@ -92,6 +92,52 @@ style's runners reach full spurt (`last_spurt_result == 1`) without running out 
 teams (a style missing from it replaces team A's slot 0); runners of the tested style get the candidate stamina,
 everyone else `others_stamina`. Paste the results into the builds' `stamina_by_course`.
 
+## Full draft sim (`draft5v5 draft`)
+
+`src/draft/draftsim.rs`, example config `configs/draft5v5/draft_smoke.json` (placeholder roster and builds).
+
+```sh
+$B draft-plan configs/draft5v5/draft_smoke.json
+$B draft      configs/draft5v5/draft_smoke.json --out out/draft --smoke
+```
+
+Each match: goddess draw, tiebreaker, map picks and vetoes, Uma pre-bans, snake picks, Uma vetoes, final picks, a
+fixed 5-of-6 lineup with one build per Uma for the whole match, then races until a team reaches 25.
+
+Rules, with source:
+
+| Rule | Setting | Source |
+|---|---|---|
+| Umas per team / players | 6 / 5, one benched for the whole match | author; Drafter settings screenshot |
+| Duplicates | none: a character banned, picked or vetoed is gone for both teams | author ("Allow duplicates" off) |
+| Runaway | only Umas with a `runaway` build can run it; ban arm runs them as Fronts without the skill | author |
+| Pre-bans | format arms: `2ban` = 2 each, 2-1-2-1 (ranked default); `3ban` = 3 each, 2-1-1-2-2-1 | author + screenshot |
+| Picks | snake 1-2-2-1-1-2-2-1-1-2, then one veto each (1 then 2), then 2 final picks each | uma.guide; final-pick order 2-1-1-2 is an **assumption** |
+| Map picks / vetoes | 4 picks each alternating from Team 1, then one veto each (1 then 2) of the other's picks | counts: screenshot; order is an **assumption** |
+| Map limits | max 3 Dirt and max 2 per distance category, per team over its own picks | screenshot; "per team" is an **assumption** |
+| Goddess | one per match, uniform over Barb / Arabian / Turk | blessing on in ranked; uniform draw is an **assumption** |
+| Barb | every race Sunny and Firm | uma.guide |
+| Arabian | +1 to the tiebreaker's distance limit (+1 Dirt if it is Dirt), both teams | uma.guide |
+| Turk | three tiebreaker candidates, each team bans one blind, tiebreaker drawn from the rest | uma.guide |
+| Race order | T1 pick 1, T2 pick 1, T1 pick 2, ... tiebreaker last | tiebreaker last: uma.guide; the rest is an **assumption** |
+| Team 1 | the two policies alternate Team 1 every match (balanced; same as a random draw on average) | author didn't say: **assumption** |
+
+All of these are config (`formats`, `goddesses`, `draft`, `map_rules`).
+
+Drafters (`policies`): `uma: random` picks uniformly among legal moves (the no-strategy baseline); `uma: greedy`
+values each Uma by its best allowed style summed over the match's maps, from a calibration table
+(`value_table.csv`: mean points per race of each Uma-style on each map, split by how many other Runaways ran, from
+`races_per_map` races of random distinct Umas). Greedy bans and picks the highest-valued available Uma, vetoes the
+opponent's highest-valued pick and chooses the lineup (bench and styles) that maximises summed value. `map: random`,
+`pro_runaway` (pick maps where the best Runaway gains most over the average non-Runaway, veto the reverse) or
+`anti_runaway`. Greedy is a heuristic, not an equilibrium: it shows whether Runaway gets picked or banned under a
+plain value rule, and the composition grid stays the tool for equilibrium questions.
+
+Outputs: `value_table.csv`, `draft_actions.csv` (every draft step), `draft_runners.csv` (runner rows, with `uma`),
+`draft_matches.csv` (goddess, maps, lineups, Runaway counts, result), `draft_summary.csv`. Seeds: draft decisions
+use `race_key(base_seed, 0x44524654, matchup, match)`, races `race_key(base_seed, 0x44525243, match, race-1)`, value
+table `race_key(base_seed, 0x56414C55, map, rep)`; all independent of arm and format, so arms are paired.
+
 ## Not yet decided (DESIGN.md)
 
 The smoke config is a placeholder: skill-less builds, motivation 3, five hand-picked courses with CM conditions.

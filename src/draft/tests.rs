@@ -286,3 +286,163 @@ fn stamina_solver_rows_meet_the_target_share() {
         }
     }
 }
+
+mod draft {
+    use super::*;
+    use crate::draft::draftsim::{self, Action, DraftConfig, DraftRules, Rng, Side, Variant};
+
+    fn cfg() -> DraftConfig {
+        let s = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/configs/draft5v5/draft_smoke.json")).unwrap();
+        let mut c = DraftConfig::from_json(&s).unwrap();
+        c.matches = 6;
+        c.value_table.races_per_map = 30;
+        c
+    }
+
+    #[test]
+    fn default_order_is_snake_with_bans_and_vetoes() {
+        let d = DraftRules::default();
+        let order = |v: &[draftsim::Step]| v.iter().map(|s| if s.side == Side::First { '1' } else { '2' }).collect::<String>();
+        assert_eq!(order(&d.uma_steps[..10]), "1221122112");
+        let f = draftsim::DraftConfig::from_json(&std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/configs/draft5v5/draft_smoke.json")).unwrap()).unwrap().formats;
+        // Uma Drafter's default ranked pre-bans (2-1-2-1) and the 3-ban snake (2-1-1-2-2-1).
+        assert_eq!(order(&f[0].ban_steps()), "2121");
+        assert_eq!(order(&f[1].ban_steps()), "211221");
+        let mk = |o| draftsim::Format { name: String::new(), prebans_per_team: 3, preban_order: o };
+        assert_eq!(order(&mk(draftsim::BanOrder::SnakeT1First).ban_steps()), "122112");
+        assert_eq!(order(&mk(draftsim::BanOrder::AlternateT1First).ban_steps()), "121212");
+        let count = |side, a| d.uma_steps.iter().filter(|s| s.side == side && s.action == a).count();
+        for side in [Side::First, Side::Second] {
+            assert_eq!(count(side, Action::BanUma), 0);
+            assert_eq!(count(side, Action::VetoUma), 1);
+            // 5 snake picks + 2 final picks, minus the other side's veto = 6 kept.
+            assert_eq!(count(side, Action::PickUma), 7);
+            assert_eq!(d.map_steps.iter().filter(|s| s.side == side && s.action == Action::PickMap).count(), 4);
+            assert_eq!(d.map_steps.iter().filter(|s| s.side == side && s.action == Action::VetoMap).count(), 1);
+        }
+    }
+
+    #[test]
+    fn drafts_are_legal_for_every_policy_and_arm() {
+        let c = cfg();
+        let classes: Vec<_> = c.maps.iter().map(|m| draftsim::map_class(data(), m)).collect();
+        for (ai, arm) in c.arms.iter().enumerate() {
+            let table = draftsim::build_value_table(&c, data(), ai, 4);
+            for format in &c.formats {
+            let ctx = draftsim::Ctx { cfg: &c, arm, format, table: &table };
+            for p1 in &c.policies {
+                for p2 in &c.policies {
+                    for m in 0..4 {
+                        let mut rng = Rng::new(run::race_key(7, 1, m, 0, 0));
+                        let st = draftsim::run_draft(&ctx, data(), [p1, p2], &mut rng).unwrap();
+                        // No character twice anywhere.
+                        let all: Vec<i32> = st.banned.iter().chain(st.picks.iter().flatten()).map(|&u| c.roster[u].chara_id).collect();
+                        let mut d = all.clone();
+                        d.sort();
+                        d.dedup();
+                        assert_eq!(d.len(), all.len());
+                        assert_eq!(st.banned.len(), 2 * format.prebans_per_team);
+                        for side in [Side::First, Side::Second] {
+                            assert_eq!(st.kept(side).len(), 6);
+                            let mine = &st.map_picks[side.index()];
+                            assert_eq!(mine.len(), 4);
+                            let (md, per) = draftsim::map_limits(&c, &classes, &st);
+                            assert!(md <= 4 && per.iter().sum::<usize>() <= 9);
+                            assert!(mine.iter().filter(|&&x| classes[x].1).count() <= md);
+                            for cat in 0..4 {
+                                assert!(mine.iter().filter(|&&x| classes[x].0 == cat).count() <= per[cat]);
+                            }
+                            assert_eq!(st.surviving_maps(side).len(), 3);
+                        }
+                        let maps = st.race_maps(&c.map_rules.race_order);
+                        assert_eq!(maps.len(), 7);
+                        assert_eq!(*maps.last().unwrap(), st.tiebreaker);
+                        let mut dm = maps.clone();
+                        dm.sort();
+                        dm.dedup();
+                        assert_eq!(dm.len(), 7);
+                        for side in [Side::First, Side::Second] {
+                            let p = if side == Side::First { p1 } else { p2 };
+                            let l = draftsim::choose_lineup(&ctx, p, &st, side, &maps, &mut rng);
+                            assert_eq!(l.len(), 5);
+                            let kept = st.kept(side);
+                            assert!(l.iter().all(|v| kept.contains(&v.uma)));
+                            let mut u: Vec<usize> = l.iter().map(|v| v.uma).collect();
+                            u.dedup();
+                            assert_eq!(u.len(), 5);
+                            if arm.runaway_ban {
+                                assert!(l.iter().all(|v| v.style != Style::Runaway));
+                            }
+                            assert!(l.iter().all(|v| v.style != Style::Runaway || c.roster[v.uma].runaway_capable()));
+                        }
+                    }
+                }
+            }
+            }
+        }
+    }
+
+    #[test]
+    fn ban_arm_runs_runaway_only_umas_as_fronts_without_the_skill() {
+        let c = cfg();
+        let turbo = c.roster.iter().position(|u| u.name == "Twin Turbo").unwrap();
+        assert_eq!(c.roster[turbo].styles(false), vec![Style::Runaway]);
+        assert_eq!(c.roster[turbo].styles(true), vec![Style::Front]);
+        let (open, ban) = (&c.arms[0], &c.arms[1]);
+        assert!(!open.runaway_ban && ban.runaway_ban);
+        let others: Vec<Variant> = c.roster.iter().enumerate().filter(|(i, u)| *i != turbo && !u.runaway_capable()).take(9).map(|(i, u)| Variant { uma: i, style: u.styles(false)[0] }).collect();
+        let a = [vec![Variant { uma: turbo, style: Style::Runaway }], others[..4].to_vec()].concat();
+        let res = draftsim::run_lineups(&c, data(), open, &c.maps[0], &a, &others[4..9], 1);
+        assert!(res[0].engine_oonige);
+        let a = [vec![Variant { uma: turbo, style: Style::Front }], others[..4].to_vec()].concat();
+        let res = draftsim::run_lineups(&c, data(), ban, &c.maps[0], &a, &others[4..9], 1);
+        assert!(res.iter().all(|r| !r.engine_oonige));
+        // Even a Runaway variant passed into a ban-arm race loses the skill.
+        assert!(!c.roster[0].horse_input(Style::Runaway, 5, false).skills.iter().any(|s| s.skill_id == crate::draft::config::RUNAWAY_SKILL_ID));
+    }
+
+    #[test]
+    fn draft_output_same_for_any_thread_count_and_recomputes() {
+        let c = cfg();
+        let (d1, d3) = (tmp("draft1"), tmp("draft3"));
+        let n1 = draftsim::run_all(&c, data(), &Provenance::default(), &d1, 1).unwrap();
+        let n3 = draftsim::run_all(&c, data(), &Provenance::default(), &d3, 3).unwrap();
+        assert_eq!(n1, n3);
+        for f in ["value_table.csv", "draft_actions.csv", "draft_runners.csv", "draft_matches.csv", "draft_summary.csv"] {
+            assert_eq!(std::fs::read(d1.join(f)).unwrap(), std::fs::read(d3.join(f)).unwrap(), "{f}");
+        }
+        // Match results from the runner rows.
+        let mut per: BTreeMap<(String, String, String, u32), BTreeMap<u32, [i32; 2]>> = BTreeMap::new();
+        for r in read_csv(&d1.join("draft_runners.csv")) {
+            assert_eq!(r["engine_oonige"] == "1", r["style"] == "runaway");
+            if r["arm"] == "ban" {
+                assert_eq!(r["style"] != "runaway", true);
+            }
+            let k = (r["arm"].clone(), r["format"].clone(), r["matchup"].clone(), r["match"].parse().unwrap());
+            per.entry(k).or_default().entry(r["race_no"].parse().unwrap()).or_default()[(r["team"] == "B") as usize] += r["points"].parse::<i32>().unwrap();
+        }
+        let ms = read_csv(&d1.join("draft_matches.csv"));
+        assert_eq!(ms.len(), per.len());
+        for m in ms {
+            let rs = &per[&(m["arm"].clone(), m["format"].clone(), m["matchup"].clone(), m["match"].parse().unwrap())];
+            assert!(["Barb", "Arabian", "Turk"].contains(&m["goddess"].as_str()));
+            let o = play_match(&c.rules, |i| rs[&(i as u32 + 1)]);
+            assert_eq!(o.races_played, rs.len());
+            assert_eq!(o.points[0].to_string(), m["points_a"]);
+            assert_eq!(o.winner.map_or("draw", |t| t.label()), m["winner"]);
+            assert_eq!(m["lineup_a"].split(';').count(), 5);
+        }
+    }
+
+    #[test]
+    fn config_rejects_small_rosters_and_runaway_skill_on_fronts() {
+        let mut c = cfg();
+        // 3-ban format: 6 bans + 14 picks = 20 characters.
+        c.roster.truncate(19);
+        assert!(c.validate().unwrap_err().contains("distinct characters"));
+        let mut c = cfg();
+        let f = c.roster.iter_mut().find(|u| u.builds.contains_key(&Style::Front)).unwrap();
+        f.builds.get_mut(&Style::Front).unwrap().skills.push(crate::draft::config::SkillSpec { id: crate::draft::config::RUNAWAY_SKILL_ID, level: 1 });
+        assert!(c.validate().is_err());
+    }
+}

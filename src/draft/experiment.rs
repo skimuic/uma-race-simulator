@@ -76,7 +76,7 @@ pub fn cells(cfg: &Config, race_mode: bool) -> Result<Vec<Cell>, String> {
 
 pub const RUNNER_COLUMNS: &str = "team,slot,style,engine_oonige,gate,place,points,finish_time,hp_at_goal,max_hp,hp_empty,last_spurt_result,full_spurt,spot_struggle_count,spot_struggle_time,rushed_time,start_delay";
 
-fn runner_fields(r: &RunnerResult) -> String {
+pub fn runner_fields(r: &RunnerResult) -> String {
     format!(
         "{},{},{},{},{},{},{},{:.4},{:.3},{:.3},{},{},{},{},{:.4},{:.4},{:.4}",
         r.team.label(),
@@ -253,7 +253,7 @@ fn run_match_cell(cfg: &Config, data: &GameData, cell: &Cell, count: u32, order:
 
 /// Runs `work(i)` for i in 0..n on `threads` threads and hands results to `sink` in index order (deterministic
 /// output for any thread count).
-fn ordered_parallel<T: Send>(n: usize, threads: usize, work: impl Fn(usize) -> T + Sync, mut sink: impl FnMut(T) -> std::io::Result<()>) -> std::io::Result<()> {
+pub(crate) fn ordered_parallel<T: Send>(n: usize, threads: usize, work: impl Fn(usize) -> T + Sync, mut sink: impl FnMut(T) -> std::io::Result<()>) -> std::io::Result<()> {
     let next = AtomicUsize::new(0);
     let (tx, rx) = mpsc::sync_channel::<(usize, T)>(threads.max(1) * 4);
     std::thread::scope(|s| {
