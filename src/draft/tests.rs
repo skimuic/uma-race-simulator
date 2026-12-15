@@ -1434,3 +1434,10 @@ fn draw_log_has_stable_ids_and_flags_only_runaway_streams() {
     assert!(draws.iter().any(|d| d["intervened"] == "1"));
     assert!(draws.iter().any(|d| d["frame"] == "0") && draws.iter().any(|d| d["frame"] != "0"));
 }
+
+#[test]
+fn unknown_skills_are_refused() {
+    assert!(run::check_skills_known(data(), [("x", 202051)]).is_ok());
+    let e = run::check_skills_known(data(), [("Daiichi Ruby", 100851), ("y", 202542)]).unwrap_err();
+    assert!(e.contains("100851") && e.contains("202542"), "{e}");
+}

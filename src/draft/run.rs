@@ -78,6 +78,29 @@ pub fn seed_ranges(offset: u64, domains: &[(&str, u64)]) -> Vec<(String, u64, u6
         .collect()
 }
 
+/// Every skill id must exist in the engine data (A6b S-20): the Dec 14 replays that diverge all hold skills the
+/// 2026-12-02 data lacks (Daiichi Ruby's unique, 202542), and an unknown skill silently changes the RNG draws.
+pub fn check_skills_known<'a>(
+    data: &GameData,
+    skills: impl IntoIterator<Item = (&'a str, i32)>,
+) -> Result<(), String> {
+    let mut bad: Vec<String> = skills
+        .into_iter()
+        .filter(|(_, id)| !data.master.skill_data.contains_key(id))
+        .map(|(who, id)| format!("{who}: {id}"))
+        .collect();
+    bad.sort();
+    bad.dedup();
+    if bad.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "skills unknown to the engine data: {}",
+            bad.join(", ")
+        ))
+    }
+}
+
 /// The engine seed for a race key: a non-negative i32 (the game's System.Random seed).
 pub fn engine_seed(key: u64) -> i32 {
     (key >> 33) as i32 & 0x7FFF_FFFF

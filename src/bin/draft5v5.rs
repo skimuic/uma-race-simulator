@@ -17,7 +17,7 @@ use uma_race_sim::draft::cli::{
     Args, RuntimeFacts, SMOKE_CAP, check_fresh_out, check_prereg, parse_from, prereg_dir,
     verify_runtime,
 };
-use uma_race_sim::draft::config::{Config, SpotStruggleEntry};
+use uma_race_sim::draft::config::{Config, SpotStruggleEntry, Style};
 use uma_race_sim::draft::experiment::{self, Provenance, fnv1a64};
 use uma_race_sim::draft::run;
 
@@ -197,6 +197,16 @@ fn real_main() -> Result<(), String> {
     );
     prov.push("race_type", cfg.race_type);
     prov.push("base_seed", cfg.base_seed);
+    run::check_skills_known(
+        &data,
+        Style::ALL.iter().flat_map(|&st| {
+            cfg.builds
+                .get(st)
+                .skills
+                .iter()
+                .map(move |k| (st.name(), k.id))
+        }),
+    )?;
 
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     std::fs::write(out.join("config.json"), &text).map_err(|e| e.to_string())?;
@@ -391,6 +401,14 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
             cfg.rules.points, cfg.rules.target, cfg.rules.max_races, cfg.rules.team_size
         ),
     );
+    run::check_skills_known(
+        &data,
+        cfg.roster.iter().flat_map(|u| {
+            u.builds
+                .values()
+                .flat_map(move |b| b.skills.iter().map(move |k| (u.name.as_str(), k.id)))
+        }),
+    )?;
     prov.push("motivation", cfg.motivation);
     prov.push("roster_model", &cfg.roster_model);
     prov.push("first_side", format!("{:?}", cfg.first_side));
