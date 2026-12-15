@@ -246,5 +246,9 @@
  "rng_interventions": {
   "reps": 10,
   "variants": 4
+ },
+ "match_rng_interventions": {
+  "matches": 2,
+  "variants": 2
  }
 }

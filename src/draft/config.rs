@@ -328,6 +328,17 @@ pub struct RngInterventionBlock {
     pub variants: u32,
 }
 
+/// Match-level P2 (A6b S-11): for every open-arm match cell with a Runaway, `matches` baseline matches in per-horse
+/// RNG mode, each rerun `variants` times with only the Runaways' streams re-salted. The keys of all `max_races` races
+/// are fixed in advance (the `matches` block's keys), and every trajectory is played and stopped at the target on
+/// its own.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MatchRngInterventionBlock {
+    pub matches: u32,
+    pub variants: u32,
+}
+
 /// Builds per style.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -517,6 +528,8 @@ pub struct Config {
     pub counterfactuals: Option<CounterfactualBlock>,
     #[serde(default)]
     pub rng_interventions: Option<RngInterventionBlock>,
+    #[serde(default)]
+    pub match_rng_interventions: Option<MatchRngInterventionBlock>,
 }
 
 fn room_match() -> i32 {
@@ -592,6 +605,14 @@ impl Config {
         if let Some(cf) = &self.counterfactuals {
             if cf.reps == 0 || cf.kinds.is_empty() {
                 return Err("counterfactuals: reps and kinds must be non-empty".into());
+            }
+        }
+        if let Some(mi) = &self.match_rng_interventions {
+            if mi.matches == 0 || mi.variants == 0 {
+                return Err("match_rng_interventions: matches and variants must be > 0".into());
+            }
+            if self.matches.is_none() {
+                return Err("match_rng_interventions needs a matches block (its course_order and match cells)".into());
             }
         }
         if let Some(ri) = &self.rng_interventions {

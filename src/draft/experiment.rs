@@ -343,6 +343,9 @@ fn run_race_cell(
 
 pub const COUNTERFACTUAL_HEADER: &str =
     "arm,course,course_set_id,comp_a,comp_b,rep,kind,target_slot,race_key,seed";
+pub const MATCH_RNG_RUNNERS_HEADER: &str =
+    "arm,comp_a,comp_b,match,variant,race,course,course_set_id,race_key,seed";
+pub const MATCH_RNG_MATCHES_HEADER: &str = "arm,comp_a,comp_b,match,variant,races_played,points_a,points_b,winner,reached_target,race_keys";
 pub const RNG_INTERVENTION_HEADER: &str =
     "arm,course,course_set_id,comp_a,comp_b,rep,variant,race_key,seed";
 
@@ -472,6 +475,83 @@ fn run_rng_intervention_cell(
         rows,
         events: String::new(),
         extra: String::new(),
+        summary: String::new(),
+        races,
+    }
+}
+
+/// Open-arm match cells with at least one Runaway.
+fn runaway_match_cells(cfg: &Config) -> Result<Vec<Cell>, String> {
+    Ok(cells(cfg, false)?
+        .into_iter()
+        .filter(|c| {
+            !cfg.arms[c.arm].runaway_ban
+                && (c.a.0[Style::Runaway as usize] + c.b.0[Style::Runaway as usize]) > 0
+        })
+        .collect())
+}
+
+/// Match-level P2 (A6b S-11): every variant replays the same pre-generated race keys and stops on its own.
+fn run_match_rng_cell(
+    cfg: &Config,
+    data: &GameData,
+    cell: &Cell,
+    matches: u32,
+    variants: u32,
+    order: &[usize],
+) -> CellOut {
+    let arm = &cfg.arms[cell.arm].name;
+    let (mut rows, mut extra, mut races) = (String::new(), String::new(), 0u64);
+    for m in 0..matches {
+        let keys: Vec<u64> = (0..cfg.rules.max_races)
+            .map(|k| match_seed_key(cfg, m, k))
+            .collect();
+        let key_list = keys
+            .iter()
+            .map(|k| k.to_string())
+            .collect::<Vec<_>>()
+            .join(";");
+        for v in 0..=variants {
+            let o = play_match(&cfg.rules, |k| {
+                let course = &cfg.courses[order[k]];
+                let mut setup =
+                    run::build_race(cfg, course, cell.a, cell.b, keys[k]).per_horse_rng();
+                let salts = setup.rng_salts.as_mut().unwrap();
+                for slot in 0..setup.style_of_slot.len() {
+                    if setup.style_of_slot[slot] == Style::Runaway {
+                        salts[setup.gate_of_slot[slot]] = v as u64;
+                    }
+                }
+                let res = run::run_race(data, &cfg.rules, &setup);
+                for r in &res {
+                    let _ = writeln!(
+                        rows,
+                        "{arm},{},{},{m},{v},{},{},{},{},{},{}",
+                        cell.a,
+                        cell.b,
+                        k + 1,
+                        course.name,
+                        course.course_set_id,
+                        keys[k],
+                        setup.input.random_seed,
+                        runner_fields(r)
+                    );
+                }
+                run::team_points(&res)
+            });
+            races += o.races_played as u64;
+            let w = o.winner.map_or("draw", |t| t.label());
+            let _ = writeln!(
+                extra,
+                "{arm},{},{},{m},{v},{},{},{},{w},{},{key_list}",
+                cell.a, cell.b, o.races_played, o.points[0], o.points[1], o.reached_target as u8
+            );
+        }
+    }
+    CellOut {
+        rows,
+        events: String::new(),
+        extra,
         summary: String::new(),
         races,
     }
@@ -655,6 +735,12 @@ pub fn plan(cfg: &Config) -> Result<Plan, String> {
         p.rng_intervention_races =
             runaway_cells(cfg)?.len() as u64 * r.reps as u64 * (r.variants as u64 + 1);
     }
+    if let Some(r) = &cfg.match_rng_interventions {
+        p.rng_intervention_races += runaway_match_cells(cfg)?.len() as u64
+            * r.matches as u64
+            * (r.variants as u64 + 1)
+            * cfg.rules.max_races as u64;
+    }
     if let Some(sv) = &cfg.stamina_solver {
         let candidates = ((sv.max - sv.min) / sv.step.max(1) + 1).max(0) as u64;
         p.stamina_races_max = cfg.courses.len() as u64 * 5 * candidates * sv.reps as u64;
@@ -798,6 +884,39 @@ pub fn run_part(
             },
         )?;
         raw.flush()?;
+    }
+    if let Some(mi) = &cfg.match_rng_interventions {
+        let cs = slice(
+            runaway_match_cells(cfg).map_err(std::io::Error::other)?,
+            part,
+        );
+        let order: Vec<usize> = cfg
+            .matches
+            .as_ref()
+            .unwrap()
+            .course_order
+            .iter()
+            .map(|n| cfg.course(n).unwrap().0)
+            .collect();
+        let mut raw = create(
+            out,
+            "match_rng_runners.csv",
+            prov,
+            &format!("{MATCH_RNG_RUNNERS_HEADER},{RUNNER_COLUMNS}"),
+        )?;
+        let mut ms = create(out, "match_rng_matches.csv", prov, MATCH_RNG_MATCHES_HEADER)?;
+        ordered_parallel(
+            cs.len(),
+            threads,
+            |i| run_match_rng_cell(cfg, data, &cs[i], mi.matches, mi.variants, &order),
+            |o| {
+                total += o.races;
+                raw.write_all(o.rows.as_bytes())?;
+                ms.write_all(o.extra.as_bytes())
+            },
+        )?;
+        raw.flush()?;
+        ms.flush()?;
     }
     Ok(total)
 }

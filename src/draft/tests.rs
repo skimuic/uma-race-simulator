@@ -1324,3 +1324,64 @@ fn allocated_seeds_are_distinct_and_ranges_are_checked() {
     dup.courses[1].course_set_id = dup.courses[0].course_set_id;
     assert!(dup.validate().unwrap_err().contains("course_set_id"));
 }
+
+#[test]
+fn match_rng_interventions_replay_fixed_keys_and_stop_independently() {
+    use crate::draft::config::MatchRngInterventionBlock;
+    let mut cfg = smoke_config();
+    cfg.races = None;
+    cfg.counterfactuals = None;
+    cfg.rng_interventions = None;
+    cfg.compositions = CompSel::List(vec!["R2F1P1L1E0".into()]);
+    cfg.opponents = CompSel::List(vec!["R1F1P1L1E1".into(), "R0F2P1L1E1".into()]);
+    if let Some(m) = &mut cfg.matches {
+        m.count = 1;
+    }
+    cfg.match_rng_interventions = Some(MatchRngInterventionBlock {
+        matches: 4,
+        variants: 3,
+    });
+    cfg.validate().unwrap();
+    let d = tmp("match_rng");
+    experiment::run(&cfg, data(), &Provenance::default(), &d, 3).unwrap();
+    let ms = read_csv(&d.join("match_rng_matches.csv"));
+    let rs = read_csv(&d.join("match_rng_runners.csv"));
+    let open_cells = ms
+        .iter()
+        .map(|r| (r["arm"].clone(), r["comp_b"].clone()))
+        .collect::<std::collections::BTreeSet<_>>();
+    assert!(
+        open_cells.iter().all(|(a, _)| a == "open"),
+        "ban arm has no Runaways"
+    );
+    assert_eq!(ms.len(), open_cells.len() * 4 * 4);
+    let mut keys: BTreeMap<(String, String), String> = BTreeMap::new();
+    for m in &ms {
+        let id = (m["comp_b"].clone(), m["match"].clone());
+        let k = keys.entry(id).or_insert_with(|| m["race_keys"].clone());
+        assert_eq!(
+            k, &m["race_keys"],
+            "every variant replays the same pre-generated keys"
+        );
+        let n = rs
+            .iter()
+            .filter(|r| {
+                r["comp_b"] == m["comp_b"]
+                    && r["match"] == m["match"]
+                    && r["variant"] == m["variant"]
+            })
+            .count();
+        let played: usize = m["races_played"].parse().unwrap();
+        assert_eq!(n, played * 10, "each trajectory stops on its own");
+        let (pa, pb): (i32, i32) = (
+            m["points_a"].parse().unwrap(),
+            m["points_b"].parse().unwrap(),
+        );
+        assert!(pa.max(pb) >= 25 || played == 7);
+    }
+    for r in &rs {
+        let list = &keys[&(r["comp_b"].clone(), r["match"].clone())];
+        let k: usize = r["race"].parse().unwrap();
+        assert_eq!(list.split(';').nth(k - 1).unwrap(), r["race_key"]);
+    }
+}
