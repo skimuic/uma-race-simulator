@@ -155,6 +155,10 @@ Runners. `compare --corpus` on all 466: 447 bit-exact; 4 panic on course 11504 (
 courseeventparam in the data); 15 diverge, 14 of them saved on Dec 14 (from frame 1, which
 points at a game change that day) and 1 by one HP point late in the race.
 
+Data limitation (red-team R-10): the Runaway ban was on in ranked, so Runaways could only be
+played in Cluegi Clash. Multi-Runaway validation therefore needs Cluegi Clash logs, or custom
+casual rooms with the ban turned off. Ranked GM logs cannot supply it.
+
 ## Not yet decided (DESIGN.md)
 
 The smoke config is a placeholder: skill-less builds, motivation 3, five hand-picked courses with CM conditions.
