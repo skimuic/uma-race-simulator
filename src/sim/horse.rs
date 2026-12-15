@@ -205,6 +205,13 @@ pub struct Horse {
     pub finish_time_scaled_for_finish_order_calc: f64,
     pub finish_time_raw: f32,
     pub finish_time_diff_from_prev_horse: f32,
+    pub pow_memo: crate::sim::util::PowMemo,
+    /// Live Guts → min speed (`speed::update_min_speed`).
+    pub min_speed_memo: crate::sim::util::F32Memo,
+    /// Live Guts → the late-race HP consumption factor (`hp::consume_hp_in_update_ai`).
+    pub hp_guts_memo: crate::sim::util::F32Memo,
+    /// Live Power → `sqrt(Power * AccelPowCoefSqrt)` (`speed::calc_accel_per_sec`).
+    pub accel_sqrt_memo: crate::sim::util::F32Memo,
 }
 
 /// No RNG calls.
@@ -323,9 +330,7 @@ pub fn calc_delay_time(race: &mut Race, i: usize, max: f32) {
 
 pub fn update_world_transform_by_distance(race: &mut Race, i: usize) {
     let (d, l) = (race.horses[i].distance, race.horses[i].lane_distance);
-    let w = lanes::calc_world_transform(&race.course_lane, d, l);
-    let h = &mut race.horses[i];
-    h.position = w.pos_world;
+    race.horses[i].position = lanes::world_position(&race.course_lane, d, l);
 }
 
 /// Called at the end of the AI step, before the move is applied.

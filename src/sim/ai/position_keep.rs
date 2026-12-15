@@ -80,7 +80,7 @@ pub struct PositionKeep {
     /// The current mode, as an index into `strategies`.
     pub cur_strategy: usize,
     /// Indexed by `PositionKeepMode`.
-    pub strategies: Vec<PositionKeepStrategy>,
+    pub strategies: [PositionKeepStrategy; 6],
     pub cool_down_sec: f32,
     pub check_start_interval_sec: f32,
 }
@@ -104,7 +104,7 @@ impl PositionKeep {
         let oonige = ex == RunningStyleEx::Oonige;
         let pace = PaceState { course_distance, running_style: style, ..Default::default() };
         let strategy = |mult: f32, kind| PositionKeepStrategy { continue_distance, end_distance: 0.0, base_target_speed_multiply: mult, kind };
-        let strategies = vec![
+        let strategies = [
             // Null: its multiplier is never read.
             PositionKeepStrategy::default(),
             strategy(
@@ -152,12 +152,11 @@ fn new_keep_rule(style: RunningStyle, is_temptation: bool, course_distance: i32)
 /// Reacts to a rush starting or ending, then either tries to start a mode or checks whether the current one ends.
 pub fn update(race: &mut Race, i: usize, dt: f32) {
     check_temptation(race, i);
-    let pk = &race.horses[i].ai.position_keep;
-    if pk.strategies[pk.cur_strategy].mode() == PositionKeepMode::Null {
+    if position_keep_mode(&race.horses[i]) == PositionKeepMode::Null {
         check_start(race, i, dt);
         return;
     }
-    let idx = pk.cur_strategy;
+    let idx = race.horses[i].ai.position_keep.cur_strategy;
     if check_end(race, i, idx) {
         clear(&mut race.horses[i].ai.position_keep, race.data.param.PositionKeep.PositionKeepCoolDownSec);
     }
@@ -477,9 +476,11 @@ pub fn is_position_keep(h: &Horse) -> bool {
     position_keep_mode(h) != PositionKeepMode::Null
 }
 
+/// `strategies[k]` always has mode k, so the mode follows from the index alone.
 pub fn position_keep_mode(h: &Horse) -> PositionKeepMode {
-    let pk = &h.ai.position_keep;
-    pk.strategies.get(pk.cur_strategy).map_or(PositionKeepMode::Null, |s| s.mode())
+    use PositionKeepMode as M;
+    const MODES: [M; 6] = [M::Null, M::SpeedUp, M::Overtake, M::PaceUp, M::PaceDown, M::PaceUpEx];
+    MODES.get(h.ai.position_keep.cur_strategy).copied().unwrap_or(M::Null)
 }
 
 pub fn position_keep_base_target_speed_multiply(h: &Horse) -> f32 {

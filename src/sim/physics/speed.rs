@@ -66,7 +66,7 @@ pub fn calc_accel_per_sec(race: &Race, i: usize) -> f32 {
         Phase::LastSpurt => c.last,
         Phase::Finished => 1.0,
     };
-    let mut a = (stats::pow(h) * p.AccelPowCoefSqrt).sqrt();
+    let mut a = h.accel_sqrt_memo.get(stats::pow(h), |pow| (pow * p.AccelPowCoefSqrt).sqrt());
     // The product is one f64 expression.
     a = ((a as f64 * pow_coef as f64) * h.proper_ground_type_coef as f64 * h.proper_distance_coef_pow as f64 * phase_coef as f64) as f32;
     a = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::Accel, a);
@@ -94,18 +94,42 @@ pub struct BaseTargetSpeeds {
     pub sections: Vec<BaseSpeedInfo>,
     pub race_base_speed: f32,
     pub is_initialized: bool,
+    /// `section_start[k]` (k >= 1): the smallest distance in section k or later, and last the smallest distance
+    /// whose section index overflows; empty = look sections up by division.
+    pub section_start: Vec<f32>,
 }
 
 impl BaseTargetSpeeds {
     /// An empty calculator (no RNG); until initialised every lookup returns the race base speed.
     pub fn new(race: &Race) -> BaseTargetSpeeds {
+        let s = race.info.course_section_distance;
+        let n = 24;
+        let section_start = if s > 0.0 && s.is_finite() {
+            (0..n).map(|k| quotient_threshold(s, k as f64)).chain([quotient_threshold(s, 2147483648.0)]).collect()
+        } else {
+            Vec::new()
+        };
         BaseTargetSpeeds {
-            section_change_distance: race.info.course_section_distance,
-            sections: vec![BaseSpeedInfo::default(); 24],
+            section_change_distance: s,
+            sections: vec![BaseSpeedInfo::default(); n],
             race_base_speed: race.info.base_speed,
             is_initialized: false,
+            section_start,
         }
     }
+}
+
+/// The smallest f32 `d` with `d / s >= q` in f64 (`s` > 0). The rounded quotient is monotonic in `d`.
+fn quotient_threshold(s: f32, q: f64) -> f32 {
+    let at = |d: f32| d as f64 / s as f64 >= q;
+    let mut d = (q * s as f64) as f32;
+    while !at(d) {
+        d = d.next_up();
+    }
+    while at(d.next_down()) {
+        d = d.next_down();
+    }
+    d
 }
 
 /// Fills the per-section base target speeds from the live Wit / Speed. 24 RNG draws (one per section, always).
@@ -160,11 +184,31 @@ fn base_target_speed_at(c: &BaseTargetSpeeds, distance: f32) -> f32 {
     if !c.is_initialized {
         return c.race_base_speed;
     }
-    // The quotient is truncated from f64, without rounding it to f32 first.
-    let k = f64_to_i32(distance as f64 / c.section_change_distance as f64);
-    let k = if k < 0 { 0 } else { k.min(c.sections.len() as i32 - 1) };
-    let info = &c.sections[k as usize];
+    let info = &c.sections[section_index(c, distance)];
     info.base_target_speed_random + info.base_target_speed
+}
+
+/// `(int)(distance / section_change_distance)` (the quotient in f64), clamped to the sections; out of int range
+/// (and NaN) gives 0.
+fn section_index(c: &BaseTargetSpeeds, distance: f32) -> usize {
+    let last = c.sections.len() - 1;
+    let st = &c.section_start;
+    if st.len() != c.sections.len() + 1 {
+        let k = f64_to_i32(distance as f64 / c.section_change_distance as f64);
+        return if k < 0 { 0 } else { (k as usize).min(last) };
+    }
+    // Perf: the start distances instead of the f64 division; the f32 estimate is corrected against them.
+    if !(distance >= st[1]) || distance >= st[st.len() - 1] {
+        return 0;
+    }
+    let mut k = ((distance / c.section_change_distance) as usize).clamp(1, last);
+    while k < last && distance >= st[k + 1] {
+        k += 1;
+    }
+    while distance < st[k] {
+        k -= 1;
+    }
+    k
 }
 
 pub fn base_target_speed(h: &Horse) -> f32 {
@@ -221,7 +265,7 @@ pub fn calc_target_speed(race: &mut Race, i: usize) {
     }
     t = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::TargetSpeed, t);
     if !approximately(h.lane_distance, h.prev_lane_distance) && h.skill_modifier_receiver.has_modifier(SkillModifierParam::TargetSpeedOnMoveLane) {
-        t = t + crate::sim::util::mathf_pow(stats::pow(h) * p.Skill.LaneMoveAddParam1, p.Skill.LaneMoveAddParam2);
+        t = t + h.pow_memo.pow(stats::pow(h) * p.Skill.LaneMoveAddParam1, p.Skill.LaneMoveAddParam2);
     }
     let mut slope = 0.0;
     if h.slope_type == SlopeType::Up {
@@ -272,9 +316,11 @@ pub fn update_min_speed(race: &mut Race, i: usize) {
     } else if h.is_start_dash {
         h.min_speed = p.StartSpeed;
     } else {
-        let g = stats::guts(h);
+        let base = h.race_default_min_speed;
         // Evaluated in f64 as one expression.
-        h.min_speed = ((g * p.Speed.MinSpeedGutsCoefSqrt).sqrt() as f64 * p.Speed.MinSpeedGutsCoef as f64 + h.race_default_min_speed as f64) as f32;
+        h.min_speed = h.min_speed_memo.get(stats::guts(h), |g| {
+            ((g * p.Speed.MinSpeedGutsCoefSqrt).sqrt() as f64 * p.Speed.MinSpeedGutsCoef as f64 + base as f64) as f32
+        });
         if let Some(fb) = ai::around::block_horse_front(&race.horses[i]) {
             let fb_min = race.horses[fb].min_speed;
             let h = &mut race.horses[i];
@@ -350,7 +396,7 @@ mod tests {
 
     #[test]
     fn base_target_speed_lookup() {
-        let mut c = BaseTargetSpeeds { section_change_distance: 100.0, sections: vec![BaseSpeedInfo::default(); 24], race_base_speed: 20.0, is_initialized: false };
+        let mut c = BaseTargetSpeeds { section_change_distance: 100.0, sections: vec![BaseSpeedInfo::default(); 24], race_base_speed: 20.0, is_initialized: false, section_start: Vec::new() };
         assert_eq!(base_target_speed_at(&c, 50.0), 20.0);
         c.is_initialized = true;
         for (k, b) in c.sections.iter_mut().enumerate() {
@@ -361,6 +407,35 @@ mod tests {
         assert_eq!(base_target_speed_at(&c, -150.0), 0.5); // negative → 0
         assert_eq!(base_target_speed_at(&c, 1e9), 23.5); // clamped to len-1
         assert_eq!(base_target_speed_at(&c, f32::NAN), 0.5); // (int)NaN = int.MinValue → 0
+    }
+
+    #[test]
+    fn section_index_by_start_distances() {
+        let mut x: u32 = 7;
+        for s in [100.0f32, 41.666668, 58.333332, 133.33333, 0.1, 1e-30] {
+            let n = 24;
+            let fast = BaseTargetSpeeds {
+                section_change_distance: s,
+                sections: vec![BaseSpeedInfo::default(); n],
+                section_start: (0..n).map(|k| quotient_threshold(s, k as f64)).chain([quotient_threshold(s, 2147483648.0)]).collect(),
+                ..Default::default()
+            };
+            let slow = BaseTargetSpeeds { section_start: Vec::new(), ..fast.clone() };
+            let mut probe = |d: f32| assert_eq!(section_index(&fast, d), section_index(&slow, d), "s {s} d {d}");
+            for &t in &fast.section_start {
+                for d in [t, t.next_down(), t.next_up(), -t] {
+                    probe(d);
+                }
+            }
+            for d in [0.0, -0.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY, f32::MAX, f32::MIN_POSITIVE, 3e9] {
+                probe(d);
+            }
+            for _ in 0..100000 {
+                x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+                probe(f32::from_bits(x));
+                probe((x >> 8) as f32 * s * 24.0 / 16777216.0);
+            }
+        }
     }
 
     #[test]

@@ -79,24 +79,25 @@ pub struct RaceEventManager {
 }
 
 /// The course's event params (data/courseeventparam/<course_set_id>.json).
-pub fn load_course_params(data: &GameData, info: &RaceInfo) -> Vec<CourseParam> {
+pub fn load_course_params(data: &GameData, info: &RaceInfo) -> std::sync::Arc<crate::data::CourseEvents> {
     let id = info.race_course_set.id;
-    data.course_event_params.get(&id.to_string()).unwrap_or_else(|| panic!("courseeventparam {id} not loaded")).courseParams.clone()
+    data.course_event_params.get(&id.to_string()).unwrap_or_else(|| panic!("courseeventparam {id} not loaded"))
 }
 
 pub fn create_course_event(params: &[CourseParam]) -> CourseState {
     use course_param_type as t;
     let mut ep = CourseEvents::default();
-    ep.course_event_list = params.iter().map(|p| CourseEvent { param: p.clone() }).collect();
-    // Unstable IntroSort with a three-way distance comparator.
-    intro_sort(&mut ep.course_event_list, |a, b| {
-        let (ad, bd) = (a.param._distance, b.param._distance);
+    // Unstable IntroSort with a three-way distance comparator (sorting (distance, index) pairs gives the same
+    // permutation without cloning events).
+    let mut order: Vec<(f32, usize)> = params.iter().enumerate().map(|(k, p)| (p._distance, k)).collect();
+    intro_sort(&mut order, |&(ad, _), &(bd, _)| {
         if bd < ad || bd == ad {
             (bd < ad) as i32
         } else {
             -1
         }
     });
+    ep.course_event_list = order.iter().map(|&(_, k)| CourseEvent { param: params[k].clone() }).collect();
     let of_type = |ty: i32| ep.course_event_list.iter().filter(|e| e.param._paramType == ty).cloned().collect::<Vec<_>>();
     ep.course_event_corner = of_type(t::CORNER);
     ep.course_event_straight = of_type(t::STRAIGHT);
@@ -206,36 +207,28 @@ pub fn init_event_manager(race: &mut Race) {
 /// Fires course events reached this frame: events in sorted order, then horses in index order.
 /// Runs once per frame after the horse update.
 pub fn event_manager_update(race: &mut Race) {
-    let event_count = race.course.event_param.course_event_list.len();
-    // Skipping events no horse can execute this frame is equivalent: below the lowest `called_event_no` none passes
-    // the `called < event_no` test, and the list is sorted by distance (handlers don't move horses), so past the
-    // first event beyond every horse's distance none passes `dist >= ev_distance`.
-    let first = race.event_manager.last_event_by_horse.iter().min().map_or(0, |&m| (m + 1).max(0) as usize);
-    let max_dist = race.horses.iter().fold(f32::MIN, |m, h| if h.distance > m { h.distance } else { m });
-    for event_no in first..event_count {
-        if race.course.event_param.course_event_list[event_no].param._distance > max_dist {
-            break;
-        }
-        for horse_index in 0..race.horses.len() {
-            let dist = race.horses[horse_index].distance;
-            exec_event(race, event_no, horse_index, dist);
+    // Horse by horse is equivalent: each handler only touches its own horse. The list is sorted by distance (handlers
+    // don't move horses), so a horse's due events are the ones right after its last, up to its distance.
+    let events = std::mem::take(&mut race.course.event_param.course_event_list);
+    for i in 0..race.horses.len() {
+        let dist = race.horses[i].distance;
+        loop {
+            let event_no = (race.event_manager.last_event_by_horse[i] + 1) as usize;
+            let Some(e) = events.get(event_no) else { break };
+            if !(dist >= e.param._distance) {
+                break;
+            }
+            race.event_manager.last_event_by_horse[i] = event_no as i32;
+            // Every handler runs; each filters on the param type.
+            let p = &e.param;
+            event_ground_type_change(race, i, p._paramType, &p._values);
+            event_straight_change(race, i, p._paramType, &p._values);
+            event_corner_change(race, i, p._paramType, &p._values);
+            event_lane_max_change(race, i, p._paramType, &p._values);
+            event_slope_change(race, i, p._paramType, &p._values);
         }
     }
-}
-
-/// Runs every handler on the event once the horse reaches it; each handler filters on the param type.
-fn exec_event(race: &mut Race, event_no: usize, i: usize, dist: f32) {
-    let ev_distance = race.course.event_param.course_event_list[event_no].param._distance;
-    if race.event_manager.last_event_by_horse[i] < event_no as i32 && dist >= ev_distance {
-        race.event_manager.last_event_by_horse[i] = event_no as i32;
-        // Copied out so the handlers can mutate the race.
-        let p = race.course.event_param.course_event_list[event_no].param.clone();
-        event_ground_type_change(race, i, p._paramType, &p._values);
-        event_straight_change(race, i, p._paramType, &p._values);
-        event_corner_change(race, i, p._paramType, &p._values);
-        event_lane_max_change(race, i, p._paramType, &p._values);
-        event_slope_change(race, i, p._paramType, &p._values);
-    }
+    race.course.event_param.course_event_list = events;
 }
 
 pub fn event_ground_type_change(race: &mut Race, i: usize, param_type: i32, values: &[i32]) {

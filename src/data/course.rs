@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use serde::Deserialize;
 
@@ -51,6 +51,9 @@ pub struct CourseLaneAnim {
     pub length: f32,
     pub Distance: i32,
     pub key: CourseLaneKey,
+    /// `sim::course::lanes::segments` of `key`, built on first use.
+    #[serde(skip)]
+    pub segments: OnceLock<Arc<[crate::sim::course::lanes::LaneSegment]>>,
 }
 
 /// File stem in data/coursepath/ of a course's lane path; `path_type` 0 = normal race.

@@ -7,7 +7,8 @@ use crate::sim::race::Race;
 use crate::sim::util::{approximately, clamp, intro_sort, max};
 use crate::sim::physics::speed;
 use crate::api::HorseInput;
-use crate::data::master::Master;
+use crate::data::GameData;
+use crate::data::master::{CourseSetStatus, Master, RaceCourseSet};
 
 /// Raw stats above 1200 are halved (`1200 + (raw - 1200) / 2`), in one of two forms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -155,15 +156,20 @@ pub fn init_ground_condition_param(race: &mut Race, i: usize) {
     }
 }
 
+/// Course set `c`'s bonus row: the stats (1 speed .. 5 wiz, 0 none) its speed bonus reads. None: no bonus.
+pub fn course_set_status(data: &GameData, c: &RaceCourseSet) -> Option<CourseSetStatus> {
+    // Era: before the 2026-07 update the Ooi courses (track 10101) have no course-set bonus (their master rows
+    // arrived with it).
+    if data.era.pre_2026_07_courses && c.race_track_id == 10101 {
+        return None;
+    }
+    data.master.race_course_set_status.get(&c.course_set_status_id).copied()
+}
+
 /// Course-set speed bonus coef: 1 + the mean threshold coef of the course's target stats.
 pub fn init_course_set_status(race: &mut Race, i: usize) {
     let data = race.data;
-    let mut row = data.master.race_course_set_status.get(&race.info.race_course_set.course_set_status_id);
-    // Era: before the 2026-07 update the Ooi courses (track 10101) have no course-set bonus (their master rows
-    // arrived with it).
-    if data.era.pre_2026_07_courses && race.info.race_course_set.race_track_id == 10101 {
-        row = None;
-    }
+    let row = course_set_status(data, &race.info.race_course_set);
     let h = &mut race.horses[i];
     h.base_speed_coef = match row {
         None => 1.0,

@@ -2,7 +2,7 @@
 
 use crate::sim::defs::{Phase, PositionKeepMode, RunningStyleEx, SkillModifierParam};
 use crate::sim::race::Race;
-use crate::sim::util::{approximately, clamp, mathf_pow};
+use crate::sim::util::{approximately, clamp};
 use crate::sim::ai::position_keep;
 use crate::sim::physics::stats;
 use crate::data::param::Hp;
@@ -24,7 +24,11 @@ pub fn consume_hp_in_update_ai(race: &mut Race, i: usize, dt: f32, self_speed: f
     let h = &race.horses[i];
     if h.hp > 0.0 {
         let rbs = if h.is_start_dash { self_speed } else { race.info.base_speed };
-        let dec = calc_dec_hp_per_sec(race, i, rbs, h.ground_modifier_param.multi_hp_sub, h.phase, stats::guts(h), self_speed);
+        let p = &race.data.param.Hp;
+        let guts = stats::guts(h);
+        let dec = hp_per_sec_with(p, rbs, calc_hp_dec_rate(race, i), h.ground_modifier_param.multi_hp_sub, h.phase, self_speed, || {
+            h.hp_guts_memo.get(guts, |g| guts_factor(p, g))
+        });
         let h = &mut race.horses[i];
         // `dec * dt` is rounded to f32 before the add, like the speed update's `accel * dt`.
         h.hp = clamp(-(dec * dt) + h.hp, 0.0, h.max_hp);
@@ -33,22 +37,29 @@ pub fn consume_hp_in_update_ai(race: &mut Race, i: usize, dt: f32, self_speed: f
 
 /// HP/s at speed `v` with the given rate; shared by consumption, need-HP and the last-spurt distance search.
 pub fn hp_per_sec(p: &Hp, rbs: f32, rate: f32, multi_hp_sub: f32, phase: Phase, guts: f32, v: f32) -> f32 {
+    hp_per_sec_with(p, rbs, rate, multi_hp_sub, phase, v, || guts_factor(p, guts))
+}
+
+/// The late-race factor `HpGutsCoef / Sqrt(guts * HpGutsCoefSqrt) + 1`, one f64 expression rounded to f32.
+fn guts_factor(p: &Hp, guts: f32) -> f32 {
+    (p.HpGutsCoef as f64 / ((guts * p.HpGutsCoefSqrt).sqrt() as f64) + 1.0) as f32
+}
+
+/// [`hp_per_sec`] with the guts factor from `guts_factor`.
+fn hp_per_sec_with(p: &Hp, rbs: f32, rate: f32, multi_hp_sub: f32, phase: Phase, v: f32, guts_factor: impl FnOnce() -> f32) -> f32 {
     // Three temporaries, each rounded to f32:
     //   gap = Pow(v - rbs + SpeedGapParam1, 2) / SpeedGapParam1Pow      (f32 op)
     //   x   = gap * HpDecBase * rate * multiHpSub                       (one f64 expression)
     //   x * (HpGutsCoef / Sqrt(guts * HpGutsCoefSqrt) + 1)              (the factor one f64 expression)
     let f = |x: f32| x as f64;
-    let gap = mathf_pow((v - rbs) + p.SpeedGapParam1, 2.0) / p.SpeedGapParam1Pow;
+    // `Mathf.Pow(g, 2)` is exactly `g * g` in f64 for every f32 `g` (checked exhaustively).
+    let g = f((v - rbs) + p.SpeedGapParam1);
+    let gap = (g * g) as f32 / p.SpeedGapParam1Pow;
     let mut x = (f(gap) * f(p.HpDecBase) * f(rate) * f(multi_hp_sub)) as f32;
     if phase >= Phase::End {
-        x = x * (f(p.HpGutsCoef) / f((guts * p.HpGutsCoefSqrt).sqrt()) + 1.0) as f32;
+        x = x * guts_factor();
     }
     x
-}
-
-pub fn calc_dec_hp_per_sec(race: &Race, i: usize, race_base_speed: f32, ground_modifier_multi_hp_sub: f32, phase: Phase, guts: f32, cur_speed: f32) -> f32 {
-    let p = &race.data.param.Hp;
-    hp_per_sec(p, race_base_speed, calc_hp_dec_rate(race, i), ground_modifier_multi_hp_sub, phase, guts, cur_speed)
 }
 
 /// HP consumption rate of the horse's state (spot struggle, rushed, pace down, downhill accel mode).

@@ -37,6 +37,8 @@ pub struct Field {
     pub rushed_horses: Vec<usize>,
     /// Horses that activated skills last frame, in horse order, with those skill details.
     pub prev_activated_skills: Vec<(usize, Vec<SkillDetailRef>)>,
+    /// Emptied detail lists of `prev_activated_skills`, reused (no per-frame allocation).
+    pub prev_activated_spare: Vec<Vec<SkillDetailRef>>,
     /// Horses that activated a heal skill, most recent last.
     pub heal_skill_horses: Vec<usize>,
     pub pacemaker: Pacemaker,
@@ -45,10 +47,15 @@ pub struct Field {
     pub is_defeat_checked: bool,
     pub horse_index_by_finish_order: Vec<usize>,
     pub compete_top: CompeteTop,
-    /// Reused buffer for `update_overlap` (no per-frame allocation).
-    pub sorted_by_lane_buf: Vec<usize>,
+    /// Reused sort buffer of `update_overlap` and `update_running_style_first_and_last_order_horses`.
+    pub sorted_by_lane_buf: Vec<(i32, usize)>,
+    /// `update_overlap`'s last truncated lanes (in horse order) and the horses sorted by them.
+    pub overlap_keys: Vec<i32>,
+    pub overlap_order: Vec<usize>,
     /// Start-of-frame copy for the around-horse scans, see [`crate::sim::ai::around::snapshot_scan_view`].
-    pub scan_view: Vec<crate::sim::ai::around::ScanView>,
+    pub scan_view: crate::sim::ai::around::ScanView,
+    /// Live per-horse facts for the AI, see [`crate::sim::ai::Live`].
+    pub live: crate::sim::ai::Live,
 }
 
 /// RNG draws happen in this order.
@@ -167,13 +174,22 @@ pub fn recalc_params(race: &mut Race) {
 /// previous one moves to just outside it.
 pub fn update_overlap(race: &mut Race) {
     // The comparator truncates lanes, so ties are common and the IntroSort permutation matters.
-    let mut sorted = std::mem::take(&mut race.field.sorted_by_lane_buf);
-    sorted.clear();
-    sorted.extend(0..race.horses.len());
-    intro_sort(&mut sorted, |&a, &b| {
-        let (la, lb) = (f32_to_i32(race.horses[a].lane_distance), f32_to_i32(race.horses[b].lane_distance));
-        la.wrapping_sub(lb).wrapping_mul(10000)
-    });
+    // Sorted as (truncated lane, horse) pairs: the same permutation as sorting the horses by their truncated lanes.
+    // Perf: the input is always in horse order, so the permutation is a function of the keys alone and is reused
+    // while they are unchanged.
+    let f = &mut race.field;
+    let keys = race.horses.iter().map(|h| f32_to_i32(h.lane_distance));
+    if !keys.clone().eq(f.overlap_keys.iter().copied()) {
+        f.overlap_keys.clear();
+        f.overlap_keys.extend(keys);
+        let sorted = &mut f.sorted_by_lane_buf;
+        sorted.clear();
+        sorted.extend(f.overlap_keys.iter().copied().zip(0..));
+        intro_sort(sorted, |a, b| a.0.wrapping_sub(b.0).wrapping_mul(10000));
+        f.overlap_order.clear();
+        f.overlap_order.extend(sorted.iter().map(|p| p.1));
+    }
+    let sorted = std::mem::take(&mut f.overlap_order);
     lane::set_force_check_next_lane_one_time(race, sorted[0], false);
     for k in 1..sorted.len() {
         let (prev, cur) = (sorted[k - 1], sorted[k]);
@@ -185,7 +201,7 @@ pub fn update_overlap(race: &mut Race) {
             lane::set_force_check_next_lane_one_time(race, cur, true);
         }
     }
-    race.field.sorted_by_lane_buf = sorted;
+    race.field.overlap_order = sorted;
 }
 
 /// Finish order by finish time (ties and NaN by horse index), plus each horse's gap to the one ahead.
@@ -257,13 +273,28 @@ pub fn update_last_order_time(race: &mut Race, dt: f32) {
 
 /// Re-sorts each style's horses by current order (in place, persistent) and caches the first and last.
 pub fn update_running_style_first_and_last_order_horses(race: &mut Race) {
+    // Sorted as (order, horse) pairs: the same permutation as sorting the horses by order.
+    let mut keyed = std::mem::take(&mut race.field.sorted_by_lane_buf);
     for s in 1..5 {
-        let mut horses = std::mem::take(&mut race.field.same_running_style_horses[s]);
-        intro_sort(&mut horses, |&a, &b| race.horses[a].cur_order.wrapping_sub(race.horses[b].cur_order));
+        let horses = &mut race.field.same_running_style_horses[s];
+        // Perf: strictly increasing orders (small enough for the comparator's subtraction to be exact) are distinct
+        // and already sorted, which any sort leaves as they are.
+        let orders = horses.iter().map(|&h| race.horses[h].cur_order);
+        let sorted = orders.clone().zip(orders.skip(1)).all(|(a, b)| a < b)
+            && horses.first().is_none_or(|&h| race.horses[h].cur_order >= -(1 << 30))
+            && horses.last().is_none_or(|&h| race.horses[h].cur_order < 1 << 30);
+        if !sorted {
+            keyed.clear();
+            keyed.extend(horses.iter().map(|&h| (race.horses[h].cur_order, h)));
+            intro_sort(&mut keyed, |a, b| a.0.wrapping_sub(b.0));
+            for (h, k) in horses.iter_mut().zip(&keyed) {
+                *h = k.1;
+            }
+        }
         race.field.running_style_top_order_horses[s] = horses.first().copied();
         race.field.running_style_last_order_horses[s] = horses.last().copied();
-        race.field.same_running_style_horses[s] = horses;
     }
+    race.field.sorted_by_lane_buf = keyed;
 }
 
 /// Rushed horses per style and overall, style by style, each in current order.
@@ -283,12 +314,18 @@ pub fn cache_rushed_horses(race: &mut Race) {
 
 /// Horses with no skill activated last frame are left out.
 pub fn cache_prev_activated_skills(race: &mut Race) {
-    race.field.prev_activated_skills.clear();
-    for i in 0..race.horses.len() {
-        let details = &race.horses[i].skill_manager.prev_activated_details;
+    let f = &mut race.field;
+    // The detail lists' buffers are kept for reuse.
+    for (_, mut v) in f.prev_activated_skills.drain(..) {
+        v.clear();
+        f.prev_activated_spare.push(v);
+    }
+    for (i, h) in race.horses.iter().enumerate() {
+        let details = &h.skill_manager.prev_activated_details;
         if !details.is_empty() {
-            let details = details.clone();
-            race.field.prev_activated_skills.push((i, details));
+            let mut v = f.prev_activated_spare.pop().unwrap_or_default();
+            v.extend_from_slice(details);
+            f.prev_activated_skills.push((i, v));
         }
     }
 }

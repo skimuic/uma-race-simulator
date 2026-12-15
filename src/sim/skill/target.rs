@@ -270,7 +270,7 @@ mod tests {
             AroundHorse { info: 1, distance_gap_abs: 5.0, lane_gap_abs: 0.0, ..Default::default() },
             AroundHorse { info: 2, distance_gap_abs: 1.0, lane_gap_abs: 0.1, ..Default::default() }, // 2.8
             AroundHorse { info: 3, distance_gap_abs: 0.5, lane_gap_abs: 0.0, ..Default::default() },
-        ];
+        ].into();
         ai.near_horses = vec![0, 1, 2];
         ai.near_horse_count = 3;
         let mut t = target(12, 2, false);

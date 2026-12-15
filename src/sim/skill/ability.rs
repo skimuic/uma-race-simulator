@@ -193,8 +193,11 @@ fn activate_after_targets(race: &mut Race, r: SkillDetailRef, ability: usize, is
                 add_param(race, r, ability, h, P::Wiz, v, time);
             }
             35 => add_param(race, r, ability, h, P::TargetLane, v, time),
-            36 => set_param_one_time(race, r, ability, h, P::ActivateRandomNormalAndRareSkill, v),
-            37 => set_param_one_time(race, r, ability, h, P::ActivateRandomRareSkill, v),
+            36 | 37 => {
+                race.horses[h].skill_manager.has_random_activate = true;
+                let p = if ability_type == 36 { P::ActivateRandomNormalAndRareSkill } else { P::ActivateRandomRareSkill };
+                set_param_one_time(race, r, ability, h, p, v);
+            }
             38 => set_param(race, r, ability, h, P::DebuffCancel, 1.0, time),
             _ => {}
         }
@@ -220,10 +223,10 @@ pub fn add_ability_time(race: &mut Race, r: SkillDetailRef, ability: usize, addi
 pub fn calc_additional_activate_count(race: &mut Race, r: SkillDetailRef, ability: usize) -> i32 {
     let owner = &race.horses[r.horse];
     let gained_position = owner.order_change_counter_up.is_order_change_per_frame;
-    let skill_id = owner.skill_manager.skills[r.skill].skill_master.id;
+    let skill_id = owner.skill_manager.skills[r.skill].id;
     let prev = &owner.skill_manager.prev_activated_details;
     let prev_count = prev.len() as i32;
-    let prev_has_self = prev.iter().any(|d| race.horses[d.horse].skill_manager.skills[d.skill].skill_master.id == skill_id);
+    let prev_has_self = prev.iter().any(|d| race.horses[d.horse].skill_manager.skills[d.skill].id == skill_id);
     match &mut ability_mut(race, r, ability).ability_additional_activate {
         SkillAbilityAdditionalActivate::Null => 0,
         SkillAbilityAdditionalActivate::OrderUp { additional_activate_max_count: max, additional_activate_count: count } => {
@@ -360,9 +363,9 @@ mod tests {
     fn additional_activate_counts() {
         let inp = input(2);
         let mut race = skill_race(&inp, 1);
-        race.horses[0].skill_manager.skills[0].skill_master.id = 100;
+        race.horses[0].skill_manager.skills[0].id = 100;
         race.horses[0].skill_manager.skills.push(Default::default());
-        race.horses[0].skill_manager.skills[1].skill_master.id = 200;
+        race.horses[0].skill_manager.skills[1].id = 200;
         // OrderUp: 1 per order-up frame, max 3
         install(&mut race, &ab_data(27, 3500, 1, 1), 1, vec![0], 2.0);
         assert_eq!(calc_additional_activate_count(&mut race, R, 0), 0);

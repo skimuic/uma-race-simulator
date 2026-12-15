@@ -180,7 +180,7 @@ pub fn init<'a>(input: &'a RaceInput, data: &'a GameData) -> Race<'a> {
         next_modifier_id: 0,
     };
     let params = course::load_course_params(data, &race.info);
-    race.course = course::create_course_event(&params);
+    race.course = course::create_course_event(&params.courseParams);
     init_race_base_speed(&mut race);
     let (lane_anim, over_run_anim) = lanes::load_course_lane_anims(data, &race.info);
     race.course_lane = CourseLane::new(race.info.rotation_category != 2, lane_anim, over_run_anim, race.info.race_course_set.distance);
@@ -208,8 +208,8 @@ pub fn init_race_base_speed(race: &mut Race) {
 
 /// World distance between course positions 0 and 1 on lane 0.
 pub fn init_world_per_metre(race: &mut Race) {
-    let p0 = lanes::calc_world_transform(&race.course_lane, 0.0, 0.0).pos_world;
-    let p1 = lanes::calc_world_transform(&race.course_lane, 1.0, 0.0).pos_world;
+    let p0 = lanes::world_position(&race.course_lane, 0.0, 0.0);
+    let p1 = lanes::world_position(&race.course_lane, 1.0, 0.0);
     let (dx, dy, dz) = (p0.x - p1.x, p0.y - p1.y, p0.z - p1.z);
     // The sum of squares in f64.
     race.world_per_metre = ((dy as f64 * dy as f64 + dx as f64 * dx as f64) + dz as f64 * dz as f64).sqrt() as f32;

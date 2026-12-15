@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use crate::api::{HorseInput, RaceInput};
 use crate::data::{DataEra, GameData};
 use crate::rng::RaceRandom;
-use crate::sim::ai::around::AroundHorse;
+use crate::sim::ai::around::AroundHorses;
 use crate::sim::ai::order::Standings;
 use crate::sim::horse::Horse;
 use crate::sim::race::Race;
@@ -59,7 +59,7 @@ pub fn ai_race(n: usize) -> Race<'static> {
         let h = &mut race.horses[i];
         h.lane_distance_max = 1.5;
         h.base_visible_distance = data.param.visibleDistance;
-        h.ai.around_horses = (0..n).filter(|&j| j != i).map(|j| AroundHorse { info: j, ..Default::default() }).collect();
+        h.ai.around_horses = AroundHorses::new(i, n);
         h.ai.visibility.visible_horses = vec![0; n - 1];
         h.ai.near_horses = vec![0; n - 1];
     }

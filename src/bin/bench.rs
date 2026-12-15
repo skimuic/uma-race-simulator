@@ -39,7 +39,7 @@ fn output_hash(o: &SimOutput) -> u64 {
         f.time.to_bits().hash(&mut h);
         for x in &f.horses {
             (x.distance.to_bits(), x.lane_position.to_bits(), x.speed.to_bits(), x.hp.to_bits()).hash(&mut h);
-            (x.temptation_mode, x.block_front_horse_index).hash(&mut h);
+            (x.temptation_mode, x.block_front_horse_index, x.skill_speed.to_bits(), x.skill_accel.to_bits()).hash(&mut h);
         }
     }
     for r in &o.results {
@@ -48,6 +48,12 @@ fn output_hash(o: &SimOutput) -> u64 {
     }
     for e in &o.events {
         (e.time.to_bits(), e.kind, &e.params).hash(&mut h);
+    }
+    for s in &o.spans {
+        (s.horse, s.kind, s.start.to_bits(), s.end.to_bits()).hash(&mut h);
+    }
+    for s in &o.skill_spans {
+        (s.horse, s.skill_id, s.detail, s.start.to_bits(), s.end.map(f32::to_bits), s.infinite).hash(&mut h);
     }
     h.finish()
 }

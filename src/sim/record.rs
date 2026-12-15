@@ -18,6 +18,8 @@ pub struct Recorder {
     pub spans: Vec<Span>,
     /// Per horse and `span_kind`: start time of the open span.
     pub open_spans: Vec<[Option<f32>; span_kind::COUNT]>,
+    /// Per horse: bit `kind` set while that span is open.
+    pub open_mask: Vec<u16>,
     pub skill_spans: Vec<SkillSpan>,
     /// Skill details whose effect is running: index into `skill_spans`.
     pub open_skills: Vec<(SkillDetailRef, usize)>,
@@ -47,32 +49,39 @@ pub fn close_skill_span(race: &mut Race, r: SkillDetailRef) {
 pub fn record_spans(race: &mut Race) {
     let t = race.recorder.cur_time;
     let n = race.horses.len();
-    race.recorder.open_spans.resize(n, [None; span_kind::COUNT]);
+    let rec = &mut race.recorder;
+    rec.open_spans.resize(n, [None; span_kind::COUNT]);
+    rec.open_mask.resize(n, 0);
     for i in 0..n {
         let h = &race.horses[i];
-        let on = !h.is_finished;
-        let pk = ai::position_keep::position_keep_mode(h);
-        let state = [
-            on && h.is_compete_fight,
-            on && h.is_compete_top,
-            on && h.ai.temptation.is_temptation,
-            on && h.ai.block_horse.is_some(),
-            on && h.ai.conserve_power.accel_value > 0.0,
-            on && h.ai.is_down_slope_accel_mode,
-            on && pk == PositionKeepMode::SpeedUp,
-            on && pk == PositionKeepMode::Overtake,
-            on && pk == PositionKeepMode::PaceUp,
-            on && pk == PositionKeepMode::PaceDown,
-            on && pk == PositionKeepMode::PaceUpEx,
-        ];
-        for (kind, &s) in state.iter().enumerate() {
-            match (race.recorder.open_spans[i][kind], s) {
-                (None, true) => race.recorder.open_spans[i][kind] = Some(t),
-                (Some(start), false) => {
-                    race.recorder.spans.push(Span { horse: i, kind: kind as u8, start, end: t });
-                    race.recorder.open_spans[i][kind] = None;
-                }
-                _ => {}
+        let mut state = 0u16;
+        if !h.is_finished {
+            let pk = ai::position_keep::position_keep_mode(h);
+            let bits = [
+                h.is_compete_fight,
+                h.is_compete_top,
+                h.ai.temptation.is_temptation,
+                h.ai.block_horse.is_some(),
+                h.ai.conserve_power.accel_value > 0.0,
+                h.ai.is_down_slope_accel_mode,
+                pk == PositionKeepMode::SpeedUp,
+                pk == PositionKeepMode::Overtake,
+                pk == PositionKeepMode::PaceUp,
+                pk == PositionKeepMode::PaceDown,
+                pk == PositionKeepMode::PaceUpEx,
+            ];
+            for (kind, &b) in bits.iter().enumerate() {
+                state |= (b as u16) << kind;
+            }
+        }
+        let mut changed = state ^ rec.open_mask[i];
+        rec.open_mask[i] = state;
+        while changed != 0 {
+            let kind = changed.trailing_zeros() as usize;
+            changed &= changed - 1;
+            match rec.open_spans[i][kind].take() {
+                None => rec.open_spans[i][kind] = Some(t),
+                Some(start) => rec.spans.push(Span { horse: i, kind: kind as u8, start, end: t }),
             }
         }
     }

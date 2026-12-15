@@ -14,7 +14,7 @@ pub mod value;
 
 use crate::sim::race::Race;
 use crate::sim::skill::ability::{SkillAbility};
-use crate::sim::skill::trigger::{SkillTrigger, SkillTriggerCollection, TriggerSlot};
+use crate::sim::skill::trigger::{SkillTrigger, SkillTriggerCollection, TriggerSlot, Wake};
 use crate::sim::skill::value::{AbilityTime};
 use crate::sim::record;
 use crate::data::{SkillAbilityData, SkillData};
@@ -30,6 +30,8 @@ pub struct SkillDetailRef {
 pub struct SkillManager {
     /// In input order.
     pub skills: Vec<SkillBase>,
+    /// Parallel to `skills` (perf: the per-frame group walk reads only these).
+    pub hot: Vec<SkillHot>,
     pub used_skill_ids: Vec<i32>,
     pub prev_activated_details: Vec<SkillDetailRef>,
     pub activate_skills: Vec<SkillDetailRef>,
@@ -40,6 +42,44 @@ pub struct SkillManager {
     /// Set once construction is done. Before that `find_skill` finds nothing, so duplicate ids are not dropped
     /// while skills are added.
     pub has_skill_array: bool,
+    /// Some skill has priority 1 (perf: usually none).
+    pub has_first_group: bool,
+    /// A random-activation modifier (ability types 36/37) was pushed to this horse; until then none is reserved.
+    pub has_random_activate: bool,
+    /// Per group (0 second, 1 first): the skills `update_group` visits, ascending (perf: skills that can no longer
+    /// change and skills cooling down for a while are left out). Built on the first update.
+    live: [Vec<u16>; 2],
+    live_built: bool,
+    /// Skills left out of `live` for a while, and the earliest frame and distance one of them is due.
+    sleeping: Vec<Sleep>,
+    next_wake: u32,
+    next_wake_distance: f32,
+    /// Skill update frames so far.
+    frame: u32,
+    /// Sleeping skills waiting for the [`trigger::epoch`] to move from `epoch`.
+    epoch_sleepers: u32,
+    epoch: i32,
+    /// Sleeping skills waiting for the [`trigger::order_key`] to move from `order_key`.
+    order_sleepers: u32,
+    order_key: i32,
+    /// Scratch list of `wake_sleeping` (perf: no allocation per wake).
+    woken: Vec<Sleep>,
+    /// Every skill is visited (reserved random activation may pick any skill).
+    walk_all: bool,
+}
+
+/// A skill that certainly does nothing before frame `wake`, before the horse reaches `distance` and (if `epoch` /
+/// `order`) while the owner's [`trigger::epoch`] / [`trigger::order_key`] stays: a `Rest::Cooling` one whose cooldown stays above 0 until then, its
+/// stored cooldown the one after frame `since`; or a `Rest::Asleep` one (`since` = `u32::MAX`, see
+/// [`Wake::asleep_until`]).
+#[derive(Clone, Copy, Debug)]
+struct Sleep {
+    wake: u32,
+    distance: f32,
+    since: u32,
+    skill: u16,
+    epoch: bool,
+    order: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -47,13 +87,42 @@ pub struct SkillBase {
     pub is_activate_enable: bool,
     /// Detail 0 = the `*_1` master columns, detail 1 = `*_2`.
     pub details: [SkillDetail; 2],
-    /// Era-effective master row.
-    pub skill_master: Box<SkillData>,
-    /// Hot copies of `skill_master.id` / `.priority` (perf: the per-frame loops read only these).
+    /// Skill id; the master row is [`master`].
     pub id: i32,
-    pub priority: i32,
     pub level: i32,
+}
+
+/// The skill's era-effective master row.
+pub fn master<'a>(race: &Race<'a>, s: &SkillBase) -> &'a SkillData {
+    &race.data.skills[&s.id]
+}
+
+/// The per-frame state of one skill.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SkillHot {
+    /// The master `priority`: 1 updates in the first group, 0 in the second, others never.
+    pub priority: i32,
     pub cool_down_time: f32,
+    rest: Rest,
+}
+
+/// What `skill_base_update` would do, from the skill's state after its last update. Holds only while the horse has
+/// no reserved skills and none of the skill's details is in its previous-frame activations (the other entries only
+/// matter to triggers, which wakes check live, and to additional activations, which no resting skill has).
+#[derive(Clone, Copy, Debug, Default)]
+enum Rest {
+    #[default]
+    Unknown,
+    /// Idle, no cooldown, no detail cooldown: nothing, while the next trigger check of each detail is asleep (a
+    /// detail that cannot activate is `Wake::NEVER`).
+    Asleep([Wake; 2]),
+    /// Idle, no detail cooldown, skill cooldown above 0: only the cooldown ticks, unless it runs out.
+    Cooling,
+    /// No detail cooldown, the active details last forever and earn no additional activations: nothing, ever.
+    Inert,
+    /// No detail cooldown, the active details earn no additional activations nor extra time, some are timed: only
+    /// their times run down, unless one runs out.
+    Running,
 }
 
 /// One condition/effect half of a skill.
@@ -99,8 +168,8 @@ pub fn find_skill(sm: &SkillManager, id: i32) -> Option<usize> {
     sm.skills.iter().position(|s| s.id == id)
 }
 
-pub fn tag_ids(m: &SkillData) -> Vec<i32> {
-    m.tag_id.split('/').filter_map(|t| t.trim().parse().ok()).collect()
+pub fn tag_ids(m: &SkillData) -> impl Iterator<Item = i32> + '_ {
+    m.tag_id.split('/').filter_map(|t| t.trim().parse().ok())
 }
 
 /// Whether an ability with this type and value is a debuff.
@@ -124,25 +193,25 @@ pub fn skill_category(ability_type: i32) -> i32 {
     }
 }
 
-/// Era-effective `skill_data` row; `None` for an unknown id (the skill is skipped).
-pub fn lookup_skill_master(race: &Race, skill_id: i32) -> Option<SkillData> {
-    race.data.skills.get(&skill_id).cloned()
-}
-
 /// Trigger construction may draw RNG, in order: detail 1 pre, cond, abilities 1..3, then detail 2.
 pub fn create_skill(race: &mut Race, i: usize) {
-    race.horses[i].skill_manager = SkillManager::default();
-    let list = race.horses[i].horse_data.skills.clone();
-    for s in list {
-        let Some(m) = lookup_skill_master(race, s.skill_id) else { continue };
+    let data = race.data;
+    let n = race.horses[i].horse_data.skills.len();
+    race.horses[i].skill_manager = SkillManager { skills: Vec::with_capacity(n), hot: Vec::with_capacity(n), ..Default::default() };
+    for k in 0..n {
+        let s = race.horses[i].horse_data.skills[k];
+        // An unknown id is skipped.
+        let Some(m) = data.skills.get(&s.skill_id) else { continue };
         // Duplicate check (never true here, see `has_skill_array`).
         if find_skill(&race.horses[i].skill_manager, m.id).is_some() {
             continue;
         }
         let sm = &mut race.horses[i].skill_manager;
-        sm.skills.push(SkillBase { id: m.id, priority: m.priority, skill_master: Box::new(m), level: s.level, ..Default::default() });
+        sm.hot.push(SkillHot { priority: m.priority, ..Default::default() });
+        sm.has_first_group |= m.priority == 1;
+        sm.skills.push(SkillBase { id: m.id, level: s.level, ..Default::default() });
         let si = sm.skills.len() - 1;
-        setup_detail(race, i, si);
+        setup_detail(race, i, si, m);
     }
     race.horses[i].skill_manager.has_skill_array = true;
     race.horses[i].is_skill_initialized = true;
@@ -158,13 +227,12 @@ pub fn never_activates(race: &mut Race, owner: usize, id: i32) -> bool {
     used.peek().is_some() && used.all(|d| trigger::never_true(race, owner, &d.precondition) || trigger::never_true(race, owner, &d.condition))
 }
 
-fn setup_detail(race: &mut Race, i: usize, si: usize) {
+fn setup_detail(race: &mut Race, i: usize, si: usize, m: &SkillData) {
     let course_distance = race.info.race_course_set.distance;
     let (div_time, div_cd) = (race.data.param.Skill.AbilityTimeDivideDistance, race.data.param.Skill.CoolDownTimeDivideDistance);
+    let level = race.horses[i].skill_manager.skills[si].level;
     for d in 0..2 {
-        let base = &race.horses[i].skill_manager.skills[si];
-        let level = base.level;
-        let dd = base.skill_master.details[d].clone();
+        let dd = &m.details[d];
         let r = SkillDetailRef { horse: i, skill: si, detail: d };
         let ability_time = dd.float_ability_time as f32 * 0.0001;
         let cool_down = dd.float_cooldown_time as f32 * 0.0001;
@@ -178,6 +246,7 @@ fn setup_detail(race: &mut Race, i: usize, si: usize) {
             is_time_infinite: ability_time < 0.0,
             default_cool_down_time: value::calc_cool_down_time_by_distance(cool_down, course_distance, div_cd),
             skill_level: level,
+            abilities: Vec::with_capacity(dd.abilities.iter().filter(|ab| ab.ability_type != 0).count()),
             ..Default::default()
         };
         // Trigger construction may draw RNG.
@@ -225,7 +294,7 @@ pub fn lot_activate_skill(race: &mut Race, i: usize) {
     let p = &race.data.param.Skill;
     let (v1, v2, min) = (p.LotActivatePerVal1, p.LotActivatePerVal2, p.ActivatePerMin as f32);
     for s in 0..race.horses[i].skill_manager.skills.len() {
-        let enable = if race.horses[i].skill_manager.skills[s].skill_master.activate_lot == 1 {
+        let enable = if master(race, &race.horses[i].skill_manager.skills[s]).activate_lot == 1 {
             let wiz = crate::sim::physics::stats::base_wiz_for(&race.horses[i], crate::api::wiz_mechanic::SKILLS);
             // One f64 expression, rounded at the store.
             let thr = (v1 as f64 - v2 as f64 / wiz as f64) as f32;
@@ -241,7 +310,7 @@ pub fn lot_activate_skill(race: &mut Race, i: usize) {
 
 pub fn check_skill_trigger_and_activate_first_group(race: &mut Race, i: usize) {
     for s in 0..race.horses[i].skill_manager.skills.len() {
-        if race.horses[i].skill_manager.skills[s].priority == 1 {
+        if race.horses[i].skill_manager.hot[s].priority == 1 {
             skill_base_check_trigger_and_activate(race, i, s);
         }
     }
@@ -249,7 +318,7 @@ pub fn check_skill_trigger_and_activate_first_group(race: &mut Race, i: usize) {
 
 pub fn check_skill_trigger_and_activate_second_group(race: &mut Race, i: usize) {
     for s in 0..race.horses[i].skill_manager.skills.len() {
-        if race.horses[i].skill_manager.skills[s].priority == 0 {
+        if race.horses[i].skill_manager.hot[s].priority == 0 {
             skill_base_check_trigger_and_activate(race, i, s);
         }
     }
@@ -267,20 +336,299 @@ pub fn skill_base_check_trigger_and_activate(race: &mut Race, i: usize, s: usize
 }
 
 pub fn update_first_group(race: &mut Race, i: usize, dt: f32) {
-    for s in 0..race.horses[i].skill_manager.skills.len() {
-        if race.horses[i].skill_manager.skills[s].priority == 1 {
-            skill_base_update(race, i, s, dt);
-        }
+    race.horses[i].skill_manager.frame += 1;
+    if race.horses[i].skill_manager.has_first_group {
+        update_group(race, i, 1, dt);
     }
 }
 
 pub fn update_second_group(race: &mut Race, i: usize, dt: f32) {
-    for s in 0..race.horses[i].skill_manager.skills.len() {
-        if race.horses[i].skill_manager.skills[s].priority == 0 {
-            skill_base_update(race, i, s, dt);
+    update_group(race, i, 0, dt);
+    let sm = &mut race.horses[i].skill_manager;
+    if sm.has_random_activate && !sm.walk_all {
+        let frame = sm.frame;
+        for z in std::mem::take(&mut sm.sleeping) {
+            if z.since != u32::MAX {
+                let hot = &mut sm.hot[z.skill as usize];
+                hot.cool_down_time = cool_down_after(hot.cool_down_time, frame - z.since);
+            }
         }
+        sm.epoch_sleepers = 0;
+        sm.order_sleepers = 0;
+        sm.walk_all = true;
     }
     update_random_activate_skill_id_list(race, i);
+}
+
+/// The cooldown after `frames` more frames of `Rest::Cooling` ticks that all stay above 0.
+fn cool_down_after(mut cd: f32, frames: u32) -> f32 {
+    for _ in 0..frames {
+        cd = cd - crate::sim::race::DT;
+        debug_assert!(0.0 < cd);
+    }
+    cd
+}
+
+/// Frames a `Rest::Cooling` cooldown of `cd` certainly stays above 0: each f32 tick takes at most DT + ulp(cd) / 2.
+fn cooling_frames(cd: f32) -> u32 {
+    let step = crate::sim::race::DT as f64 + (f32::from_bits(cd.to_bits() + 1) - cd) as f64;
+    ((cd as f64 / step).floor() - 1.0).clamp(0.0, 1e6) as u32
+}
+
+/// For a skill with no previous-frame activation of its own: `Some(None)` if it can leave `live` for good,
+/// `Some(Some(_))` if it certainly does nothing for a while (from now on).
+fn retires(race: &Race, i: usize, s: usize) -> Option<Option<Sleep>> {
+    let sm = &race.horses[i].skill_manager;
+    let hot = &sm.hot[s];
+    let (frame, skill) = (sm.frame, s as u16);
+    match hot.rest {
+        Rest::Inert => Some(None),
+        Rest::Asleep([w0, w1]) => {
+            let u = w0.asleep_until(race, i)?.and(w1.asleep_until(race, i)?);
+            if u.frames == 0 {
+                None
+            } else if u.frames == u32::MAX && u.distance == f32::INFINITY && !u.epoch && !u.order {
+                Some(None)
+            } else {
+                let wake = frame.saturating_add(u.frames).saturating_add(1);
+                Some(Some(Sleep { wake, distance: u.distance, since: u32::MAX, skill, epoch: u.epoch, order: u.order }))
+            }
+        }
+        Rest::Cooling => match cooling_frames(hot.cool_down_time) {
+            0 => None,
+            n => Some(Some(Sleep { wake: frame + n + 1, distance: f32::INFINITY, since: frame, skill, epoch: false, order: false })),
+        },
+        _ => None,
+    }
+}
+
+fn push_sleep(race: &mut Race, i: usize, z: Sleep) {
+    let epoch = trigger::epoch(race, i);
+    let order_key = trigger::order_key(race, i);
+    let sm = &mut race.horses[i].skill_manager;
+    if z.epoch {
+        debug_assert!(sm.epoch_sleepers == 0 || sm.epoch == epoch);
+        sm.epoch = epoch;
+        sm.epoch_sleepers += 1;
+    }
+    if z.order {
+        debug_assert!(sm.order_sleepers == 0 || sm.order_key == order_key);
+        sm.order_key = order_key;
+        sm.order_sleepers += 1;
+    }
+    sm.sleeping.push(z);
+    sm.next_wake = sm.next_wake.min(z.wake);
+    sm.next_wake_distance = sm.next_wake_distance.min(z.distance);
+}
+
+/// `skill_base_update` of every skill of the group, skipping the ones whose [`Rest`] says nothing would happen.
+/// Without reserved skills only the `live` ones are visited: the others would do nothing (sleeping cooldowns tick in
+/// [`cool_down_after`]).
+fn update_group(race: &mut Race, i: usize, priority: usize, dt: f32) {
+    let sm = &mut race.horses[i].skill_manager;
+    if sm.walk_all {
+        return update_group_all(race, i, priority as i32, dt);
+    }
+    if !sm.live_built {
+        for (s, hot) in sm.hot.iter().enumerate() {
+            if let p @ (0 | 1) = hot.priority {
+                sm.live[p as usize].push(s as u16);
+            }
+        }
+        sm.live_built = true;
+        sm.next_wake = u32::MAX;
+        sm.next_wake_distance = f32::INFINITY;
+    }
+    if wake_due(race, i) {
+        wake_sleeping(race, i);
+    }
+    let mut k = 0;
+    while k < race.horses[i].skill_manager.live[priority].len() {
+        let sm = &race.horses[i].skill_manager;
+        let s = sm.live[priority][k] as usize;
+        let own_prev = !sm.prev_activated_details.is_empty() && sm.prev_activated_details.iter().any(|r| r.skill == s);
+        if !own_prev {
+            match &sm.hot[s].rest {
+                Rest::Asleep([w0, w1]) => {
+                    if w0.is_asleep(race, i) && w1.is_asleep(race, i) {
+                        k += 1;
+                        continue;
+                    }
+                }
+                Rest::Inert => {
+                    k += 1;
+                    continue;
+                }
+                Rest::Running => {
+                    if run_down(race, i, s, dt) {
+                        k += 1;
+                        continue;
+                    }
+                }
+                Rest::Cooling => {
+                    let hot = &mut race.horses[i].skill_manager.hot[s];
+                    let cd = hot.cool_down_time - dt;
+                    if 0.0 < cd {
+                        hot.cool_down_time = cd;
+                        k += 1;
+                        continue;
+                    }
+                }
+                Rest::Unknown => {}
+            }
+        }
+        skill_base_update(race, i, s, dt);
+        refresh_rest(race, i, s);
+        // An activation wakes the skills sleeping on the activation count (the earlier ones wait for the next frame).
+        if wake_due(race, i) {
+            wake_sleeping(race, i);
+            k = race.horses[i].skill_manager.live[priority].partition_point(|&x| (x as usize) < s);
+        }
+        let own_prev = race.horses[i].skill_manager.prev_activated_details.iter().any(|r| r.skill == s);
+        match retires(race, i, s) {
+            Some(sleep) if !own_prev => {
+                race.horses[i].skill_manager.live[priority].remove(k);
+                if let Some(z) = sleep {
+                    push_sleep(race, i, z);
+                }
+            }
+            _ => k += 1,
+        }
+    }
+}
+
+/// Whether a sleeping skill is due: its frame, its distance, or a new [`trigger::epoch`].
+fn wake_due(race: &Race, i: usize) -> bool {
+    let sm = &race.horses[i].skill_manager;
+    sm.next_wake <= sm.frame
+        || sm.next_wake_distance <= race.horses[i].distance
+        || (sm.epoch_sleepers > 0 && sm.epoch != trigger::epoch(race, i))
+        || (sm.order_sleepers > 0 && sm.order_key != trigger::order_key(race, i))
+}
+
+/// Puts the due sleeping skills back into `live` (cooldowns caught up to the end of the previous frame), unless
+/// an asleep one certainly stays asleep for a while again.
+fn wake_sleeping(race: &mut Race, i: usize) {
+    let distance = race.horses[i].distance;
+    let epoch = trigger::epoch(race, i);
+    let order_key = trigger::order_key(race, i);
+    let sm = &mut race.horses[i].skill_manager;
+    let frame = sm.frame;
+    let epoch_moved = sm.epoch != epoch;
+    let order_moved = sm.order_key != order_key;
+    let mut due = std::mem::take(&mut sm.woken);
+    sm.sleeping.retain(|z| {
+        let is_due = z.wake <= frame || z.distance <= distance || (z.epoch && epoch_moved) || (z.order && order_moved);
+        if is_due {
+            due.push(*z);
+        }
+        !is_due
+    });
+    sm.epoch_sleepers = sm.sleeping.iter().filter(|z| z.epoch).count() as u32;
+    sm.order_sleepers = sm.sleeping.iter().filter(|z| z.order).count() as u32;
+    sm.next_wake = sm.sleeping.iter().map(|z| z.wake).min().unwrap_or(u32::MAX);
+    sm.next_wake_distance = sm.sleeping.iter().map(|z| z.distance).fold(f32::INFINITY, f32::min);
+    for &z in &due {
+        let s = z.skill as usize;
+        if z.since != u32::MAX {
+            let hot = &mut race.horses[i].skill_manager.hot[s];
+            hot.cool_down_time = cool_down_after(hot.cool_down_time, frame - 1 - z.since);
+        } else {
+            match retires(race, i, s) {
+                Some(Some(again)) => {
+                    push_sleep(race, i, again);
+                    continue;
+                }
+                Some(None) => continue,
+                None => {}
+            }
+        }
+        let sm = &mut race.horses[i].skill_manager;
+        let live = &mut sm.live[sm.hot[s].priority as usize];
+        let at = live.partition_point(|&x| x < z.skill);
+        live.insert(at, z.skill);
+    }
+    due.clear();
+    race.horses[i].skill_manager.woken = due;
+}
+
+/// [`update_group`] over every skill.
+fn update_group_all(race: &mut Race, i: usize, priority: i32, dt: f32) {
+    for s in 0..race.horses[i].skill_manager.hot.len() {
+        let sm = &race.horses[i].skill_manager;
+        let hot = sm.hot[s];
+        if hot.priority != priority {
+            continue;
+        }
+        if sm.reserved_skill_ids.is_empty() && !sm.prev_activated_details.iter().any(|r| r.skill == s) {
+            match hot.rest {
+                Rest::Asleep([w0, w1]) if w0.is_asleep(race, i) && w1.is_asleep(race, i) => continue,
+                Rest::Inert => continue,
+                Rest::Running if run_down(race, i, s, dt) => continue,
+                Rest::Cooling => {
+                    // The tick of `skill_base_update` when the cooldown stays above 0.
+                    let cd = hot.cool_down_time - dt;
+                    if 0.0 < cd {
+                        race.horses[i].skill_manager.hot[s].cool_down_time = cd;
+                        continue;
+                    }
+                }
+                _ => {}
+            }
+        }
+        skill_base_update(race, i, s, dt);
+        refresh_rest(race, i, s);
+    }
+}
+
+/// The frame of a `Running` skill: false (and nothing changed) if a timed active detail runs out.
+fn run_down(race: &mut Race, i: usize, s: usize, dt: f32) -> bool {
+    let details = &mut race.horses[i].skill_manager.skills[s].details;
+    let timed = |d: &SkillDetail| d.is_activated && !d.is_time_infinite;
+    let left = details.each_ref().map(|d| d.left_time - dt);
+    if details.iter().zip(left).any(|(d, t)| timed(d) && !(0.0 < t)) {
+        return false;
+    }
+    for (d, t) in details.iter_mut().zip(left) {
+        if timed(d) {
+            d.left_time = t;
+        }
+    }
+    true
+}
+
+fn refresh_rest(race: &mut Race, i: usize, s: usize) {
+    let sm = &mut race.horses[i].skill_manager;
+    let b = &sm.skills[s];
+    let hot = &mut sm.hot[s];
+    hot.rest = if b.details.iter().any(|d| d.is_use_skill_detail_cool_down_time) {
+        Rest::Unknown
+    } else if b.details.iter().any(|d| d.is_activated) {
+        let plain = |d: &SkillDetail| {
+            (d.is_time_infinite || d.time.usage != 4)
+                && d.abilities.iter().flatten().all(|a| matches!(a.ability_additional_activate, ability::SkillAbilityAdditionalActivate::Null))
+        };
+        let active = || b.details.iter().filter(|d| d.is_activated);
+        if !active().all(plain) {
+            Rest::Unknown
+        } else if active().all(|d| d.is_time_infinite) {
+            Rest::Inert
+        } else {
+            Rest::Running
+        }
+    } else if hot.cool_down_time <= 0.0 {
+        Rest::Asleep(b.details.each_ref().map(|d| {
+            let next = if d.is_need_pre_trigger_check { &d.pre_trigger } else { &d.trigger };
+            match next {
+                SkillTriggerCollection::Collection { wake, .. } if b.is_activate_enable => *wake,
+                _ => Wake::NEVER,
+            }
+        }))
+    } else if 0.0 < hot.cool_down_time {
+        Rest::Cooling
+    } else {
+        Rest::Unknown
+    };
 }
 
 /// The skill list itself is kept; finished horses no longer update skills.
@@ -289,6 +637,9 @@ pub fn clear_skills(race: &mut Race, i: usize) {
         for d in 0..race.horses[i].skill_manager.skills[s].details.len() {
             detail_stop(race, SkillDetailRef { horse: i, skill: s, detail: d });
         }
+    }
+    for h in &mut race.horses[i].skill_manager.hot {
+        h.rest = Rest::Unknown;
     }
 }
 
@@ -302,9 +653,6 @@ fn add_prev_activate_skill_detail(race: &mut Race, r: SkillDetailRef) {
 /// Per-frame update of one skill: active details run; otherwise the skill cooldown ticks and the first detail whose
 /// trigger fires activates. Details with their own cooldown are handled separately at the end.
 pub fn skill_base_update(race: &mut Race, i: usize, s: usize, dt: f32) {
-    if is_dormant(race, i, s) {
-        return;
-    }
     let nd = race.horses[i].skill_manager.skills[s].details.len();
     let rf = |d: usize| SkillDetailRef { horse: i, skill: s, detail: d };
     if race.horses[i].is_complete_first_update && !race.horses[i].skill_manager.prev_activated_details.is_empty() {
@@ -324,12 +672,13 @@ pub fn skill_base_update(race: &mut Race, i: usize, s: usize, dt: f32) {
             let det = detail(race, rf(d));
             if det.is_activated && !det.is_use_skill_detail_cool_down_time && detail_update_skill(race, rf(d), dt) {
                 let cd = detail(race, rf(d)).default_cool_down_time;
-                race.horses[i].skill_manager.skills[s].cool_down_time = cd;
+                race.horses[i].skill_manager.hot[s].cool_down_time = cd;
             }
         }
     } else {
-        let base = &mut race.horses[i].skill_manager.skills[s];
-        let enable = base.is_activate_enable;
+        let sm = &mut race.horses[i].skill_manager;
+        let enable = sm.skills[s].is_activate_enable;
+        let base = &mut sm.hot[s];
         if 0.0 < base.cool_down_time {
             base.cool_down_time -= dt;
             if base.cool_down_time < 0.0 {
@@ -365,27 +714,6 @@ pub fn skill_base_update(race: &mut Race, i: usize, s: usize, dt: f32) {
             detail_update_skill(race, rf(d), dt);
         }
     }
-}
-
-/// Whether `skill_base_update` would change nothing: idle, no cooldown running, and every detail's next trigger
-/// check (the precondition while it is pending) is asleep (see [`trigger::Wake`]) or empty.
-fn is_dormant(race: &Race, i: usize, s: usize) -> bool {
-    let h = &race.horses[i];
-    let sm = &h.skill_manager;
-    let b = &sm.skills[s];
-    if !sm.prev_activated_details.is_empty() || !sm.reserved_skill_ids.is_empty() || !(b.cool_down_time <= 0.0) {
-        return false;
-    }
-    b.details.iter().all(|d| {
-        let next = if d.is_need_pre_trigger_check { &d.pre_trigger } else { &d.trigger };
-        !d.is_activated
-            && !d.is_use_skill_detail_cool_down_time
-            && (!b.is_activate_enable
-                || match next {
-                    SkillTriggerCollection::Null => true,
-                    SkillTriggerCollection::Collection { wake, .. } => wake.is_asleep(race, i),
-                })
-    })
 }
 
 /// Ticks the detail's own cooldown; true once it is over.
@@ -443,13 +771,12 @@ pub fn detail_activate(race: &mut Race, r: SkillDetailRef) {
         return;
     }
     let i = r.horse;
-    let m = &race.horses[i].skill_manager.skills[r.skill].skill_master;
+    let m = master(race, &race.horses[i].skill_manager.skills[r.skill]);
     let id = m.id;
-    let tags = tag_ids(m);
     let is_heal = det.abilities.iter().flatten().any(|ab| ab.ability_type == 9 && ab.ability_value_on_activate > 0.0);
     let course_distance = race.info.race_course_set.distance;
     let tag_group = &race.data.param.Skill.AbilityValueUsageTagGroup1Array;
-    let specific = !tag_group.is_empty() && tags.iter().any(|t| tag_group.contains(t));
+    let specific = !tag_group.is_empty() && tag_ids(m).any(|t| tag_group.contains(&t));
     let h = &mut race.horses[i];
     if !h.skill_manager.activate_skills.contains(&r) {
         h.skill_manager.activate_skills.push(r);
@@ -557,6 +884,9 @@ pub fn detail_is_reserved_random_activate(race: &Race, r: SkillDetailRef) -> boo
 /// up to n eligible skills drawn from the race RNG.
 pub fn update_random_activate_skill_id_list(race: &mut Race, i: usize) {
     use crate::sim::defs::SkillModifierParam as P;
+    if !race.horses[i].skill_manager.has_random_activate {
+        return;
+    }
     race.horses[i].skill_manager.reserved_skill_ids.clear();
     for (param, rarities) in [(P::ActivateRandomRareSkill, &[2, 6][..]), (P::ActivateRandomNormalAndRareSkill, &[1, 2, 6][..])] {
         let n = crate::sim::util::f32_to_i32(race.horses[i].skill_modifier_receiver.apply_modifier(param, 0.0));
@@ -567,20 +897,36 @@ pub fn update_random_activate_skill_id_list(race: &mut Race, i: usize) {
         let mut cand: Vec<i32> = sm
             .skills
             .iter()
-            .filter(|s| {
-                let m = &s.skill_master;
+            .zip(&sm.hot)
+            .filter(|(s, hot)| {
+                let m = master(race, s);
                 rarities.contains(&m.rarity)
                     && m.details[0].float_ability_time != -1
-                    && s.cool_down_time <= 0.0
+                    && hot.cool_down_time <= 0.0
                     && m.is_general_skill == 1
-                    && sm.activate_skills.iter().all(|d| race.horses[d.horse].skill_manager.skills[d.skill].skill_master.id != m.id)
+                    && sm.activate_skills.iter().all(|d| race.horses[d.horse].skill_manager.skills[d.skill].id != m.id)
                     && !sm.reserved_skill_ids.contains(&m.id)
             })
-            .map(|s| s.skill_master.id)
+            .map(|(s, _)| s.id)
             .collect();
         for _ in 0..n.min(cand.len() as i32) {
             let k = race.rng.random.next_range(0, cand.len() as i32) as usize;
             race.horses[i].skill_manager.reserved_skill_ids.push(cand.remove(k));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn cooling_frames_stay_above_zero() {
+        for cd in [0.01f32, 0.0666, 0.07, 0.2, 0.2664, 1.0, 3.3, 29.9, 100.0, 500.0, 1234.567, 3000.0] {
+            let n = super::cooling_frames(cd);
+            let mut x = cd;
+            for _ in 0..n {
+                x = x - crate::sim::race::DT;
+                assert!(0.0 < x, "cd {cd}: {n} frames");
+            }
         }
     }
 }

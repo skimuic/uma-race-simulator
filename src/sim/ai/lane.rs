@@ -1,7 +1,7 @@
 //! Lanes: the target-lane calculator and its strategies (Normal / Overtake / Fixed), force-in, and the lane move.
 
 use crate::sim::ai::{self, position_keep};
-use crate::sim::ai::around::{check_lane_space, is_enable_in_move, is_enable_out_move, AroundHorse};
+use crate::sim::ai::around::{check_lane_space, is_enable_in_move, is_enable_out_move};
 use crate::sim::ai::overtake::{is_overtake, is_overtake_or_cool_down};
 use crate::sim::defs::{Phase, PositionKeepMode, SkillModifierParam};
 use crate::sim::horse::Horse;
@@ -26,7 +26,7 @@ pub enum ActiveLanePlanner {
     AfterGoal,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 pub enum LanePlanner {
     Race(RaceLanePlanner),
     /// No first move-lane point on the course: no AI lane changes.
@@ -39,13 +39,10 @@ impl Default for LanePlanner {
     }
 }
 
-/// The strategies are stateless except the overtake candidate list, kept here.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct RaceLanePlanner {
     pub first_move_lane_point_distance: f32,
     pub last_move_out_start_distance: f32,
-    /// Scratch list of the overtake strategy.
-    pub overtake_lane_candidate: Vec<f32>,
     pub is_use_extra_move_checked: bool,
     pub is_use_extra_move: bool,
     pub extra_move_lane: f32,
@@ -79,7 +76,6 @@ impl LanePlanner {
         LanePlanner::Race(RaceLanePlanner {
             first_move_lane_point_distance: race.course.event_param.first_move_lane_point_distance,
             last_move_out_start_distance: calc_last_move_out_start_distance(race),
-            overtake_lane_candidate: Vec::with_capacity(8),
             target_lane: clamp_lane(h, h.lane_distance),
             ..Default::default()
         })
@@ -115,7 +111,7 @@ pub fn update_move_lane(race: &mut Race, i: usize) {
 
 /// Updates horse `i`'s race calculator (which must not be Null). At most one RNG draw (the last move out).
 pub fn update_lane_planner(race: &mut Race, i: usize) {
-    let LanePlanner::Race(mut calc) = std::mem::take(&mut race.horses[i].ai.lane_planner) else {
+    let LanePlanner::Race(mut calc) = race.horses[i].ai.lane_planner else {
         unreachable!("update_lane_planner on a Null calculator");
     };
     update_race_lane_planner(race, i, &mut calc);
@@ -179,7 +175,7 @@ fn is_target_lane_fixed(h: &Horse) -> bool {
 }
 
 /// The next target lane under `strategy`. `calc` is horse `i`'s race calculator, taken out while it updates. No RNG calls.
-pub fn search(race: &Race, i: usize, calc: &mut RaceLanePlanner, strategy: TargetLaneStrategy) -> f32 {
+pub fn search(race: &Race, i: usize, calc: &RaceLanePlanner, strategy: TargetLaneStrategy) -> f32 {
     match strategy {
         TargetLaneStrategy::Normal => search_normal(race, i, calc),
         TargetLaneStrategy::Fixed => search_fixed(&race.horses[i]),
@@ -247,52 +243,59 @@ fn search_fixed(h: &Horse) -> f32 {
 }
 
 /// Overtaking: pick the best free lane beside the targets (or straight ahead), weighted by phase and skills.
-fn search_overtake(race: &Race, i: usize, calc: &mut RaceLanePlanner) -> f32 {
+fn search_overtake(race: &Race, i: usize, calc: &RaceLanePlanner) -> f32 {
     let h = &race.horses[i];
     if !is_overtake_or_cool_down(h) {
         return h.lane_distance;
     }
-    let cand = &mut calc.overtake_lane_candidate;
-    cand.clear();
-    let mut min_target_dist = f32::MAX;
-    let vis = &h.ai.visibility.visible_horses[..h.ai.visibility.visible_horse_count as usize];
-    let exists = |d_max: f32, l_min: f32, l_max: f32| check_horse_exist(race, &h.ai.around_horses, vis, h.distance, d_max, l_min, l_max);
-    for &k in &h.ai.overtake_targets.targets {
-        let o = h.ai.around_horses[k].info;
-        if min_target_dist > race.horses[o].distance {
-            min_target_dist = race.horses[o].distance;
-        }
-        let in_edge = crowd_edge_horse(race, o, 0.111111112, true);
-        let in_lane = race.horses[in_edge].lane_distance - CROWD_LANE_OFFSET;
-        let out_edge = crowd_edge_horse(race, o, 0.111111112, false);
-        let out_lane = race.horses[out_edge].lane_distance + CROWD_LANE_OFFSET;
-        if in_lane >= h.lane_distance_min && !exists(race.horses[in_edge].distance + 0.5, in_lane - BOX_HALF, in_lane + BOX_HALF) {
-            cand.push(in_lane);
-        }
-        if h.lane_distance_max >= out_lane && !exists(race.horses[out_edge].distance + 0.5, out_lane - BOX_HALF, out_lane + BOX_HALF) {
-            cand.push(out_lane);
-        }
-    }
-    // One extra candidate, independent of the targets.
     let lane = h.lane_distance;
-    if h.phase <= Phase::MiddleRun && is_enable_in_move(h) && lane > HORSE_LANE {
-        if !exists(min_target_dist + 3.0, (lane - BOX_HALF) - HORSE_LANE, (lane + BOX_HALF) - HORSE_LANE) {
-            cand.push(lane - HORSE_LANE);
-        }
-    } else if !exists(min_target_dist + 3.0, lane - BOX_HALF, lane + BOX_HALF) {
-        cand.push(lane);
-    }
-    // Lowest |score| wins, first wins ties.
+    // Candidates are scored as they are found: lowest |score| wins, first wins ties.
     let mut best = lane;
     let mut best_score = f32::MAX;
-    for &c in cand.iter() {
+    let f_in = h.skill_modifier_receiver.has_modifier(SkillModifierParam::ForceOvertakeIn);
+    let f_out = h.skill_modifier_receiver.has_modifier(SkillModifierParam::ForceOvertakeOut);
+    let mut consider = |c: f32| {
         let gap = lane - c;
         // The Abs argument is one f64 expression.
-        let score = (((calc_lane_gap_coef_by_phase(race, h, gap) as f64 * gap as f64) * calc_lane_gap_coef_by_skill(h, gap) as f64) as f32).abs();
+        let score = (((calc_lane_gap_coef_by_phase(race, h, gap) as f64 * gap as f64) * calc_lane_gap_coef_by_skill(f_in, f_out, gap) as f64) as f32).abs();
         if score < best_score && check_enable_move_lane(race, h, c) {
             best = c;
             best_score = score;
         }
+    };
+    let mut min_target_dist = f32::MAX;
+    // Live (distance, lane) of the visible horses, read once for every box test below.
+    let mut vis = [(0.0f32, 0.0f32); 32];
+    let vis_n = h.ai.visibility.visible_horse_count as usize;
+    let live = &race.field.live;
+    for (v, &k) in vis.iter_mut().zip(&h.ai.visibility.visible_horses[..vis_n]) {
+        let o = h.ai.around_horses[k].info;
+        *v = (live.distance[o], live.lane_distance[o]);
+    }
+    let vis = &vis[..vis_n];
+    let exists = |d_max: f32, l_min: f32, l_max: f32| check_horse_exist(vis, h.distance, d_max, l_min, l_max);
+    for &k in &h.ai.overtake_targets.targets {
+        let o = h.ai.around_horses[k].info;
+        if min_target_dist > live.distance[o] {
+            min_target_dist = live.distance[o];
+        }
+        let (in_edge, out_edge) = crowd_edge_horses(race, o);
+        let in_lane = live.lane_distance[in_edge] - CROWD_LANE_OFFSET;
+        let out_lane = live.lane_distance[out_edge] + CROWD_LANE_OFFSET;
+        if in_lane >= h.lane_distance_min && !exists(live.distance[in_edge] + 0.5, in_lane - BOX_HALF, in_lane + BOX_HALF) {
+            consider(in_lane);
+        }
+        if h.lane_distance_max >= out_lane && !exists(live.distance[out_edge] + 0.5, out_lane - BOX_HALF, out_lane + BOX_HALF) {
+            consider(out_lane);
+        }
+    }
+    // One extra candidate, independent of the targets.
+    if h.phase <= Phase::MiddleRun && is_enable_in_move(h) && lane > HORSE_LANE {
+        if !exists(min_target_dist + 3.0, (lane - BOX_HALF) - HORSE_LANE, (lane + BOX_HALF) - HORSE_LANE) {
+            consider(lane - HORSE_LANE);
+        }
+    } else if !exists(min_target_dist + 3.0, lane - BOX_HALF, lane + BOX_HALF) {
+        consider(lane);
     }
     // A further-out last-move-out or skill-pinned lane overrides a pick that is not inward.
     if calc.is_use_extra_move {
@@ -337,9 +340,7 @@ fn calc_lane_gap_coef_by_phase(race: &Race, h: &Horse, gap: f32) -> f32 {
 }
 
 /// Overtake score weight from the force-overtake-in/out skills: x1.5 on a move toward the forced side.
-fn calc_lane_gap_coef_by_skill(h: &Horse, gap: f32) -> f32 {
-    let f_in = h.skill_modifier_receiver.has_modifier(SkillModifierParam::ForceOvertakeIn);
-    let f_out = h.skill_modifier_receiver.has_modifier(SkillModifierParam::ForceOvertakeOut);
+fn calc_lane_gap_coef_by_skill(f_in: bool, f_out: bool, gap: f32) -> f32 {
     if f_in != f_out && ((f_in && gap > 0.0) || (f_out && 0.0 > gap)) {
         1.5
     } else {
@@ -362,38 +363,64 @@ fn check_enable_move_lane(race: &Race, h: &Horse, c: f32) -> bool {
     }
 }
 
-/// Any visible horse (live distance and lane) inside the box.
-fn check_horse_exist(race: &Race, around: &[AroundHorse], vis: &[usize], d_min: f32, d_max: f32, l_min: f32, l_max: f32) -> bool {
-    vis.iter().any(|&k| {
-        let o = &race.horses[around[k].info];
-        let (d, l) = (o.distance, o.lane_distance);
-        !(d_min > d) && !(d > d_max) && !(l_min > l) && !(l > l_max)
-    })
+/// Any of the visible horses' live (distance, lane) inside the box.
+fn check_horse_exist(vis: &[(f32, f32)], d_min: f32, d_max: f32, l_min: f32, l_max: f32) -> bool {
+    vis.iter().any(|&(d, l)| !(d_min > d) && !(d > d_max) && !(l_min > l) && !(l > l_max))
 }
 
-/// The horse at the inner (or outer) edge of the crowd around `start`: repeatedly the furthest-in (out) horse within
-/// 3 m ahead and `g` lanes. Gap filters use each horse's own scan; lane comparisons are live.
-fn crowd_edge_horse(race: &Race, start: usize, g: f32, is_in: bool) -> usize {
-    let horse = &race.horses[start];
-    let mut best_lane = horse.lane_distance;
-    let mut best = None;
-    for a in &horse.ai.around_horses {
-        if 0.0 > a.distance_gap || a.distance_gap > 3.0 || a.lane_gap_abs >= g {
-            continue;
-        }
-        let side_ok = if is_in { 0.0 > a.lane_gap } else { a.lane_gap > 0.0 };
-        if !side_ok {
-            continue;
-        }
-        let l = race.horses[a.info].lane_distance;
-        if (is_in && l < best_lane) || (!is_in && l > best_lane) {
-            best_lane = l;
-            best = Some(a.info);
-        }
+/// Horse `o`'s crowd neighbours inside (lane gap < 0) and outside (> 0), as bitmasks over horse indices. They
+/// A crowd neighbour is within 3 m ahead and 1/9 lane by `o`'s own scan, whose gaps are recomputed here from the
+/// positions it saw (the same f32 subtractions). Built once per frame (keyed on the race time) and cached.
+fn crowd_masks(race: &Race, o: usize) -> (u32, u32) {
+    let cache = &race.field.live.crowd[o];
+    // Never 0 (the empty cache): the time is finite and non-negative.
+    let stamp = race.accumulate_time_since_start.to_bits().wrapping_add(1);
+    let (s, m_in, m_out) = cache.get();
+    if s == stamp {
+        return (m_in, m_out);
     }
-    match best {
-        Some(b) => crowd_edge_horse(race, b, g, is_in),
-        None => start,
+    let live = &race.field.live;
+    let (d, l) = (&live.scan_distance, &live.scan_lane_distance);
+    let (mut m_in, mut m_out) = (0, 0);
+    // Horse `o` itself has a lane gap of 0 (or NaN) and so is in neither mask.
+    for j in 0..race.horses.len() {
+        let dg = d[j] - d[o];
+        let lg = l[j] - l[o];
+        let crowd = !(0.0 > dg) & !(dg > 3.0) & !(lg.abs() >= 0.111111112);
+        m_in |= ((crowd & (0.0 > lg)) as u32) << j;
+        m_out |= ((crowd & (lg > 0.0)) as u32) << j;
+    }
+    cache.set((stamp, m_in, m_out));
+    (m_in, m_out)
+}
+
+/// The horses at the inner and outer edges of the crowd around `start`.
+fn crowd_edge_horses(race: &Race, start: usize) -> (usize, usize) {
+    (crowd_edge_horse(race, start, true), crowd_edge_horse(race, start, false))
+}
+
+/// Repeatedly the furthest-in (out) crowd neighbour on that side. Gap filters use each horse's own scan; lane
+/// comparisons are live, first (in `around_horses` order, which is horse index order) wins ties.
+fn crowd_edge_horse(race: &Race, mut start: usize, is_in: bool) -> usize {
+    let lanes = &race.field.live.lane_distance;
+    loop {
+        let (m_in, m_out) = crowd_masks(race, start);
+        let mut m = if is_in { m_in } else { m_out };
+        let mut best_lane = lanes[start];
+        let mut best = start;
+        while m != 0 {
+            let j = m.trailing_zeros() as usize;
+            m &= m - 1;
+            let l = lanes[j];
+            if (is_in && l < best_lane) || (!is_in && l > best_lane) {
+                best_lane = l;
+                best = j;
+            }
+        }
+        if best == start {
+            return start;
+        }
+        start = best;
     }
 }
 
@@ -424,6 +451,7 @@ pub fn move_lane(race: &mut Race, i: usize, dt: f32) {
     let target = h.ai.target_lane;
     if approximately(prev, target) {
         h.lane_distance = clamp(h.lane_distance, h.lane_distance_min, h.lane_distance_max);
+        race.field.live.lane_distance[i] = h.lane_distance;
         h.move_lane_continue_time = 0.0;
         return;
     }
@@ -465,6 +493,7 @@ pub fn move_lane(race: &mut Race, i: usize, dt: f32) {
         return;
     }
     h.lane_distance = new_lane;
+    race.field.live.lane_distance[i] = new_lane;
     if old_dir == h.move_lane_continue_direction {
         h.move_lane_continue_time = dt + h.move_lane_continue_time;
     }
@@ -529,6 +558,7 @@ mod tests {
         for i in 0..pos.len() {
             update_around_horses_param(&mut race, i, 0.0666);
         }
+        crate::sim::ai::refresh_live(&mut race);
         race
     }
 

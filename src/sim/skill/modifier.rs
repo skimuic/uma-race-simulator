@@ -54,6 +54,22 @@ impl SkillParamModifier {
         }
     }
 
+    /// How many more updates by `dt` it certainly survives (after surviving the last one): each f32 step takes at
+    /// most dt + ulp(time) / 2.
+    fn survives(&self, dt: f32) -> u32 {
+        if self.is_time_infinite {
+            return u32::MAX;
+        }
+        if self.is_one_time || !(0.0 < self.time) || !(0.0 <= dt) {
+            return 0;
+        }
+        if dt == 0.0 {
+            return u32::MAX;
+        }
+        let step = dt as f64 + (f32::from_bits(self.time.to_bits() + 1) - self.time) as f64;
+        (self.time as f64 / step - 1.0).floor().clamp(0.0, 1e6) as u32
+    }
+
     pub fn apply(&self, x: f32) -> f32 {
         match self.kind {
             SkillParamModifierKind::Add => x + self.value,
@@ -93,12 +109,34 @@ pub struct SkillModifierReceiver {
     pub modifier: ModifierDict,
     /// Expired natural-deceleration speed modifiers, handed back once by `apply_one_time_skill_modifier`.
     pub one_time_skill_modifier: ModifierDict,
+    /// Bit `1 << param` set while that param's list in `modifier` is non-empty (perf: most reads find none).
+    live: u32,
+    /// Updates by `pending_dt` not yet applied to the timers (perf): none of them can expire a modifier, so only the
+    /// times change, and nothing reads those before [`Self::flush`].
+    pending: u32,
+    pending_dt: f32,
+    /// Updates by `pending_dt`, counting the pending ones, that every modifier certainly survives.
+    safe: u32,
+}
+
+fn bit(t: SkillModifierParam) -> u32 {
+    1 << t as u32
 }
 
 impl SkillModifierReceiver {
     /// Ticks every modifier and drops the expired ones (keys in insertion order, each list backwards). Expired
     /// `CurrentSpeedWithNaturalDeceleration` modifiers move to `one_time_skill_modifier`.
     pub fn update_modifiers(&mut self, dt: f32) {
+        if self.live == 0 {
+            return;
+        }
+        if dt.to_bits() == self.pending_dt.to_bits() && self.pending < self.safe {
+            self.pending += 1;
+            return;
+        }
+        self.flush();
+        self.pending_dt = dt;
+        self.safe = u32::MAX;
         for k in 0..self.modifier.len() {
             let t = self.modifier[k].0;
             let mut i = self.modifier[k].1.len();
@@ -111,23 +149,52 @@ impl SkillModifierReceiver {
                     }
                 }
             }
+            if self.modifier[k].1.is_empty() {
+                self.live &= !bit(t);
+            }
+            self.safe = self.modifier[k].1.iter().fold(self.safe, |s, m| s.min(m.survives(dt)));
         }
     }
 
+    /// Applies the pending updates to the timers.
+    fn flush(&mut self) {
+        if self.pending == 0 {
+            return;
+        }
+        for (_, l) in &mut self.modifier {
+            for m in l.iter_mut().filter(|m| !m.is_time_infinite && !m.is_one_time) {
+                for _ in 0..self.pending {
+                    m.time = m.time - self.pending_dt;
+                }
+            }
+        }
+        self.safe -= self.pending;
+        self.pending = 0;
+    }
+
     pub fn add_modifier(&mut self, t: SkillModifierParam, m: SkillParamModifier) {
+        self.flush();
+        self.safe = self.safe.min(m.survives(self.pending_dt));
         add(&mut self.modifier, t, m);
+        self.live |= bit(t);
     }
 
     pub fn has_modifier(&self, t: SkillModifierParam) -> bool {
-        list(&self.modifier, t).is_some_and(|l| !l.is_empty())
+        self.live & bit(t) != 0
     }
 
     /// `value` with every modifier of `t` applied in insertion order.
     pub fn apply_modifier(&self, t: SkillModifierParam, value: f32) -> f32 {
+        if !self.has_modifier(t) {
+            return value;
+        }
         list(&self.modifier, t).map_or(value, |l| l.iter().fold(value, |x, m| m.apply(x)))
     }
 
     pub fn apply_modifier_bool(&self, t: SkillModifierParam, value: bool) -> bool {
+        if !self.has_modifier(t) {
+            return value;
+        }
         list(&self.modifier, t).map_or(value, |l| l.iter().fold(value, |b, m| m.apply_bool(b)))
     }
 
@@ -147,13 +214,16 @@ impl SkillModifierReceiver {
         if let Some(l) = list_mut(&mut self.modifier, t) {
             l.clear();
         }
+        self.live &= !bit(t);
     }
 
     /// Extends modifier `id`. One that already left `modifier` (expired, cleared or handed back) no longer affects
     /// anything, so not finding it is a no-op.
     pub fn add_ability_time(&mut self, t: SkillModifierParam, id: u64, additional_ability_time: f32) {
+        self.flush();
         if let Some(m) = list_mut(&mut self.modifier, t).and_then(|l| l.iter_mut().find(|m| m.id == id)) {
             m.add_ability_time(additional_ability_time);
+            self.safe = self.safe.min(m.survives(self.pending_dt));
         }
     }
 }
@@ -215,6 +285,27 @@ mod tests {
         // time 0 expires on the first update
         let mut m = add_m(9, 1.0, 0.0);
         assert!(m.update(dt));
+    }
+
+    #[test]
+    fn deferred_ticks_match_per_update_ticks() {
+        let dt = 0.0666f32;
+        let mut r = SkillModifierReceiver::default();
+        r.add_modifier(P::Speed, add_m(1, 0.1, 2.4));
+        r.add_modifier(P::Accel, add_m(2, 0.2, 0.7));
+        let (mut a, mut b) = (2.4f32, 0.7f32);
+        for n in 1..60 {
+            r.update_modifiers(dt);
+            a = a - dt;
+            b = b - dt;
+            assert_eq!(r.has_modifier(P::Accel), 0.0 < b, "update {n}");
+            assert_eq!(r.has_modifier(P::Speed), 0.0 < a, "update {n}");
+            if n == 20 {
+                r.add_ability_time(P::Speed, 1, 0.5);
+                a = 0.5 + a;
+                assert_eq!(r.modifier[0].1[0].time.to_bits(), a.to_bits());
+            }
+        }
     }
 
     #[test]

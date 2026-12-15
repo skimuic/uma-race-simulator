@@ -8,15 +8,22 @@ use crate::sim::physics::{conserve_power, stats};
 pub struct CompeteTop {
     /// Groups started so far, per style: [Nige, Oonige] (limited by `NigeCount` / `OonigeCount`).
     pub start_count: [i32; 2],
+    /// Bit i: horse i's `is_compete_top`.
+    active: u32,
 }
 
 /// Spot struggle update (after the overlap update): starts new groups, then counts down and ends running ones.
 pub fn update(race: &mut Race, dt: f32) {
     let p = &race.data.param.CompeteTop;
     let n = race.horses.len();
-    if race.horses.iter().any(|h| h.distance >= p.CheckStartDistance) {
+    if race.field.live.distance[..n].iter().any(|&d| d >= p.CheckStartDistance) {
         start_groups(race);
     }
+    let active = race.field.compete_top.active;
+    if active == 0 {
+        return;
+    }
+    let bits = |m: u32| (0..n).filter(move |&i| m >> i & 1 != 0);
     // A horse leaves early when no other horse of its group is within DistanceGap2 / LaneGap2. Membership counts,
     // not the active flag: members that already left still keep a partner in.
     let near = |race: &Race, i: usize| {
@@ -29,23 +36,20 @@ pub fn update(race: &mut Race, dt: f32) {
     };
     // The section end is per group: all members end once any member active at the start of this update is in
     // section >= EndSection.
-    let ended: Vec<i32> = (0..n)
-        .filter(|&i| race.horses[i].is_compete_top && crate::sim::horse::calc_section(race, i) >= p.EndSection)
-        .map(|i| race.horses[i].compete_top_group)
-        .collect();
-    for i in 0..n {
-        if !race.horses[i].is_compete_top {
-            continue;
-        }
-        if !near(race, i) {
+    // Groups are 0 (Nige) and 1 (Oonige).
+    let ended = bits(active)
+        .filter(|&i| crate::sim::horse::calc_section(race, i) >= p.EndSection)
+        .fold(0u32, |m, i| m | 1 << race.horses[i].compete_top_group);
+    for i in bits(active) {
+        let stop = !near(race, i) || {
+            // The countdown also runs on the start frame.
+            let h = &mut race.horses[i];
+            h.compete_top_remain_time -= dt;
+            h.compete_top_remain_time <= 0.0 || ended >> h.compete_top_group & 1 != 0
+        };
+        if stop {
             race.horses[i].is_compete_top = false;
-            continue;
-        }
-        // The countdown also runs on the start frame.
-        let h = &mut race.horses[i];
-        h.compete_top_remain_time -= dt;
-        if h.compete_top_remain_time <= 0.0 || ended.contains(&h.compete_top_group) {
-            h.is_compete_top = false;
+            race.field.compete_top.active &= !(1 << i);
         }
     }
 }
@@ -80,20 +84,26 @@ fn start_groups(race: &mut Race) {
             continue;
         }
         let (td, tl) = (race.horses[top].distance, race.horses[top].lane_distance);
-        let mut members = vec![top];
-        members.extend((0..n).filter(|&i| {
-            i != top && in_group(i) && (race.horses[i].distance - td).abs() < p.DistanceGap1 && (race.horses[i].lane_distance - tl).abs() < p.LaneGap1
-        }));
-        if members.len() < 2 || !members.iter().any(|&i| crate::sim::horse::calc_section(race, i) <= p.CheckEndSection) {
+        // Members other than the top, as a bitmask over horse indices (checked every frame, so nothing is allocated).
+        let mut others = 0u32;
+        for i in 0..n {
+            let h = &race.horses[i];
+            if i != top && in_group(i) && (h.distance - td).abs() < p.DistanceGap1 && (h.lane_distance - tl).abs() < p.LaneGap1 {
+                others |= 1 << i;
+            }
+        }
+        let members = std::iter::once(top).chain((0..n).filter(|&i| others >> i & 1 != 0));
+        if others == 0 || !members.clone().any(|i| crate::sim::horse::calc_section(race, i) <= p.CheckEndSection) {
             continue;
         }
         race.field.compete_top.start_count[k] += 1;
         let t = race.recorder.cur_time;
-        for &i in &members {
+        for i in members {
             let h = &mut race.horses[i];
             // Duration `(TimeCoef1 * Guts)^TimeCoef2 * TimeCoef3 * style aptitude`, with the live Guts.
             let guts = crate::sim::physics::stats::guts(h);
             h.is_compete_top = true;
+            race.field.compete_top.active |= 1 << i;
             h.compete_top_count += 1;
             h.compete_top_group = k as i32;
             h.compete_top_remain_time = crate::sim::util::mathf_pow(p.TimeCoef1 * guts, p.TimeCoef2) * p.TimeCoef3 * h.proper_running_style_coef;
@@ -111,5 +121,5 @@ pub fn add_target_speed(race: &Race, i: usize) -> f32 {
         return 0.0;
     }
     let p = &race.data.param.CompeteTop;
-    crate::sim::util::mathf_pow(p.AddParam1Coef1 * stats::guts(h), p.AddParam1Coef2) * p.AddParam1Coef3
+    h.pow_memo.pow(p.AddParam1Coef1 * stats::guts(h), p.AddParam1Coef2) * p.AddParam1Coef3
 }

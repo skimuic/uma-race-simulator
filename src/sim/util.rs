@@ -17,6 +17,69 @@ pub fn mathf_pow(f: f32, p: f32) -> f32 {
     (f as f64).powf(p as f64) as f32
 }
 
+/// The last few [`mathf_pow`] results of one horse: its per-frame pow inputs (live Guts / Power times constants)
+/// rarely change, and pow is slow.
+#[derive(Clone, Debug)]
+pub struct PowMemo {
+    /// `(f bits << 32 | p bits, result)`; the initial all-ones keys have a NaN `f`, which bypasses the memo.
+    slots: [std::cell::Cell<(u64, f32)>; 4],
+    next: std::cell::Cell<usize>,
+}
+
+impl Default for PowMemo {
+    fn default() -> Self {
+        PowMemo { slots: std::array::from_fn(|_| std::cell::Cell::new((u64::MAX, 0.0))), next: std::cell::Cell::new(0) }
+    }
+}
+
+impl PowMemo {
+    /// [`mathf_pow`], memoized.
+    #[inline]
+    pub fn pow(&self, f: f32, p: f32) -> f32 {
+        if f.is_nan() {
+            return mathf_pow(f, p);
+        }
+        let key = (f.to_bits() as u64) << 32 | p.to_bits() as u64;
+        if let Some(s) = self.slots.iter().find(|s| s.get().0 == key) {
+            return s.get().1;
+        }
+        let y = mathf_pow(f, p);
+        let k = self.next.get();
+        self.slots[k].set((key, y));
+        self.next.set((k + 1) % self.slots.len());
+        y
+    }
+}
+
+/// The last result of a pure function of one f32 (a stat-derived per-horse constant: the stat changes only with
+/// skills, and the function is slow).
+#[derive(Clone, Debug)]
+pub struct F32Memo(std::cell::Cell<(u32, f32)>);
+
+impl Default for F32Memo {
+    fn default() -> Self {
+        // A NaN key: NaN inputs bypass the memo, so it never matches.
+        F32Memo(std::cell::Cell::new((u32::MAX, 0.0)))
+    }
+}
+
+impl F32Memo {
+    /// `f(x)`; `f` must depend on `x` only.
+    #[inline]
+    pub fn get(&self, x: f32, f: impl FnOnce(f32) -> f32) -> f32 {
+        if x.is_nan() {
+            return f(x);
+        }
+        let (k, v) = self.0.get();
+        if k == x.to_bits() {
+            return v;
+        }
+        let y = f(x);
+        self.0.set((x.to_bits(), y));
+        y
+    }
+}
+
 /// `Mathf.Log10(f)` = `(float)Math.Log10(f)`: the f64 log10, rounded once.
 #[inline]
 pub fn mathf_log10(f: f32) -> f32 {
@@ -251,6 +314,26 @@ mod tests {
         assert_eq!(f32_to_i32(f32::NAN), i32::MIN);
         assert_eq!(f32_to_i32(3e9), i32::MIN);
         assert_eq!(floor_to_int(-0.5), -1);
+    }
+
+    #[test]
+    fn pow_memo() {
+        let m = PowMemo::default();
+        for _ in 0..3 {
+            for (f, p) in [(2.0f32, 0.5f32), (3.0, 1.7), (2.0, 1.7), (0.0, 0.0), (5.0, 0.3), (f32::NAN, 2.0)] {
+                assert_eq!(m.pow(f, p).to_bits(), mathf_pow(f, p).to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn f32_memo() {
+        let m = F32Memo::default();
+        let f = |x: f32| x * 2.0 + 1.0;
+        for x in [1.0f32, 1.0, 2.0, f32::from_bits(u32::MAX), 2.0, -0.0, 0.0] {
+            let (a, b) = (m.get(x, f), f(x));
+            assert!(a.to_bits() == b.to_bits() || a.is_nan() && b.is_nan());
+        }
     }
 
     #[test]

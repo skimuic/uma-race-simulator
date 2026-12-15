@@ -86,7 +86,7 @@ pub fn add_target_speed(race: &Race, i: usize) -> f32 {
         return 0.0;
     }
     let p = &race.data.param.CompeteFight;
-    crate::sim::util::mathf_pow(p.AddParam1Coef1 * stats::guts(h), p.AddParam1Coef2) * p.AddParam1Coef3
+    h.pow_memo.pow(p.AddParam1Coef1 * stats::guts(h), p.AddParam1Coef2) * p.AddParam1Coef3
 }
 
 /// Accel add while dueling: `Pow(AddParam2Coef1 * Guts, AddParam2Coef2) * AddParam2Coef3`.
@@ -96,5 +96,5 @@ pub fn add_accel(race: &Race, i: usize) -> f32 {
         return 0.0;
     }
     let p = &race.data.param.CompeteFight;
-    crate::sim::util::mathf_pow(p.AddParam2Coef1 * stats::guts(h), p.AddParam2Coef2) * p.AddParam2Coef3
+    h.pow_memo.pow(p.AddParam2Coef1 * stats::guts(h), p.AddParam2Coef2) * p.AddParam2Coef3
 }

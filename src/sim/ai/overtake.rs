@@ -1,7 +1,7 @@
 //! Overtake targets: who a horse is trying to pass, the overtake cooldown, and the overtake-target timers.
 
-use crate::sim::ai::around::{block_horse_front, AroundHorse};
 use crate::sim::ai::lane;
+use crate::sim::ai::Ai;
 use crate::sim::horse::Horse;
 use crate::sim::race::Race;
 use crate::sim::physics::speed::target_speed_with_skill;
@@ -33,55 +33,108 @@ pub fn update_overtake(race: &mut Race, i: usize, dt: f32) {
 
 /// Adds new visible targets, drops the ones that no longer qualify, and always keeps the front blocker.
 fn collect_overtake_target(race: &mut Race, i: usize) {
-    // `check_overtake_target` only reads, so the list can be taken out and put back.
-    let mut list = std::mem::take(&mut race.horses[i].ai.overtake_targets.targets);
-    let ai = &race.horses[i].ai;
-    for &k in &ai.visibility.visible_horses[..ai.visibility.visible_horse_count as usize] {
-        if check_overtake_target(race, i, &ai.around_horses[k]) && !list.contains(&k) {
-            list.push(k);
+    // The target test only reads, so each horse is checked once (bit k of `pass` = around horse k qualifies),
+    // and dropping the old entries that fail before appending the new ones keeps the same order.
+    let owner = &race.horses[i];
+    let ai = &owner.ai;
+    let old = &ai.overtake_targets.targets;
+    let dist_per_speed = race.data.param.overTakeDistPerSpeed;
+    let mut my_target = None;
+    let vis = &ai.visibility.visible_horses[..ai.visibility.visible_horse_count as usize];
+    let (mut checked, mut cand) = (0u32, 0u32);
+    for &k in vis {
+        checked |= 1 << k;
+        cand |= (is_scan_candidate(ai, k, dist_per_speed) as u32) << k;
+    }
+    let mut pass = 0u32;
+    while cand != 0 {
+        let k = cand.trailing_zeros() as usize;
+        cand &= cand - 1;
+        pass |= (check_live(race, owner, k, &mut my_target) as u32) << k;
+    }
+    let mut check = |k: usize| is_scan_candidate(ai, k, dist_per_speed) && check_live(race, owner, k, &mut my_target);
+    // The common case: no targets before or after.
+    if old.is_empty() && pass == 0 && ai.block_horse.is_none() {
+        return;
+    }
+    // At most one entry per other horse (bit k of `new_mask` = around horse k listed).
+    let mut new = [0usize; 32];
+    let (mut n, mut new_mask) = (0, 0u32);
+    let mut push = |new: &mut [usize; 32], k: usize| {
+        if new_mask >> k & 1 == 0 {
+            new_mask |= 1 << k;
+            new[n] = k;
+            n += 1;
+        }
+    };
+    for &k in old {
+        if if checked >> k & 1 != 0 { pass >> k & 1 != 0 } else { check(k) } {
+            push(&mut new, k);
         }
     }
-    list.retain(|&k| check_overtake_target(race, i, &ai.around_horses[k]));
+    for &k in vis {
+        if pass >> k & 1 != 0 {
+            push(&mut new, k);
+        }
+    }
     if let Some(b) = ai.block_horse {
-        if !list.contains(&b) {
-            list.push(b);
-        }
+        push(&mut new, b);
     }
-    race.horses[i].ai.overtake_targets.targets = list;
+    let new = &new[..n];
+    if new == &old[..] {
+        return;
+    }
+    // Both lists are duplicate-free, so the around horses that joined or left are the difference of the sets.
+    let mut changed = old.iter().fold(0u32, |m, &k| m | 1 << k) ^ new_mask;
+    let mut toggle = [0usize; 32];
+    let mut t = 0;
+    while changed != 0 {
+        toggle[t] = ai.around_horses[changed.trailing_zeros() as usize].info;
+        t += 1;
+        changed &= changed - 1;
+    }
+    let list = &mut race.horses[i].ai.overtake_targets.targets;
+    list.clear();
+    list.extend_from_slice(new);
+    for &j in &toggle[..t] {
+        race.horses[j].ai.overtake_targeted_by ^= 1 << i;
+    }
 }
 
-/// Whether `a` is worth overtaking. Gaps come from the start-of-frame scan; speeds are live.
-fn check_overtake_target(race: &Race, i: usize, a: &AroundHorse) -> bool {
-    if a.distance_gap < -1.0 {
-        return false;
-    }
-    let owner = &race.horses[i];
-    let other = &race.horses[a.info];
-    // The speed getters are pure, so they are evaluated only on the paths that use them.
-    let my_target = || target_speed_with_skill(owner);
-    let other_speed = other.last_speed;
-    if block_horse_front(&race.horses[i]) == Some(a.info) {
-        return other_speed < my_target();
-    }
-    if a.distance_gap < 1.0 || a.distance_gap > 20.0 || a.speed_gap < 0.0 {
-        return false;
-    }
-    if a.distance_gap / a.speed_gap > race.data.param.overTakeDistPerSpeed {
-        return false;
-    }
-    if block_horse_front(&race.horses[a.info]).is_none() {
-        target_speed_with_skill(other) < my_target()
+/// The start-of-frame scan part of the overtake-target test for around horse `k`: not more than 1 m behind, and
+/// either the front blocker or 1-20 m ahead and caught up with within `dist_per_speed` seconds. Evaluated without
+/// branches (the outcome is data dependent and the operands are already loaded).
+fn is_scan_candidate(ai: &Ai, k: usize, dist_per_speed: f32) -> bool {
+    let a = &ai.around_horses[k];
+    let (dg, sg) = (a.distance_gap, a.speed_gap);
+    let in_range = !(dg < 1.0) & !(dg > 20.0) & !(sg < 0.0) & !(dg / sg > dist_per_speed);
+    !(dg < -1.0) & ((ai.block_horse == Some(k)) | in_range)
+}
+
+/// The live part of the overtake-target test for a scan candidate `k`: the other horse is slower than the owner's
+/// target speed (its current speed if it is the front blocker or is blocked itself, else its target speed).
+/// `my_target` caches the owner's target speed (pure, so computed once, on first use).
+fn check_live(race: &Race, owner: &Horse, k: usize, my_target: &mut Option<f32>) -> bool {
+    let live = &race.field.live;
+    let j = owner.ai.around_horses[k].info;
+    let v = if owner.ai.block_horse != Some(k) && live.blocked >> j & 1 == 0 {
+        live.target_speed_with_skill[j]
     } else {
-        other_speed < my_target()
-    }
+        live.last_speed[j]
+    };
+    v < *my_target.get_or_insert_with(|| target_speed_with_skill(owner))
 }
 
 /// How long a horse behind in order has had this horse as an overtake target.
 pub fn update_overtake_target_time(race: &mut Race, i: usize, dt: f32) {
     let my_order = race.horses[i].cur_order;
-    let targeted = race.horses.iter().any(|o| {
-        my_order < o.cur_order && o.ai.overtake_targets.targets.iter().any(|&k| o.ai.around_horses[k].info == i)
-    });
+    let mut by = race.horses[i].ai.overtake_targeted_by;
+    let mut targeted = false;
+    while by != 0 && !targeted {
+        let j = by.trailing_zeros() as usize;
+        by &= by - 1;
+        targeted = my_order < race.horses[j].cur_order;
+    }
     let h = &mut race.horses[i];
     if targeted {
         h.overtake_target_continue_time += dt;
@@ -115,7 +168,7 @@ pub fn is_overtake_or_cool_down(h: &Horse) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::ai::around::{snapshot_scan_view, update_around_horses_param};
+    use crate::sim::ai::around::{block_horse_front, snapshot_scan_view, update_around_horses_param};
     use crate::sim::test_util::ai_race;
     use crate::sim::ai::lane::{RaceLanePlanner, LanePlanner};
 
@@ -124,6 +177,7 @@ mod tests {
         for i in 0..race.horses.len() {
             update_around_horses_param(race, i, 0.0666);
         }
+        crate::sim::ai::refresh_live(race);
     }
 
     fn force_check(race: &Race) -> bool {
