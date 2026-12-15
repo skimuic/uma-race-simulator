@@ -17,15 +17,15 @@
 "q90": 5312
 },
 "skill_cost": {
-"q25": 4330,
-"q50": 4560,
-"q90": 5100
+"q25": 3510,
+"q50": 3680,
+"q90": 4070
 }
 },
 "ceilings": {
 "quantile": 0.9,
 "stat_sum": 5312,
-"skill_cost": 5100
+"skill_cost": 4070
 },
 "summary": {
 "observed_joint_profile|directly_supported": 14,
@@ -52,9 +52,9 @@
 "source_style": "pace",
 "anchor_rank": [
 4,
-4.667978722,
+3.317648429,
 0,
-10
+9
 ],
 "missing_target_skills": [
 201532,
@@ -75,7 +75,7 @@
 900291
 ],
 "nominal_stat_budget": 5308,
-"nominal_skill_budget": 3220,
+"nominal_skill_budget": 2350,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -159,7 +159,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5089,
-"nominal_skill_budget": 4500,
+"nominal_skill_budget": 3450,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -228,9 +228,9 @@
 "source_style": "pace",
 "anchor_rank": [
 4,
-4.246340382,
+3.235740379,
 0,
-10
+9
 ],
 "missing_target_skills": [
 201532,
@@ -254,7 +254,7 @@
 900291
 ],
 "nominal_stat_budget": 5308,
-"nominal_skill_budget": 3220,
+"nominal_skill_budget": 2350,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -317,9 +317,9 @@
 "source_card_id": 100102,
 "source_style": "late",
 "anchor_rank": [
-1,
-4.988227795,
-3,
+0,
+2.109918742,
+0,
 6
 ],
 "missing_target_skills": [],
@@ -333,7 +333,7 @@
 900041
 ],
 "nominal_stat_budget": 5300,
-"nominal_skill_budget": 3390,
+"nominal_skill_budget": 2520,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -395,9 +395,9 @@
 "source_style": "pace",
 "anchor_rank": [
 4,
-4.246340382,
+3.235740379,
 0,
-10
+9
 ],
 "missing_target_skills": [
 201532,
@@ -421,7 +421,7 @@
 900291
 ],
 "nominal_stat_budget": 5308,
-"nominal_skill_budget": 3220,
+"nominal_skill_budget": 2350,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -485,9 +485,9 @@
 "source_style": "late",
 "anchor_rank": [
 1,
-16.055258911,
-4,
-6
+2.577205542,
+1,
+7
 ],
 "missing_target_skills": [
 201701
@@ -506,7 +506,7 @@
 900041
 ],
 "nominal_stat_budget": 5300,
-"nominal_skill_budget": 2880,
+"nominal_skill_budget": 2180,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -569,9 +569,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -593,7 +593,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -658,10 +658,10 @@
 "source_card_id": 100201,
 "source_style": "runaway",
 "anchor_rank": [
-4,
-0.886762433,
 1,
-10
+2.004455504,
+0,
+7
 ],
 "missing_target_skills": [
 200331
@@ -677,7 +677,7 @@
 201271
 ],
 "nominal_stat_budget": 5115,
-"nominal_skill_budget": 2890,
+"nominal_skill_budget": 2330,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct_runaway",
@@ -751,7 +751,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4852,
-"nominal_skill_budget": 4860,
+"nominal_skill_budget": 4050,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -837,7 +837,7 @@
 110031
 ],
 "nominal_stat_budget": 5229,
-"nominal_skill_budget": 4500,
+"nominal_skill_budget": 3820,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -925,7 +925,7 @@
 100031
 ],
 "nominal_stat_budget": 4852,
-"nominal_skill_budget": 4860,
+"nominal_skill_budget": 4050,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -1009,7 +1009,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5229,
-"nominal_skill_budget": 4500,
+"nominal_skill_budget": 3820,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -1082,10 +1082,10 @@
 "source_card_id": 100401,
 "source_style": "front",
 "anchor_rank": [
-6,
-1.723716073,
-3,
-3
+5,
+2.623582031,
+0,
+4
 ],
 "missing_target_skills": [
 200152,
@@ -1102,7 +1102,7 @@
 201282
 ],
 "nominal_stat_budget": 5104,
-"nominal_skill_budget": 3640,
+"nominal_skill_budget": 2880,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -1182,7 +1182,7 @@
 110041
 ],
 "nominal_stat_budget": 4983,
-"nominal_skill_budget": 3950,
+"nominal_skill_budget": 3260,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -1251,10 +1251,10 @@
 "source_card_id": 100402,
 "source_style": "front",
 "anchor_rank": [
-1,
-2.353607883,
 2,
-5
+1.781555694,
+2,
+10
 ],
 "missing_target_skills": [
 200542,
@@ -1274,7 +1274,7 @@
 210052
 ],
 "nominal_stat_budget": 5289,
-"nominal_skill_budget": 3230,
+"nominal_skill_budget": 2450,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -1347,7 +1347,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4983,
-"nominal_skill_budget": 3950,
+"nominal_skill_budget": 3260,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -1414,10 +1414,10 @@
 "source_card_id": 100501,
 "source_style": "pace",
 "anchor_rank": [
-7,
-5.674872479,
-2,
-9
+4,
+1.392703998,
+0,
+11
 ],
 "missing_target_skills": [
 200492,
@@ -1440,7 +1440,7 @@
 900591
 ],
 "nominal_stat_budget": 5280,
-"nominal_skill_budget": 2560,
+"nominal_skill_budget": 1920,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -1502,10 +1502,10 @@
 "source_card_id": 100502,
 "source_style": "pace",
 "anchor_rank": [
-6,
-16.096153846,
+4,
+2.22031347,
 0,
-8
+9
 ],
 "missing_target_skills": [
 200352,
@@ -1526,7 +1526,7 @@
 900291
 ],
 "nominal_stat_budget": 5125,
-"nominal_skill_budget": 2900,
+"nominal_skill_budget": 2380,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -1591,10 +1591,10 @@
 "source_card_id": 100601,
 "source_style": "pace",
 "anchor_rank": [
-3,
-1.140854396,
+0,
+1.393622474,
 1,
-16
+11
 ],
 "missing_target_skills": [],
 "added_skills": [],
@@ -1612,7 +1612,7 @@
 900511
 ],
 "nominal_stat_budget": 5259,
-"nominal_skill_budget": 2980,
+"nominal_skill_budget": 2150,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -1671,10 +1671,10 @@
 "source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
-9,
-1.757388921,
-0,
-10
+3,
+3.639073415,
+1,
+8
 ],
 "missing_target_skills": [
 201391,
@@ -1693,7 +1693,7 @@
 910151
 ],
 "nominal_stat_budget": 5266,
-"nominal_skill_budget": 3640,
+"nominal_skill_budget": 3040,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -1770,7 +1770,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4654,
-"nominal_skill_budget": 4310,
+"nominal_skill_budget": 3440,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -1846,10 +1846,11 @@
 "missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [
-200162
+200162,
+200202
 ],
 "nominal_stat_budget": 5194,
-"nominal_skill_budget": 5080,
+"nominal_skill_budget": 4030,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -1880,7 +1881,6 @@
 },
 "skills": [
 110061,
-200202,
 200331,
 200352,
 200462,
@@ -1930,7 +1930,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5147,
-"nominal_skill_budget": 4490,
+"nominal_skill_budget": 3610,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -2012,7 +2012,7 @@
 100061
 ],
 "nominal_stat_budget": 4654,
-"nominal_skill_budget": 4310,
+"nominal_skill_budget": 3440,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -2091,7 +2091,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5025,
-"nominal_skill_budget": 4740,
+"nominal_skill_budget": 3770,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -2160,10 +2160,10 @@
 "source_card_id": 100701,
 "source_style": "late",
 "anchor_rank": [
+1,
+0.896442688,
 2,
-2.322978586,
-2,
-11
+7
 ],
 "missing_target_skills": [
 200202
@@ -2179,7 +2179,7 @@
 900191
 ],
 "nominal_stat_budget": 5277,
-"nominal_skill_budget": 3170,
+"nominal_skill_budget": 2650,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -2245,8 +2245,8 @@
 "source_card_id": 100701,
 "source_style": "end",
 "anchor_rank": [
-3,
-1.510282687,
+1,
+2.296883363,
 1,
 8
 ],
@@ -2265,7 +2265,7 @@
 900191
 ],
 "nominal_stat_budget": 5239,
-"nominal_skill_budget": 2920,
+"nominal_skill_budget": 2240,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -2340,7 +2340,7 @@
 100071
 ],
 "nominal_stat_budget": 5025,
-"nominal_skill_budget": 4740,
+"nominal_skill_budget": 3770,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -2420,7 +2420,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5218,
-"nominal_skill_budget": 4420,
+"nominal_skill_budget": 3740,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -2490,8 +2490,8 @@
 "source_card_id": 100701,
 "source_style": "end",
 "anchor_rank": [
-3,
-1.510282687,
+1,
+2.296883363,
 1,
 8
 ],
@@ -2513,7 +2513,7 @@
 900191
 ],
 "nominal_stat_budget": 5239,
-"nominal_skill_budget": 2920,
+"nominal_skill_budget": 2240,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -2576,10 +2576,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -2610,7 +2610,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -2670,10 +2670,10 @@
 "source_card_id": 100801,
 "source_style": "late",
 "anchor_rank": [
-2,
-2.603595261,
-2,
-7
+3,
+1.522789988,
+1,
+9
 ],
 "missing_target_skills": [
 200462,
@@ -2693,7 +2693,7 @@
 210101
 ],
 "nominal_stat_budget": 5120,
-"nominal_skill_budget": 2890,
+"nominal_skill_budget": 2220,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -2755,10 +2755,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -2789,7 +2789,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -2849,9 +2849,9 @@
 "source_card_id": 100802,
 "source_style": "late",
 "anchor_rank": [
-10,
+9,
 2.5,
-2,
+0,
 0
 ],
 "missing_target_skills": [
@@ -2868,7 +2868,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5191,
-"nominal_skill_budget": 4820,
+"nominal_skill_budget": 3640,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -2954,7 +2954,7 @@
 201251
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 4040,
+"nominal_skill_budget": 3130,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -3021,10 +3021,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -3055,7 +3055,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -3136,7 +3136,7 @@
 900681
 ],
 "nominal_stat_budget": 5271,
-"nominal_skill_budget": 3680,
+"nominal_skill_budget": 2720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -3201,10 +3201,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -3235,7 +3235,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -3304,7 +3304,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4969,
-"nominal_skill_budget": 4140,
+"nominal_skill_budget": 3340,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -3395,7 +3395,7 @@
 900011
 ],
 "nominal_stat_budget": 5209,
-"nominal_skill_budget": 3650,
+"nominal_skill_budget": 2870,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -3475,7 +3475,7 @@
 100101
 ],
 "nominal_stat_budget": 4969,
-"nominal_skill_budget": 4140,
+"nominal_skill_budget": 3340,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -3574,7 +3574,7 @@
 900061
 ],
 "nominal_stat_budget": 5294,
-"nominal_skill_budget": 2270,
+"nominal_skill_budget": 1670,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -3635,10 +3635,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -3669,7 +3669,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -3730,9 +3730,9 @@
 "source_style": "late",
 "anchor_rank": [
 3,
-2.229413071,
-1,
-10
+2.070645713,
+0,
+9
 ],
 "missing_target_skills": [
 200512,
@@ -3752,7 +3752,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2820,
+"nominal_skill_budget": 2170,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -3814,10 +3814,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -3848,7 +3848,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -3909,9 +3909,9 @@
 "source_style": "late",
 "anchor_rank": [
 3,
-2.229413071,
-1,
-10
+2.070645713,
+0,
+9
 ],
 "missing_target_skills": [
 200512,
@@ -3934,7 +3934,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2820,
+"nominal_skill_budget": 2170,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -3997,10 +3997,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -4031,7 +4031,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -4091,9 +4091,9 @@
 "source_card_id": 101201,
 "source_style": "end",
 "anchor_rank": [
-8,
+10,
 2.5,
-4,
+0,
 0
 ],
 "missing_target_skills": [
@@ -4111,7 +4111,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5020,
-"nominal_skill_budget": 4750,
+"nominal_skill_budget": 3610,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -4179,9 +4179,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -4203,7 +4203,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -4268,10 +4268,10 @@
 "source_card_id": 101303,
 "source_style": "pace",
 "anchor_rank": [
-3,
-0.681907378,
-2,
-13
+0,
+4.181114273,
+1,
+9
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -4290,7 +4290,7 @@
 201702
 ],
 "nominal_stat_budget": 5144,
-"nominal_skill_budget": 3410,
+"nominal_skill_budget": 2590,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -4354,9 +4354,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -4378,7 +4378,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -4443,10 +4443,10 @@
 "source_card_id": 101303,
 "source_style": "pace",
 "anchor_rank": [
-3,
-0.681907378,
-2,
-13
+0,
+4.181114273,
+1,
+9
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -4465,7 +4465,7 @@
 201702
 ],
 "nominal_stat_budget": 5144,
-"nominal_skill_budget": 3410,
+"nominal_skill_budget": 2590,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -4529,9 +4529,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -4553,7 +4553,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -4618,10 +4618,10 @@
 "source_card_id": 101303,
 "source_style": "pace",
 "anchor_rank": [
-3,
-0.681907378,
-2,
-13
+0,
+4.181114273,
+1,
+9
 ],
 "missing_target_skills": [],
 "added_skills": [],
@@ -4637,7 +4637,7 @@
 201702
 ],
 "nominal_stat_budget": 5144,
-"nominal_skill_budget": 3410,
+"nominal_skill_budget": 2590,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -4699,9 +4699,9 @@
 "source_card_id": 101401,
 "source_style": "pace",
 "anchor_rank": [
-11,
+13,
 2.5,
-4,
+0,
 0
 ],
 "missing_target_skills": [
@@ -4722,7 +4722,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4855,
-"nominal_skill_budget": 3970,
+"nominal_skill_budget": 3120,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -4798,7 +4798,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 2599,
-"nominal_skill_budget": 4390,
+"nominal_skill_budget": 3710,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -4870,9 +4870,9 @@
 "source_card_id": 101401,
 "source_style": "pace",
 "anchor_rank": [
-11,
+13,
 2.5,
-4,
+0,
 0
 ],
 "missing_target_skills": [
@@ -4897,7 +4897,7 @@
 100141
 ],
 "nominal_stat_budget": 4855,
-"nominal_skill_budget": 3970,
+"nominal_skill_budget": 3120,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -4974,7 +4974,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4860,
-"nominal_skill_budget": 4460,
+"nominal_skill_budget": 3600,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -5053,7 +5053,7 @@
 200332
 ],
 "nominal_stat_budget": 4929,
-"nominal_skill_budget": 5040,
+"nominal_skill_budget": 3900,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -5122,10 +5122,10 @@
 "source_card_id": 101501,
 "source_style": "pace",
 "anchor_rank": [
-3,
-4.574479714,
+1,
+2.838803237,
 2,
-12
+8
 ],
 "missing_target_skills": [
 201312
@@ -5142,7 +5142,7 @@
 900041
 ],
 "nominal_stat_budget": 5236,
-"nominal_skill_budget": 3040,
+"nominal_skill_budget": 2360,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -5205,10 +5205,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -5229,7 +5229,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -5303,7 +5303,7 @@
 200332
 ],
 "nominal_stat_budget": 4929,
-"nominal_skill_budget": 5040,
+"nominal_skill_budget": 3900,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -5374,10 +5374,10 @@
 "source_card_id": 101502,
 "source_style": "pace",
 "anchor_rank": [
-0,
-2.063085746,
 3,
-9
+1.252067669,
+0,
+7
 ],
 "missing_target_skills": [
 200202,
@@ -5395,7 +5395,7 @@
 900691
 ],
 "nominal_stat_budget": 5175,
-"nominal_skill_budget": 2590,
+"nominal_skill_budget": 1900,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -5455,10 +5455,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -5479,7 +5479,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -5540,9 +5540,9 @@
 "source_style": "pace",
 "anchor_rank": [
 7,
-7.059166344,
+1.235037079,
 1,
-8
+7
 ],
 "missing_target_skills": [
 200011,
@@ -5564,7 +5564,7 @@
 910151
 ],
 "nominal_stat_budget": 5142,
-"nominal_skill_budget": 3430,
+"nominal_skill_budget": 2590,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -5628,10 +5628,10 @@
 "source_card_id": 101601,
 "source_style": "late",
 "anchor_rank": [
+3,
+2.668485461,
 2,
-2.276653964,
-1,
-4
+7
 ],
 "missing_target_skills": [
 200331,
@@ -5649,7 +5649,7 @@
 210091
 ],
 "nominal_stat_budget": 5247,
-"nominal_skill_budget": 2930,
+"nominal_skill_budget": 2250,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -5721,7 +5721,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4407,
-"nominal_skill_budget": 3980,
+"nominal_skill_budget": 3210,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -5789,9 +5789,9 @@
 "source_style": "pace",
 "anchor_rank": [
 7,
-7.059166344,
+1.235037079,
 1,
-8
+7
 ],
 "missing_target_skills": [
 200011,
@@ -5816,7 +5816,7 @@
 910151
 ],
 "nominal_stat_budget": 5142,
-"nominal_skill_budget": 3430,
+"nominal_skill_budget": 2590,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -5881,10 +5881,10 @@
 "source_card_id": 101601,
 "source_style": "late",
 "anchor_rank": [
+3,
+2.668485461,
 2,
-2.276653964,
-1,
-4
+7
 ],
 "missing_target_skills": [
 200331,
@@ -5905,7 +5905,7 @@
 210091
 ],
 "nominal_stat_budget": 5247,
-"nominal_skill_budget": 2930,
+"nominal_skill_budget": 2250,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -5982,7 +5982,7 @@
 100161
 ],
 "nominal_stat_budget": 4407,
-"nominal_skill_budget": 3980,
+"nominal_skill_budget": 3210,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -6051,9 +6051,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -6075,7 +6075,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -6149,7 +6149,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4717,
-"nominal_skill_budget": 4470,
+"nominal_skill_budget": 3280,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -6222,7 +6222,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4885,
-"nominal_skill_budget": 4300,
+"nominal_skill_budget": 3620,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -6292,9 +6292,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -6316,7 +6316,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -6394,7 +6394,7 @@
 100171
 ],
 "nominal_stat_budget": 4717,
-"nominal_skill_budget": 4470,
+"nominal_skill_budget": 3280,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -6473,7 +6473,7 @@
 100171
 ],
 "nominal_stat_budget": 4885,
-"nominal_skill_budget": 4300,
+"nominal_skill_budget": 3620,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -6554,7 +6554,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4532,
-"nominal_skill_budget": 3850,
+"nominal_skill_budget": 3150,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -6620,10 +6620,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -6644,7 +6644,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -6735,7 +6735,7 @@
 900051
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 2140,
+"nominal_skill_budget": 1680,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -6796,10 +6796,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -6820,7 +6820,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -6880,10 +6880,10 @@
 "source_card_id": 101901,
 "source_style": "pace",
 "anchor_rank": [
-5,
-0.957083859,
-2,
-5
+9,
+4.57364377,
+4,
+9
 ],
 "missing_target_skills": [
 200331,
@@ -6909,7 +6909,7 @@
 210032
 ],
 "nominal_stat_budget": 5244,
-"nominal_skill_budget": 3010,
+"nominal_skill_budget": 2310,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -6972,10 +6972,10 @@
 "source_card_id": 101901,
 "source_style": "late",
 "anchor_rank": [
-2,
-3.725176029,
-1,
-8
+3,
+3.665589222,
+0,
+11
 ],
 "missing_target_skills": [
 200331,
@@ -6997,7 +6997,7 @@
 900011
 ],
 "nominal_stat_budget": 5237,
-"nominal_skill_budget": 2140,
+"nominal_skill_budget": 1690,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -7067,7 +7067,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5075,
-"nominal_skill_budget": 4380,
+"nominal_skill_budget": 3360,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -7133,9 +7133,9 @@
 "source_card_id": 101902,
 "source_style": "pace",
 "anchor_rank": [
-3,
-1.249000042,
-1,
+2,
+1.056171649,
+0,
 11
 ],
 "missing_target_skills": [
@@ -7157,7 +7157,7 @@
 900591
 ],
 "nominal_stat_budget": 5243,
-"nominal_skill_budget": 3000,
+"nominal_skill_budget": 2360,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -7230,7 +7230,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5077,
-"nominal_skill_budget": 4180,
+"nominal_skill_budget": 3490,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -7312,7 +7312,7 @@
 100191
 ],
 "nominal_stat_budget": 5075,
-"nominal_skill_budget": 4380,
+"nominal_skill_budget": 3360,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -7380,10 +7380,10 @@
 "source_card_id": 102001,
 "source_style": "front",
 "anchor_rank": [
-3,
-2.793551632,
 1,
-10
+4.596952569,
+1,
+7
 ],
 "missing_target_skills": [
 201242
@@ -7399,7 +7399,7 @@
 201251
 ],
 "nominal_stat_budget": 5308,
-"nominal_skill_budget": 3870,
+"nominal_skill_budget": 2910,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -7465,10 +7465,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -7499,7 +7499,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -7568,7 +7568,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5176,
-"nominal_skill_budget": 5000,
+"nominal_skill_budget": 3930,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -7639,10 +7639,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -7673,7 +7673,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -7742,7 +7742,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 4550,
+"nominal_skill_budget": 3800,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -7813,10 +7813,10 @@
 "source_card_id": 102101,
 "source_style": "late",
 "anchor_rank": [
+0,
+2.940525698,
 1,
-1.620926207,
-1,
-8
+11
 ],
 "missing_target_skills": [],
 "added_skills": [],
@@ -7834,7 +7834,7 @@
 900341
 ],
 "nominal_stat_budget": 5260,
-"nominal_skill_budget": 3170,
+"nominal_skill_budget": 2370,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -7894,9 +7894,9 @@
 "source_card_id": 102101,
 "source_style": "end",
 "anchor_rank": [
-2,
-0.954267954,
-0,
+1,
+1.948103252,
+1,
 7
 ],
 "missing_target_skills": [
@@ -7913,7 +7913,7 @@
 202102
 ],
 "nominal_stat_budget": 5239,
-"nominal_skill_budget": 3580,
+"nominal_skill_budget": 2700,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -7977,10 +7977,10 @@
 "source_card_id": 102102,
 "source_style": "pace",
 "anchor_rank": [
-7,
-2.886770512,
-2,
-9
+6,
+2.135925279,
+0,
+10
 ],
 "missing_target_skills": [
 200352,
@@ -8004,7 +8004,7 @@
 210111
 ],
 "nominal_stat_budget": 5279,
-"nominal_skill_budget": 3180,
+"nominal_skill_budget": 2360,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -8076,7 +8076,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5287,
-"nominal_skill_budget": 4720,
+"nominal_skill_budget": 3880,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -8147,9 +8147,9 @@
 "source_card_id": 102101,
 "source_style": "end",
 "anchor_rank": [
-2,
-0.954267954,
-0,
+1,
+1.948103252,
+1,
 7
 ],
 "missing_target_skills": [
@@ -8169,7 +8169,7 @@
 202102
 ],
 "nominal_stat_budget": 5239,
-"nominal_skill_budget": 3580,
+"nominal_skill_budget": 2700,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -8234,10 +8234,10 @@
 "source_card_id": 102202,
 "source_style": "pace",
 "anchor_rank": [
-6,
-2.573655262,
-1,
-7
+5,
+3.227307534,
+3,
+12
 ],
 "missing_target_skills": [
 200352,
@@ -8265,7 +8265,7 @@
 900061
 ],
 "nominal_stat_budget": 5212,
-"nominal_skill_budget": 2630,
+"nominal_skill_budget": 2110,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -8330,10 +8330,10 @@
 "source_card_id": 102202,
 "source_style": "pace",
 "anchor_rank": [
-6,
-2.573655262,
-1,
-7
+5,
+3.227307534,
+3,
+12
 ],
 "missing_target_skills": [
 200352,
@@ -8358,7 +8358,7 @@
 900061
 ],
 "nominal_stat_budget": 5212,
-"nominal_skill_budget": 2630,
+"nominal_skill_budget": 2110,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -8422,10 +8422,10 @@
 "source_card_id": 102301,
 "source_style": "pace",
 "anchor_rank": [
+4,
+1.973998281,
 3,
-1.246293667,
-2,
-8
+13
 ],
 "missing_target_skills": [
 200012,
@@ -8450,7 +8450,7 @@
 910151
 ],
 "nominal_stat_budget": 4866,
-"nominal_skill_budget": 2410,
+"nominal_skill_budget": 1890,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -8512,10 +8512,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -8536,7 +8536,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -8596,10 +8596,10 @@
 "source_card_id": 102301,
 "source_style": "pace",
 "anchor_rank": [
+4,
+1.973998281,
 3,
-1.246293667,
-2,
-8
+13
 ],
 "missing_target_skills": [
 200012,
@@ -8627,7 +8627,7 @@
 910151
 ],
 "nominal_stat_budget": 4866,
-"nominal_skill_budget": 2410,
+"nominal_skill_budget": 1890,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -8690,10 +8690,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -8714,7 +8714,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -8774,9 +8774,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -8798,7 +8798,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -8863,10 +8863,10 @@
 "source_card_id": 102401,
 "source_style": "pace",
 "anchor_rank": [
-3,
-5.859685068,
 1,
-6
+2.218132096,
+0,
+8
 ],
 "missing_target_skills": [
 200432
@@ -8883,7 +8883,7 @@
 910191
 ],
 "nominal_stat_budget": 5304,
-"nominal_skill_budget": 4100,
+"nominal_skill_budget": 3130,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -8950,9 +8950,9 @@
 "source_card_id": 102401,
 "source_style": "late",
 "anchor_rank": [
-6,
+11,
 2.5,
-3,
+0,
 0
 ],
 "missing_target_skills": [
@@ -8971,7 +8971,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5122,
-"nominal_skill_budget": 4720,
+"nominal_skill_budget": 3530,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -9038,9 +9038,9 @@
 "source_card_id": 102401,
 "source_style": "end",
 "anchor_rank": [
-11,
+10,
 2.5,
-3,
+0,
 0
 ],
 "missing_target_skills": [
@@ -9058,7 +9058,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5170,
-"nominal_skill_budget": 4680,
+"nominal_skill_budget": 3930,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -9132,9 +9132,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -9156,7 +9156,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -9221,10 +9221,10 @@
 "source_card_id": 102401,
 "source_style": "pace",
 "anchor_rank": [
-3,
-5.859685068,
 1,
-6
+2.218132096,
+0,
+8
 ],
 "missing_target_skills": [
 200432
@@ -9244,7 +9244,7 @@
 910191
 ],
 "nominal_stat_budget": 5304,
-"nominal_skill_budget": 4100,
+"nominal_skill_budget": 3130,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -9312,9 +9312,9 @@
 "source_card_id": 102401,
 "source_style": "late",
 "anchor_rank": [
-6,
+11,
 2.5,
-3,
+0,
 0
 ],
 "missing_target_skills": [
@@ -9337,7 +9337,7 @@
 100241
 ],
 "nominal_stat_budget": 5122,
-"nominal_skill_budget": 4720,
+"nominal_skill_budget": 3530,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -9405,9 +9405,9 @@
 "source_card_id": 102401,
 "source_style": "end",
 "anchor_rank": [
-11,
+10,
 2.5,
-3,
+0,
 0
 ],
 "missing_target_skills": [
@@ -9429,7 +9429,7 @@
 100241
 ],
 "nominal_stat_budget": 5170,
-"nominal_skill_budget": 4680,
+"nominal_skill_budget": 3930,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -9530,7 +9530,7 @@
 910151
 ],
 "nominal_stat_budget": 5130,
-"nominal_skill_budget": 2620,
+"nominal_skill_budget": 2120,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -9593,10 +9593,10 @@
 "source_card_id": 102601,
 "source_style": "front",
 "anchor_rank": [
-7,
-2.393377166,
-3,
-9
+5,
+1.760487424,
+1,
+13
 ],
 "missing_target_skills": [
 200452,
@@ -9622,7 +9622,7 @@
 210101
 ],
 "nominal_stat_budget": 5280,
-"nominal_skill_budget": 2580,
+"nominal_skill_budget": 1980,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -9702,7 +9702,7 @@
 910041
 ],
 "nominal_stat_budget": 5232,
-"nominal_skill_budget": 4290,
+"nominal_skill_budget": 3450,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -9772,10 +9772,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -9806,7 +9806,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -9875,7 +9875,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4915,
-"nominal_skill_budget": 3980,
+"nominal_skill_budget": 3170,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -9941,10 +9941,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -9975,7 +9975,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -10048,7 +10048,7 @@
 100271
 ],
 "nominal_stat_budget": 4915,
-"nominal_skill_budget": 3980,
+"nominal_skill_budget": 3170,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -10116,9 +10116,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -10140,7 +10140,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -10214,7 +10214,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4970,
-"nominal_skill_budget": 4830,
+"nominal_skill_budget": 3740,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -10281,10 +10281,10 @@
 "source_card_id": 102901,
 "source_style": "pace",
 "anchor_rank": [
-3,
-2.519193578,
-0,
-4
+4,
+4.532393724,
+1,
+7
 ],
 "missing_target_skills": [
 200362,
@@ -10303,7 +10303,7 @@
 900511
 ],
 "nominal_stat_budget": 5281,
-"nominal_skill_budget": 3480,
+"nominal_skill_budget": 2810,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -10370,9 +10370,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -10394,7 +10394,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -10484,7 +10484,7 @@
 900291
 ],
 "nominal_stat_budget": 5268,
-"nominal_skill_budget": 3360,
+"nominal_skill_budget": 2580,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -10550,9 +10550,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -10574,7 +10574,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -10661,7 +10661,7 @@
 900291
 ],
 "nominal_stat_budget": 5268,
-"nominal_skill_budget": 3360,
+"nominal_skill_budget": 2580,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -10735,7 +10735,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4708,
-"nominal_skill_budget": 4140,
+"nominal_skill_budget": 3360,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -10820,7 +10820,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5187,
-"nominal_skill_budget": 4640,
+"nominal_skill_budget": 3480,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -10890,10 +10890,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -10924,7 +10924,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -10984,10 +10984,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -11008,7 +11008,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -11068,10 +11068,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -11092,7 +11092,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -11171,7 +11171,7 @@
 900061
 ],
 "nominal_stat_budget": 5247,
-"nominal_skill_budget": 3650,
+"nominal_skill_budget": 2770,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -11255,7 +11255,7 @@
 210111
 ],
 "nominal_stat_budget": 5232,
-"nominal_skill_budget": 2950,
+"nominal_skill_budget": 2510,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -11338,7 +11338,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5137,
-"nominal_skill_budget": 5060,
+"nominal_skill_budget": 4040,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -11412,9 +11412,9 @@
 "source_style": "end",
 "anchor_rank": [
 5,
-6.912168664,
-2,
-12
+1.136214167,
+0,
+10
 ],
 "missing_target_skills": [
 200352,
@@ -11437,7 +11437,7 @@
 900191
 ],
 "nominal_stat_budget": 5167,
-"nominal_skill_budget": 2630,
+"nominal_skill_budget": 1900,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -11519,7 +11519,7 @@
 210111
 ],
 "nominal_stat_budget": 5232,
-"nominal_skill_budget": 2950,
+"nominal_skill_budget": 2510,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -11594,7 +11594,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5039,
-"nominal_skill_budget": 4460,
+"nominal_skill_budget": 3500,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -11661,10 +11661,10 @@
 "source_card_id": 103402,
 "source_style": "end",
 "anchor_rank": [
-3,
-2.602729308,
+7,
+1.446173364,
 2,
-7
+10
 ],
 "missing_target_skills": [
 200331,
@@ -11689,7 +11689,7 @@
 900341
 ],
 "nominal_stat_budget": 5263,
-"nominal_skill_budget": 2220,
+"nominal_skill_budget": 1700,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -11749,10 +11749,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -11783,7 +11783,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -11843,10 +11843,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -11867,7 +11867,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -11927,10 +11927,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -11961,7 +11961,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -12021,10 +12021,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -12045,7 +12045,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -12105,10 +12105,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -12129,7 +12129,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -12190,9 +12190,9 @@
 "source_style": "end",
 "anchor_rank": [
 1,
-2.153704484,
-6,
-13
+1.28711492,
+3,
+11
 ],
 "missing_target_skills": [
 900591
@@ -12215,7 +12215,7 @@
 910151
 ],
 "nominal_stat_budget": 5270,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -12276,10 +12276,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -12310,7 +12310,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -12379,7 +12379,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4946,
-"nominal_skill_budget": 4440,
+"nominal_skill_budget": 3400,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -12445,10 +12445,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -12479,7 +12479,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -12552,7 +12552,7 @@
 100371
 ],
 "nominal_stat_budget": 4946,
-"nominal_skill_budget": 4440,
+"nominal_skill_budget": 3400,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -12620,9 +12620,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -12644,7 +12644,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -12718,7 +12718,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4667,
-"nominal_skill_budget": 4190,
+"nominal_skill_budget": 3410,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -12786,9 +12786,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -12810,7 +12810,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -12897,7 +12897,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4912,
-"nominal_skill_budget": 4380,
+"nominal_skill_budget": 3390,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -12965,9 +12965,9 @@
 "source_card_id": 103901,
 "source_style": "late",
 "anchor_rank": [
-10,
+8,
 2.5,
-2,
+0,
 0
 ],
 "missing_target_skills": [
@@ -12983,7 +12983,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5114,
-"nominal_skill_budget": 4580,
+"nominal_skill_budget": 3480,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -13053,10 +13053,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -13087,7 +13087,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -13156,7 +13156,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4825,
-"nominal_skill_budget": 4730,
+"nominal_skill_budget": 3910,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -13227,10 +13227,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -13261,7 +13261,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -13321,9 +13321,9 @@
 "source_card_id": 104002,
 "source_style": "late",
 "anchor_rank": [
-11,
+12,
 2.5,
-1,
+0,
 0
 ],
 "missing_target_skills": [
@@ -13343,7 +13343,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4996,
-"nominal_skill_budget": 4730,
+"nominal_skill_budget": 3870,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -13415,9 +13415,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -13439,7 +13439,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -13504,10 +13504,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -13538,7 +13538,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -13598,10 +13598,10 @@
 "source_card_id": 104201,
 "source_style": "pace",
 "anchor_rank": [
-4,
-1.954013398,
 3,
-11
+5.573197751,
+1,
+13
 ],
 "missing_target_skills": [
 200362,
@@ -13625,7 +13625,7 @@
 900591
 ],
 "nominal_stat_budget": 5194,
-"nominal_skill_budget": 2800,
+"nominal_skill_budget": 2160,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -13697,7 +13697,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5114,
-"nominal_skill_budget": 4930,
+"nominal_skill_budget": 3830,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -13766,9 +13766,9 @@
 "source_card_id": 104201,
 "source_style": "end",
 "anchor_rank": [
-15,
+11,
 2.5,
-2,
+0,
 0
 ],
 "missing_target_skills": [
@@ -13787,7 +13787,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4869,
-"nominal_skill_budget": 3830,
+"nominal_skill_budget": 3390,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -13861,10 +13861,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -13895,7 +13895,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -13955,10 +13955,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -13979,7 +13979,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -14039,10 +14039,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -14063,7 +14063,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -14123,10 +14123,10 @@
 "source_card_id": 104401,
 "source_style": "end",
 "anchor_rank": [
-10,
-11.296190188,
+6,
+2.175304641,
 0,
-6
+7
 ],
 "missing_target_skills": [
 200352,
@@ -14147,7 +14147,7 @@
 910151
 ],
 "nominal_stat_budget": 5270,
-"nominal_skill_budget": 3490,
+"nominal_skill_budget": 2670,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -14220,7 +14220,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4998,
-"nominal_skill_budget": 4640,
+"nominal_skill_budget": 3660,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -14288,10 +14288,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -14312,7 +14312,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -14385,7 +14385,7 @@
 100451
 ],
 "nominal_stat_budget": 4998,
-"nominal_skill_budget": 4640,
+"nominal_skill_budget": 3660,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -14455,10 +14455,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -14479,7 +14479,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -14539,10 +14539,10 @@
 "source_card_id": 104601,
 "source_style": "front",
 "anchor_rank": [
-2,
-2.046116982,
-2,
-7
+4,
+2.06067714,
+0,
+8
 ],
 "missing_target_skills": [
 200331,
@@ -14562,7 +14562,7 @@
 900041
 ],
 "nominal_stat_budget": 5246,
-"nominal_skill_budget": 2910,
+"nominal_skill_budget": 2310,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -14636,7 +14636,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5058,
-"nominal_skill_budget": 4290,
+"nominal_skill_budget": 3630,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -14707,10 +14707,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -14741,7 +14741,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -14801,10 +14801,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -14825,7 +14825,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -14885,10 +14885,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -14919,7 +14919,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -14979,10 +14979,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -15003,7 +15003,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -15063,9 +15063,9 @@
 "source_card_id": 104901,
 "source_style": "pace",
 "anchor_rank": [
-10,
+13,
 2.5,
-1,
+0,
 0
 ],
 "missing_target_skills": [
@@ -15086,7 +15086,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5170,
-"nominal_skill_budget": 4640,
+"nominal_skill_budget": 3740,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -15158,10 +15158,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -15182,7 +15182,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -15242,10 +15242,10 @@
 "source_card_id": 105002,
 "source_style": "late",
 "anchor_rank": [
-5,
-2.05577436,
-2,
-10
+3,
+0.952469367,
+0,
+6
 ],
 "missing_target_skills": [
 200432,
@@ -15265,7 +15265,7 @@
 210141
 ],
 "nominal_stat_budget": 5275,
-"nominal_skill_budget": 3660,
+"nominal_skill_budget": 2820,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -15332,10 +15332,10 @@
 "source_card_id": 105001,
 "source_style": "end",
 "anchor_rank": [
-5,
-4.150936192,
 2,
-7
+4.795428545,
+1,
+8
 ],
 "missing_target_skills": [
 200621,
@@ -15353,7 +15353,7 @@
 900061
 ],
 "nominal_stat_budget": 5217,
-"nominal_skill_budget": 3150,
+"nominal_skill_budget": 2450,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -15418,10 +15418,10 @@
 "source_card_id": 105002,
 "source_style": "late",
 "anchor_rank": [
-5,
-2.05577436,
-2,
-10
+3,
+0.952469367,
+0,
+6
 ],
 "missing_target_skills": [
 200432,
@@ -15438,7 +15438,7 @@
 210141
 ],
 "nominal_stat_budget": 5275,
-"nominal_skill_budget": 3660,
+"nominal_skill_budget": 2820,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -15504,10 +15504,10 @@
 "source_card_id": 105002,
 "source_style": "end",
 "anchor_rank": [
+4,
+1.984971635,
 3,
-1.418745241,
-1,
-9
+6
 ],
 "missing_target_skills": [
 201102,
@@ -15525,7 +15525,7 @@
 201611
 ],
 "nominal_stat_budget": 5215,
-"nominal_skill_budget": 3810,
+"nominal_skill_budget": 2840,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -15591,7 +15591,7 @@
 "anchor_rank": [
 10,
 2.5,
-2,
+0,
 0
 ],
 "missing_target_skills": [
@@ -15609,7 +15609,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4954,
-"nominal_skill_budget": 4550,
+"nominal_skill_budget": 3560,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -15680,10 +15680,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -15704,7 +15704,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -15773,7 +15773,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5237,
-"nominal_skill_budget": 4210,
+"nominal_skill_budget": 3530,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -15843,9 +15843,9 @@
 "source_style": "end",
 "anchor_rank": [
 1,
-2.153704484,
-6,
-13
+1.28711492,
+3,
+11
 ],
 "missing_target_skills": [
 900591
@@ -15868,7 +15868,7 @@
 910151
 ],
 "nominal_stat_budget": 5270,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -15938,7 +15938,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4476,
-"nominal_skill_budget": 4830,
+"nominal_skill_budget": 3630,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -16007,9 +16007,9 @@
 "source_style": "end",
 "anchor_rank": [
 1,
-2.153704484,
-6,
-13
+1.28711492,
+3,
+11
 ],
 "missing_target_skills": [
 900591
@@ -16032,7 +16032,7 @@
 910151
 ],
 "nominal_stat_budget": 5270,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -16093,10 +16093,10 @@
 "source_card_id": 105301,
 "source_style": "late",
 "anchor_rank": [
-12,
-3.917971065,
-3,
-13
+4,
+1.120892195,
+0,
+5
 ],
 "missing_target_skills": [
 200182,
@@ -16113,7 +16113,7 @@
 201601
 ],
 "nominal_stat_budget": 5244,
-"nominal_skill_budget": 3720,
+"nominal_skill_budget": 3020,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -16180,10 +16180,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -16214,7 +16214,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -16274,10 +16274,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -16298,7 +16298,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -16358,10 +16358,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -16392,7 +16392,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -16452,10 +16452,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -16476,7 +16476,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -16536,10 +16536,10 @@
 "source_card_id": 105802,
 "source_style": "pace",
 "anchor_rank": [
-7,
-2.227953813,
+3,
+0.889047417,
 1,
-4
+1
 ],
 "missing_target_skills": [
 200432,
@@ -16554,7 +16554,7 @@
 900591
 ],
 "nominal_stat_budget": 5264,
-"nominal_skill_budget": 4720,
+"nominal_skill_budget": 3560,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -16625,10 +16625,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -16649,7 +16649,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -16709,10 +16709,10 @@
 "source_card_id": 105802,
 "source_style": "pace",
 "anchor_rank": [
-7,
-2.227953813,
+3,
+0.889047417,
 1,
-4
+1
 ],
 "missing_target_skills": [
 200432,
@@ -16724,7 +16724,7 @@
 900591
 ],
 "nominal_stat_budget": 5264,
-"nominal_skill_budget": 4720,
+"nominal_skill_budget": 3560,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -16794,10 +16794,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -16818,7 +16818,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -16878,10 +16878,10 @@
 "source_card_id": 105901,
 "source_style": "pace",
 "anchor_rank": [
-12,
-3.700397765,
+2,
+1.128181316,
 1,
-8
+4
 ],
 "missing_target_skills": [
 200352,
@@ -16895,7 +16895,7 @@
 200572
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 4110,
+"nominal_skill_budget": 3370,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -16966,10 +16966,10 @@
 "source_card_id": 105901,
 "source_style": "late",
 "anchor_rank": [
-5,
-4.010904998,
-2,
-14
+3,
+2.831565031,
+1,
+9
 ],
 "missing_target_skills": [
 201072,
@@ -16989,7 +16989,7 @@
 202402
 ],
 "nominal_stat_budget": 5194,
-"nominal_skill_budget": 2440,
+"nominal_skill_budget": 1940,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -17060,7 +17060,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5198,
-"nominal_skill_budget": 4200,
+"nominal_skill_budget": 3870,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -17142,7 +17142,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5027,
-"nominal_skill_budget": 4260,
+"nominal_skill_budget": 3400,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -17209,10 +17209,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -17243,7 +17243,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -17316,7 +17316,7 @@
 110601
 ],
 "nominal_stat_budget": 5022,
-"nominal_skill_budget": 4100,
+"nominal_skill_budget": 3550,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -17389,10 +17389,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -17423,7 +17423,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -17492,7 +17492,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5022,
-"nominal_skill_budget": 4100,
+"nominal_skill_budget": 3550,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -17563,10 +17563,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -17597,7 +17597,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -17666,7 +17666,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4637,
-"nominal_skill_budget": 3470,
+"nominal_skill_budget": 3000,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -17745,7 +17745,7 @@
 110611
 ],
 "nominal_stat_budget": 5027,
-"nominal_skill_budget": 4850,
+"nominal_skill_budget": 3600,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -17813,10 +17813,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -17847,7 +17847,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -17920,7 +17920,7 @@
 100611
 ],
 "nominal_stat_budget": 4637,
-"nominal_skill_budget": 3470,
+"nominal_skill_budget": 3000,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -17997,7 +17997,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5027,
-"nominal_skill_budget": 4850,
+"nominal_skill_budget": 3600,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -18064,8 +18064,8 @@
 "source_style": "pace",
 "anchor_rank": [
 2,
-1.94140193,
-1,
+4.210252388,
+0,
 11
 ],
 "missing_target_skills": [
@@ -18087,7 +18087,7 @@
 201701
 ],
 "nominal_stat_budget": 5304,
-"nominal_skill_budget": 2570,
+"nominal_skill_budget": 2050,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -18150,10 +18150,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -18174,7 +18174,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -18234,9 +18234,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -18258,7 +18258,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -18324,9 +18324,9 @@
 "source_style": "runaway",
 "anchor_rank": [
 5,
-1.55831635,
+1.462921463,
 1,
-8
+2
 ],
 "missing_target_skills": [
 200302,
@@ -18341,7 +18341,7 @@
 210071
 ],
 "nominal_stat_budget": 5174,
-"nominal_skill_budget": 3560,
+"nominal_skill_budget": 2830,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct_runaway",
@@ -18407,9 +18407,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -18431,7 +18431,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -18505,7 +18505,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5105,
-"nominal_skill_budget": 4320,
+"nominal_skill_budget": 3550,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -18575,9 +18575,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -18600,7 +18600,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3440,
+"nominal_skill_budget": 2660,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "front_derived",
@@ -18678,7 +18678,7 @@
 200014
 ],
 "nominal_stat_budget": 4904,
-"nominal_skill_budget": 4990,
+"nominal_skill_budget": 3780,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -18755,7 +18755,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4906,
-"nominal_skill_budget": 4280,
+"nominal_skill_budget": 3380,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -18835,7 +18835,7 @@
 200014
 ],
 "nominal_stat_budget": 4904,
-"nominal_skill_budget": 4990,
+"nominal_skill_budget": 3780,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -18907,7 +18907,7 @@
 "anchor_rank": [
 9,
 2.5,
-2,
+0,
 0
 ],
 "missing_target_skills": [
@@ -18924,7 +18924,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4770,
-"nominal_skill_budget": 4090,
+"nominal_skill_budget": 3400,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -18994,8 +18994,8 @@
 "source_card_id": 106801,
 "source_style": "front",
 "anchor_rank": [
-2,
-2.10226281,
+3,
+2.633032911,
 0,
 5
 ],
@@ -19013,7 +19013,7 @@
 910151
 ],
 "nominal_stat_budget": 5287,
-"nominal_skill_budget": 3410,
+"nominal_skill_budget": 2600,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -19078,10 +19078,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -19112,7 +19112,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -19181,7 +19181,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4969,
-"nominal_skill_budget": 4500,
+"nominal_skill_budget": 3510,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -19249,10 +19249,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -19283,7 +19283,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -19343,9 +19343,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -19367,7 +19367,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -19432,9 +19432,9 @@
 "source_card_id": 106901,
 "source_style": "pace",
 "anchor_rank": [
-15,
+11,
 2.5,
-3,
+0,
 0
 ],
 "missing_target_skills": [
@@ -19452,10 +19452,11 @@
 ],
 "added_skills": [],
 "removed_skills": [
-200132
+200132,
+200174
 ],
 "nominal_stat_budget": 5173,
-"nominal_skill_budget": 5080,
+"nominal_skill_budget": 3810,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -19486,7 +19487,6 @@
 },
 "skills": [
 100691,
-200174,
 200362,
 200382,
 200462,
@@ -19530,10 +19530,10 @@
 "source_card_id": 107101,
 "source_style": "pace",
 "anchor_rank": [
-3,
-4.110501828,
+4,
+4.185646358,
 2,
-7
+13
 ],
 "missing_target_skills": [
 200571,
@@ -19558,7 +19558,7 @@
 900591
 ],
 "nominal_stat_budget": 5038,
-"nominal_skill_budget": 2110,
+"nominal_skill_budget": 1590,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -19617,10 +19617,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -19651,7 +19651,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -19711,10 +19711,10 @@
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
-1,
-3.095491694,
-3,
-14
+0,
+3.220936174,
+0,
+11
 ],
 "missing_target_skills": [],
 "added_skills": [
@@ -19735,7 +19735,7 @@
 910151
 ],
 "nominal_stat_budget": 5303,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -19795,9 +19795,9 @@
 "source_card_id": 107401,
 "source_style": "late",
 "anchor_rank": [
-8,
+9,
 2.5,
-3,
+0,
 0
 ],
 "missing_target_skills": [
@@ -19814,7 +19814,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5224,
-"nominal_skill_budget": 4260,
+"nominal_skill_budget": 3420,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -19884,9 +19884,9 @@
 "source_style": "end",
 "anchor_rank": [
 1,
-2.153704484,
-6,
-13
+1.28711492,
+3,
+11
 ],
 "missing_target_skills": [
 900591
@@ -19909,7 +19909,7 @@
 910151
 ],
 "nominal_stat_budget": 5270,
-"nominal_skill_budget": 2240,
+"nominal_skill_budget": 1720,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -19979,7 +19979,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5115,
-"nominal_skill_budget": 4450,
+"nominal_skill_budget": 3740,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -20059,7 +20059,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4718,
-"nominal_skill_budget": 4270,
+"nominal_skill_budget": 3550,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -20130,8 +20130,8 @@
 "source_card_id": 108701,
 "source_style": "front",
 "anchor_rank": [
-1,
-1.195919263,
+2,
+0.833200673,
 1,
 8
 ],
@@ -20151,7 +20151,7 @@
 202041
 ],
 "nominal_stat_budget": 5181,
-"nominal_skill_budget": 2330,
+"nominal_skill_budget": 1870,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -20214,10 +20214,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -20248,7 +20248,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -20317,7 +20317,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4976,
-"nominal_skill_budget": 4270,
+"nominal_skill_budget": 3630,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -20398,7 +20398,7 @@
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 4891,
-"nominal_skill_budget": 4390,
+"nominal_skill_budget": 3560,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -20468,9 +20468,9 @@
 "source_card_id": 100901,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.108316267,
-5,
+1,
+1.988064339,
+6,
 9
 ],
 "missing_target_skills": [
@@ -20492,7 +20492,7 @@
 201651
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 3240,
+"nominal_skill_budget": 2460,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -20557,10 +20557,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -20591,7 +20591,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
@@ -20651,10 +20651,10 @@
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
-1,
-2.817045079,
-0,
-11
+3,
+1.758688901,
+4,
+17
 ],
 "missing_target_skills": [
 200331,
@@ -20685,7 +20685,7 @@
 900061
 ],
 "nominal_stat_budget": 5312,
-"nominal_skill_budget": 1570,
+"nominal_skill_budget": 1230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",

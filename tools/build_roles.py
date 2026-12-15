@@ -36,9 +36,10 @@ nonmandatory skills in increasing pool prevalence (skill id breaks ties). Among 
 stat ceiling wins, then the anchor rank. A role with no candidate at any hierarchy level is UNSUPPORTED: it is left
 out of the roster and listed in the support manifest.
 
-Nominal skill cost (C-3): data/names.json skill_sp (engine data). A gold or upgraded skill also costs its lower
-same-group skills (group_rate 1..r-1, from skill_data) that the build does not list; an evolved skill costs its base
-chain; unique skills cost 0; negative skills (group_rate -1) cost 0. Skills with no cost are flagged.
+Nominal skill cost (C-3): data/names.json skill_sp (engine data), which is already cumulative: a gold or upgraded
+skill includes its lower same-group levels and an evolved skill costs its base chain (src/bin/extract_master.rs). A
+listed skill is not charged again when a higher same-group skill or its evolved form is also listed. Unique skills
+and negative skills (group_rate -1) cost 0. Skills with no cost are flagged.
 Mandatory skills: the outfit's unique and, for Runaway roles, 202051.
 """
 import argparse
@@ -92,42 +93,32 @@ class Costs:
     def __init__(self, names, db):
         self.sp = {int(k): v for k, v in names["skill_sp"].items()}
         self.evolve = {int(k): v[2] for k, v in names["skill_evolve"].items()}
-        self.group = {}
-        self.by_group = collections.defaultdict(dict)
-        for sid, gid, rate in sqlite3.connect(db).execute("select id, group_id, group_rate from skill_data"):
-            self.group[sid] = (gid, rate)
-            if rate >= 1 and sid in self.sp:
-                cur = self.by_group[gid].get(rate)
-                if cur is None or self.sp[sid] < self.sp[cur]:
-                    self.by_group[gid][rate] = sid
-
-    def chain(self, sid, listed):
-        """Skills bought to hold sid: itself plus lower same-group levels not listed."""
-        out = [sid]
-        gid, rate = self.group.get(sid, (None, 0))
-        for r in range(1, rate):
-            low = self.by_group.get(gid, {}).get(r)
-            if low is not None and low not in listed:
-                out.append(low)
-        return out
+        self.group = {sid: (gid, rate) for sid, gid, rate in
+                      sqlite3.connect(db).execute("select id, group_id, group_rate from skill_data")}
 
     def cost(self, ids, is_unique):
-        """Nominal cost of a skill-id list and the ids with no known cost."""
-        listed, bought, unknown = set(ids), set(), []
+        """Nominal cost of a skill-id list and the ids with no known cost. skill_sp is already cumulative
+        (extract_master adds lower same-group levels, and an evolved skill costs its base's chain), so a listed skill
+        is skipped only when a higher same-group skill, or an evolved form of it, is listed too."""
+        listed = set(ids)
+        bases = {self.evolve[s] for s in ids if s in self.evolve}
+        total, unknown = 0, []
         for sid in ids:
             if is_unique(sid):
                 continue
-            base = self.evolve.get(sid)
-            if base is not None:
-                bought.update(self.chain(base, listed))
+            gid, rate = self.group.get(sid, (None, 0))
+            if rate < 0:
                 continue
-            if self.group.get(sid, (0, 0))[1] < 0:
+            if sid in bases or any(
+                o != sid and self.group.get(o, (None, 0))[0] == gid and self.group[o][1] > rate for o in listed
+                if gid is not None
+            ):
                 continue
             if sid not in self.sp:
                 unknown.append(sid)
                 continue
-            bought.update(self.chain(sid, listed))
-        return sum(self.sp.get(s, 0) for s in bought), unknown
+            total += self.sp[sid]
+        return total, unknown
 
 
 def unique_of(card, names):
@@ -242,6 +233,19 @@ def main():
         kept = sorted((s for s in kept if s[0] in known))
         return kept, added, removed + unknown, unknown
 
+    def trim(kit, mandatory, prev):
+        """Remove nonmandatory skills in increasing pool prevalence (skill id ties) until the kit fits the skill
+        ceiling. Returns (kit, removed, cost, ids without cost)."""
+        cost, nocost = costs.cost([x for x, _ in kit], is_unique)
+        order = sorted((s for s, _ in kit if s not in mandatory and not is_unique(s)), key=lambda s: (prev.get(s, 0.0), s))
+        cut = []
+        while cost > ceilings["skill_cost"] and order:
+            s = order.pop(0)
+            kit = [x for x in kit if x[0] != s]
+            cut.append(s)
+            cost, nocost = costs.cost([x for x, _ in kit], is_unique)
+        return kit, cut, cost, nocost
+
     def make(card, chara, style, src_style, levels, uniq_level, runaway):
         """Try the hierarchy; return (build dict, provenance) or None."""
         apt_row = names["card"].get(str(card))
@@ -274,22 +278,17 @@ def main():
                 if ceilings:
                     if ssum > ceilings["stat_sum"]:
                         continue
-                    order = sorted((s for s, _ in kit if s not in mandatory and not is_unique(s)),
-                                   key=lambda s: (prev.get(s, 0.0), s))
-                    while cost > ceilings["skill_cost"] and order:
-                        s = order.pop(0)
-                        kit = [x for x in kit if x[0] != s]
-                        trimmed.append(s)
-                        cost, nocost = costs.cost([x for x, _ in kit], is_unique)
+                    kit, cut, cost, nocost = trim(kit, mandatory, prev)
+                    trimmed += cut
                     if cost > ceilings["skill_cost"]:
                         continue
                     sel = (ceilings["stat_sum"] - ssum,) + rk
                 else:
                     sel = rk
-                cands.append((sel, b, kit, added, removed + trimmed, unknown, cost, nocost, ssum))
+                cands.append((sel, b, kit, added, removed + trimmed, unknown, cost, nocost, ssum, rk))
             if not cands:
                 continue
-            sel, b, kit, added, removed, unknown, cost, nocost, ssum = min(cands, key=lambda c: c[0])
+            sel, b, kit, added, removed, unknown, cost, nocost, ssum, rk = min(cands, key=lambda c: c[0])
             out = {k: b[k] for k in STATS}
             out.update({k: list(b[k]) for k in APTS})
             out["skills"] = [{"id": s, "level": l} for s, l in sorted(kit)]
@@ -339,6 +338,16 @@ def main():
                                                  key=lambda s: s["id"])
                             prov["added_skills"] = sorted(set(prov["added_skills"]) | {RUNAWAY_SKILL})
                         prov["nominal_skill_budget"] = costs.cost([s["id"] for s in b["skills"]], is_unique)[0]
+                        if ceilings and prov["nominal_skill_budget"] > ceilings["skill_cost"]:
+                            # Same trimming as direct candidates, by prevalence in the Front build's source pool.
+                            pool = {"card": by_card[(card, "front")], "chara": by_chara[(chara, "front")],
+                                    "pooled": by_style["front"]}[prov["template_source"]]
+                            prev = target(pool, a.min_share)[4]
+                            kit = [(x["id"], x["level"]) for x in b["skills"]]
+                            kit, cut, cost, _ = trim(kit, {unique_of(card, names), RUNAWAY_SKILL}, prev)
+                            b["skills"] = [{"id": x, "level": l} for x, l in sorted(kit)]
+                            prov["removed_skills"] = sorted(set(prov["removed_skills"]) | set(cut))
+                            prov["nominal_skill_budget"] = cost
                         if ceilings and prov["nominal_skill_budget"] > ceilings["skill_cost"]:
                             got = None
                             flags.append("front_derived_runaway_over_skill_ceiling")

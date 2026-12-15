@@ -318,13 +318,13 @@ date groups go to the hold-out, chosen by SHA256("runaway-holdout-v1|" + group i
 build-support manifest (fields as in D1 S-16). Builds are deduplicated by fingerprint; each role is one complete
 observed anchor (D1 S-15 ranking) from the first non-empty tier: outfit, character, style pool (base aptitude >= B).
 A Runaway role uses logged Runaway builds when there are any, else the Front build plus 202051, labelled synthetic.
-Nominal skill costs come from `data/names.json` `skill_sp` (engine data); a gold or upgraded skill adds its lower
-same-group levels; uniques cost 0. Pooled era resource ceilings (nearest rank, distinct training builds):
+Nominal skill costs come from `data/names.json` `skill_sp` (engine data), which is already cumulative (a gold or
+upgraded skill includes its lower levels); uniques cost 0. Pooled era resource ceilings (nearest rank, distinct training builds):
 
 | Era | Stat sum q25 / q50 / q90 | Skill cost q25 / q50 / q90 |
 |---|---|---|
-| Then | 4912 / 5070 / 5312 | 4330 / 4560 / 5100 |
-| Now | 5270 / 5447 / 5740 | 4730 / 5000 / 5600 |
+| Then | 4912 / 5070 / 5312 | 3510 / 3680 / 4070 |
+| Now | 5270 / 5447 / 5740 | 3790 / 3980 / 4380 |
 
 `tools/make_roles.sh GL_OUT GM_OUT` regenerates all 14 variants in `configs/draft5v5/roles/`: representative (50%
 kit, primary), share40, share60, observed_kit (unmodified anchors), equal_budget (q50), low_resource (q25) and
