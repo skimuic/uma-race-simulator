@@ -390,6 +390,17 @@ impl TiebreakerWeights {
     }
 }
 
+/// How the pro/anti-Runaway map policies score a map's Runaway edge (A6b S-28).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MapEdge {
+    /// Best Runaway variant minus the best non-Runaway variant (symmetric).
+    #[default]
+    BestVsBest,
+    /// Best Runaway variant minus the mean non-Runaway variant (sensitivity).
+    BestVsMean,
+}
+
 /// Who gets first pick (A5 / Sean 2026-12-15: a coin flip at the start; Team 1 always picks first).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -516,6 +527,9 @@ pub struct DraftConfig {
     /// `common` = the first arm without the ban. `own_arm` = each arm's own table (adaptive; report apart).
     #[serde(default)]
     pub map_reference: MapReference,
+    /// Runaway edge used by map policies (A6b S-28).
+    #[serde(default)]
+    pub map_edge: MapEdge,
     /// Tiebreaker draw weights. Default: the Drafter client's (Codex API audit 2026-12-15) excludeDirtSprint=true,
     /// dirtWeight=0.5. The server's history balancing is not modelled. Uniform: `{"exclude_dirt_sprint": false,
     /// "dirt_weight": 1.0}`.
@@ -1110,19 +1124,27 @@ impl Ctx<'_> {
             .sum()
     }
 
-    /// Runaway edge of a map in the reference table: best Runaway variant minus the mean non-Runaway variant.
-    fn runaway_edge(&self, m: usize) -> Option<f64> {
-        let (mut best_r, mut sum, mut n) = (f64::NEG_INFINITY, 0.0, 0);
+    /// Runaway edge of a map in the reference table. `best_vs_best` (default, A6b S-28): best Runaway variant minus the
+    /// best non-Runaway variant, both optimized the same way. `best_vs_mean`: minus the mean non-Runaway (the first
+    /// harness rule; it overstates Runaway maps, kept as a sensitivity).
+    pub(crate) fn runaway_edge(&self, m: usize) -> Option<f64> {
+        let (mut best_r, mut best_o, mut sum, mut n) =
+            (f64::NEG_INFINITY, f64::NEG_INFINITY, 0.0, 0);
         for &v in &self.map_table.variants {
             let x = self.map_table.value(v, m, 0);
             if v.style == Style::Runaway {
                 best_r = best_r.max(x);
             } else {
+                best_o = best_o.max(x);
                 sum += x;
                 n += 1;
             }
         }
-        (best_r.is_finite() && n > 0).then(|| best_r - sum / n as f64)
+        let other = match self.cfg.map_edge {
+            MapEdge::BestVsBest => best_o,
+            MapEdge::BestVsMean => sum / n.max(1) as f64,
+        };
+        (best_r.is_finite() && n > 0).then(|| best_r - other)
     }
 }
 

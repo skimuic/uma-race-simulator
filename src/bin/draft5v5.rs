@@ -322,6 +322,7 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
         ),
     );
     prov.push("map_reference", format!("{:?}", cfg.map_reference));
+    prov.push("map_edge", format!("{:?}", cfg.map_edge));
     prov.push(
         "conditions",
         if cfg.conditions.is_empty() {

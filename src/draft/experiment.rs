@@ -245,7 +245,7 @@ fn run_race_cell(
 }
 
 pub const COUNTERFACTUAL_HEADER: &str =
-    "arm,course,course_set_id,comp_a,comp_b,rep,kind,race_key,seed";
+    "arm,course,course_set_id,comp_a,comp_b,rep,kind,target_slot,race_key,seed";
 pub const RNG_INTERVENTION_HEADER: &str =
     "arm,course,course_set_id,comp_a,comp_b,rep,variant,race_key,seed";
 
@@ -277,22 +277,39 @@ fn run_counterfactual_cell(
     for rep in 0..reps {
         let key = run::race_key(cfg.base_seed, TAG_RACE, ci as u64, rep as u64, 0);
         for &kind in kinds {
-            let setup = run::build_counterfactual(cfg, course, cell.a, cell.b, key, kind);
-            let res = run::run_race(data, &cfg.rules, &setup);
-            races += 1;
+            let base = run::build_race(cfg, course, cell.a, cell.b, key);
+            // Single-slot kinds: one race per Runaway slot (slot order); others: one race, target "all"/"none".
+            let targets: Vec<Option<usize>> = if kind.single_slot() {
+                (0..base.style_of_slot.len())
+                    .filter(|&s| base.style_of_slot[s] == Style::Runaway)
+                    .map(Some)
+                    .collect()
+            } else {
+                vec![None]
+            };
             let kname = serde_json::to_value(kind).unwrap();
-            for r in &res {
-                let _ = writeln!(
-                    rows,
-                    "{arm},{},{},{},{},{rep},{},{key},{},{}",
-                    course.name,
-                    course.course_set_id,
-                    cell.a,
-                    cell.b,
-                    kname.as_str().unwrap(),
-                    setup.input.random_seed,
-                    runner_fields(r)
-                );
+            for t in targets {
+                let setup = run::build_counterfactual(cfg, course, cell.a, cell.b, key, kind, t);
+                let res = run::run_race(data, &cfg.rules, &setup);
+                races += 1;
+                let tname = match (t, kind) {
+                    (Some(t), _) => t.to_string(),
+                    (None, Counterfactual::Base) => "none".into(),
+                    (None, _) => "all".into(),
+                };
+                for r in &res {
+                    let _ = writeln!(
+                        rows,
+                        "{arm},{},{},{},{},{rep},{},{tname},{key},{},{}",
+                        course.name,
+                        course.course_set_id,
+                        cell.a,
+                        cell.b,
+                        kname.as_str().unwrap(),
+                        setup.input.random_seed,
+                        runner_fields(r)
+                    );
+                }
             }
         }
     }
@@ -527,8 +544,15 @@ pub fn plan(cfg: &Config) -> Result<Plan, String> {
         p.match_races_max = p.match_cells as u64 * m.count as u64 * cfg.rules.max_races as u64;
     }
     if let Some(c) = &cfg.counterfactuals {
+        let per_seed = |cell: &Cell| -> u64 {
+            let r = (cell.a.0[Style::Runaway as usize] + cell.b.0[Style::Runaway as usize]) as u64;
+            c.kinds
+                .iter()
+                .map(|k| if k.single_slot() { r } else { 1 })
+                .sum()
+        };
         p.counterfactual_races =
-            runaway_cells(cfg)?.len() as u64 * c.reps as u64 * c.kinds.len() as u64;
+            runaway_cells(cfg)?.iter().map(per_seed).sum::<u64>() * c.reps as u64;
     }
     if let Some(r) = &cfg.rng_interventions {
         p.rng_intervention_races =

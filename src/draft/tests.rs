@@ -634,6 +634,33 @@ mod draft {
     }
 
     #[test]
+    fn symmetric_map_edge_is_never_above_the_best_vs_mean_edge() {
+        let mut c = cfg();
+        let table = draftsim::build_value_table(&c, data(), 0, 4);
+        let edges = |c: &DraftConfig| -> Vec<Option<f64>> {
+            let ctx = draftsim::Ctx {
+                cfg: c,
+                arm: &c.arms[0],
+                format: &c.formats[0],
+                table: &table,
+                map_table: &table,
+                salt: 0,
+            };
+            (0..c.maps.len()).map(|m| ctx.runaway_edge(m)).collect()
+        };
+        assert_eq!(c.map_edge, draftsim::MapEdge::BestVsBest);
+        let sym = edges(&c);
+        c.map_edge = draftsim::MapEdge::BestVsMean;
+        let mean = edges(&c);
+        assert!(sym.iter().any(|e| e.is_some()));
+        for (a, b) in sym.iter().zip(&mean) {
+            if let (Some(a), Some(b)) = (a, b) {
+                assert!(a <= b, "{a} > {b}");
+            }
+        }
+    }
+
+    #[test]
     fn chunked_draft_resumes_and_merges_to_the_unchunked_output() {
         let c = cfg();
         let mut prov = Provenance::default();
@@ -846,8 +873,8 @@ fn skill_only_counterfactual_removes_only_the_runaway_skill() {
     let c = &cfg.courses[2];
     let key = run::race_key(cfg.base_seed, run::TAG_RACE, 2, 3, 0);
     let (a, b) = (Comp([2, 0, 1, 1, 1]), Comp([1, 1, 1, 1, 1]));
-    let base = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::Base);
-    let so = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::SkillOnly);
+    let base = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::Base, None);
+    let so = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::SkillOnlyAll, None);
     assert_eq!(base.gate_of_slot, so.gate_of_slot);
     for slot in 0..10 {
         let g = base.gate_of_slot[slot];
@@ -874,6 +901,46 @@ fn skill_only_counterfactual_removes_only_the_runaway_skill() {
 }
 
 #[test]
+fn single_slot_counterfactuals_change_exactly_one_slot() {
+    use crate::draft::config::Counterfactual;
+    let cfg = smoke_config();
+    let c = &cfg.courses[2];
+    let key = run::race_key(cfg.base_seed, run::TAG_RACE, 2, 5, 0);
+    let (a, b) = (Comp([2, 0, 1, 1, 1]), Comp([1, 1, 1, 1, 1]));
+    let base = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::Base, None);
+    let rslots: Vec<usize> = (0..10)
+        .filter(|&s| base.style_of_slot[s] == Style::Runaway)
+        .collect();
+    assert_eq!(rslots.len(), 3);
+    for kind in [
+        Counterfactual::SkillOnlySlot,
+        Counterfactual::FrontBuildSlot,
+    ] {
+        for &t in &rslots {
+            let cf = run::build_counterfactual(&cfg, c, a, b, key, kind, Some(t));
+            assert_eq!(cf.gate_of_slot, base.gate_of_slot);
+            assert_eq!(cf.input.random_seed, base.input.random_seed);
+            for slot in 0..10 {
+                let g = base.gate_of_slot[slot];
+                let same =
+                    format!("{:?}", base.input.horses[g]) == format!("{:?}", cf.input.horses[g]);
+                assert_eq!(same, slot != t, "{kind:?} target {t} slot {slot}");
+            }
+        }
+    }
+    // All-slot kinds change every Runaway slot and nothing else.
+    let all = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::SkillOnlyAll, None);
+    for slot in 0..10 {
+        let g = base.gate_of_slot[slot];
+        let same = format!("{:?}", base.input.horses[g]) == format!("{:?}", all.input.horses[g]);
+        assert_eq!(same, !rslots.contains(&slot));
+    }
+    // Old config names still parse.
+    let k: Counterfactual = serde_json::from_str("\"skill_only\"").unwrap();
+    assert_eq!(k, Counterfactual::SkillOnlyAll);
+}
+
+#[test]
 fn per_horse_rng_keeps_other_horses_draws_when_one_horse_changes() {
     use crate::draft::config::Counterfactual;
     let cfg = smoke_config();
@@ -883,7 +950,7 @@ fn per_horse_rng_keeps_other_horses_draws_when_one_horse_changes() {
     for rep in 0..10 {
         let key = run::race_key(cfg.base_seed, run::TAG_RACE, 2, rep, 0);
         let delays = |kind, per_horse: bool| {
-            let mut s = run::build_counterfactual(&cfg, c, a, b, key, kind);
+            let mut s = run::build_counterfactual(&cfg, c, a, b, key, kind, None);
             if per_horse {
                 s = s.per_horse_rng();
             }
@@ -894,7 +961,7 @@ fn per_horse_rng_keeps_other_horses_draws_when_one_horse_changes() {
         };
         let (pb, ps) = (
             delays(Counterfactual::Base, true),
-            delays(Counterfactual::SkillOnly, true),
+            delays(Counterfactual::SkillOnlyAll, true),
         );
         for i in 1..10 {
             assert_eq!(
@@ -905,7 +972,7 @@ fn per_horse_rng_keeps_other_horses_draws_when_one_horse_changes() {
         }
         let (sb, ss) = (
             delays(Counterfactual::Base, false),
-            delays(Counterfactual::SkillOnly, false),
+            delays(Counterfactual::SkillOnlyAll, false),
         );
         shared_shifted += (1..10).any(|i| sb[i].1.to_bits() != ss[i].1.to_bits()) as u32;
     }

@@ -276,10 +276,26 @@ pub fn without_runaway_skill(input: &HorseInput) -> HorseInput {
 pub enum Counterfactual {
     /// The race as configured (Runaway slots run the Runaway build).
     Base,
-    /// Each Runaway slot keeps its exact input minus skill 202051.
-    SkillOnly,
-    /// Each Runaway slot gets the configured Front build instead.
-    FrontBuild,
+    /// Every Runaway slot keeps its exact input minus skill 202051 (all-slot; "skill_only" is accepted).
+    #[serde(rename = "skill_only_all", alias = "skill_only")]
+    SkillOnlyAll,
+    /// Every Runaway slot gets the configured Front build (all-slot; "front_build" is accepted).
+    #[serde(rename = "front_build_all", alias = "front_build")]
+    FrontBuildAll,
+    /// One Runaway slot at a time loses skill 202051; one race per Runaway slot, the others unchanged (A6b S-07).
+    SkillOnlySlot,
+    /// One Runaway slot at a time gets the Front build; one race per Runaway slot (A6b S-07).
+    FrontBuildSlot,
+}
+
+impl Counterfactual {
+    /// Whether the kind changes one slot per race (else all Runaway slots, or none for `Base`).
+    pub fn single_slot(self) -> bool {
+        matches!(
+            self,
+            Counterfactual::SkillOnlySlot | Counterfactual::FrontBuildSlot
+        )
+    }
 }
 
 /// Paired P1 counterfactual races: every open-arm cell with at least one Runaway, `reps` seeds, each seed run once per

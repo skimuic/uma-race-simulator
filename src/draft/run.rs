@@ -78,8 +78,10 @@ pub fn build_race(cfg: &Config, course: &CourseSpec, a: Comp, b: Comp, key: u64)
     }
 }
 
-/// A P1 counterfactual of `build_race` (A5-03): same key, slots, gates and popularity; only the Runaway slots change.
-/// `SkillOnly` removes exactly skill 202051 from each Runaway slot's input (asserted: nothing else differs).
+/// A P1 counterfactual of `build_race` (A5-03): same key, slots, gates and popularity; only Runaway slots change.
+/// All-slot kinds change every Runaway slot; single-slot kinds change only slot `target` (which must be a Runaway
+/// slot), and every other slot is left exactly as in `Base` (A6b S-07). Skill kinds remove exactly skill 202051
+/// (asserted: nothing else differs).
 pub fn build_counterfactual(
     cfg: &Config,
     course: &CourseSpec,
@@ -87,22 +89,35 @@ pub fn build_counterfactual(
     b: Comp,
     key: u64,
     kind: Counterfactual,
+    target: Option<usize>,
 ) -> RaceSetup {
     let mut s = build_race(cfg, course, a, b, key);
+    assert_eq!(
+        kind.single_slot(),
+        target.is_some(),
+        "{kind:?} with target {target:?}"
+    );
+    if let Some(t) = target {
+        assert_eq!(
+            s.style_of_slot[t],
+            Style::Runaway,
+            "target slot {t} is not a Runaway"
+        );
+    }
     for slot in 0..s.style_of_slot.len() {
-        if s.style_of_slot[slot] != Style::Runaway {
+        if s.style_of_slot[slot] != Style::Runaway || target.is_some_and(|t| t != slot) {
             continue;
         }
         let g = s.gate_of_slot[slot];
         let old = s.input.horses[g].clone();
         let new = match kind {
             Counterfactual::Base => continue,
-            Counterfactual::SkillOnly => {
+            Counterfactual::SkillOnlyAll | Counterfactual::SkillOnlySlot => {
                 let n = crate::draft::config::without_runaway_skill(&old);
-                debug_assert_eq!(n.skills.len() + 1, old.skills.len());
+                assert_eq!(n.skills.len() + 1, old.skills.len());
                 n
             }
-            Counterfactual::FrontBuild => cfg
+            Counterfactual::FrontBuildAll | Counterfactual::FrontBuildSlot => cfg
                 .builds
                 .get(Style::Front)
                 .horse_input(Style::Front, &course.name),

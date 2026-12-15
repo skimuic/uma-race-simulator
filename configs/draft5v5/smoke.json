@@ -237,8 +237,10 @@
   "reps": 20,
   "kinds": [
    "base",
-   "skill_only",
-   "front_build"
+   "skill_only_all",
+   "front_build_all",
+   "skill_only_slot",
+   "front_build_slot"
   ]
  },
  "rng_interventions": {
