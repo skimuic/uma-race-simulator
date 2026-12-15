@@ -1,10 +1,10 @@
 //! Overtake targets: who a horse is trying to pass, the overtake cooldown, and the overtake-target timers.
 
-use crate::sim::ai::lane;
 use crate::sim::ai::Ai;
+use crate::sim::ai::lane;
 use crate::sim::horse::Horse;
-use crate::sim::race::Race;
 use crate::sim::physics::speed::target_speed_with_skill;
+use crate::sim::race::Race;
 
 /// The horses this horse is trying to overtake. The list persists between frames.
 #[derive(Clone, Debug, Default)]
@@ -52,7 +52,9 @@ fn collect_overtake_target(race: &mut Race, i: usize) {
         cand &= cand - 1;
         pass |= (check_live(race, owner, k, &mut my_target) as u32) << k;
     }
-    let mut check = |k: usize| is_scan_candidate(ai, k, dist_per_speed) && check_live(race, owner, k, &mut my_target);
+    let mut check = |k: usize| {
+        is_scan_candidate(ai, k, dist_per_speed) && check_live(race, owner, k, &mut my_target)
+    };
     // The common case: no targets before or after.
     if old.is_empty() && pass == 0 && ai.block_horse.is_none() {
         return;
@@ -68,7 +70,11 @@ fn collect_overtake_target(race: &mut Race, i: usize) {
         }
     };
     for &k in old {
-        if if checked >> k & 1 != 0 { pass >> k & 1 != 0 } else { check(k) } {
+        if if checked >> k & 1 != 0 {
+            pass >> k & 1 != 0
+        } else {
+            check(k)
+        } {
             push(&mut new, k);
         }
     }
@@ -168,9 +174,11 @@ pub fn is_overtake_or_cool_down(h: &Horse) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::ai::around::{block_horse_front, snapshot_scan_view, update_around_horses_param};
+    use crate::sim::ai::around::{
+        block_horse_front, snapshot_scan_view, update_around_horses_param,
+    };
+    use crate::sim::ai::lane::{LanePlanner, RaceLanePlanner};
     use crate::sim::test_util::ai_race;
-    use crate::sim::ai::lane::{RaceLanePlanner, LanePlanner};
 
     fn scan(race: &mut Race) {
         snapshot_scan_view(race);
@@ -181,14 +189,19 @@ mod tests {
     }
 
     fn force_check(race: &Race) -> bool {
-        let LanePlanner::Race(c) = &race.horses[0].ai.lane_planner else { panic!() };
+        let LanePlanner::Race(c) = &race.horses[0].ai.lane_planner else {
+            panic!()
+        };
         c.is_force_check_next_lane_one_time
     }
 
     #[test]
     fn collect_and_cool_down() {
         let mut race = ai_race(3);
-        for (i, (d, l, v)) in [(100.0, 0.3, 20.0), (105.0, 0.3, 18.0), (130.0, 0.3, 25.0)].into_iter().enumerate() {
+        for (i, (d, l, v)) in [(100.0, 0.3, 20.0), (105.0, 0.3, 18.0), (130.0, 0.3, 25.0)]
+            .into_iter()
+            .enumerate()
+        {
             race.horses[i].distance = d;
             race.horses[i].lane_distance = l;
             race.horses[i].last_speed = v;
@@ -199,9 +212,17 @@ mod tests {
         // Horse 1: 5 m ahead, 2 m/s slower, 5/2 <= 15 → target. Horse 2: 30 m ahead (> 20 m, not visible) → not.
         update_overtake(&mut race, 0, 0.0666);
         let ai = &race.horses[0].ai;
-        let list: Vec<usize> = ai.overtake_targets.targets.iter().map(|&k| ai.around_horses[k].info).collect();
+        let list: Vec<usize> = ai
+            .overtake_targets
+            .targets
+            .iter()
+            .map(|&k| ai.around_horses[k].info)
+            .collect();
         assert_eq!(list, [1]);
-        assert_eq!(ai.overtake_cool_down_time, race.data.param.overTakeCoolDownTime);
+        assert_eq!(
+            ai.overtake_cool_down_time,
+            race.data.param.overTakeCoolDownTime
+        );
         update_overtake_target_time(&mut race, 1, 0.0666);
         assert_eq!(race.horses[1].overtake_target_continue_time, 0.0); // horse 0 is not behind horse 1 in order
         race.horses[0].cur_order = 1;

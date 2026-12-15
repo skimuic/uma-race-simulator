@@ -1,11 +1,13 @@
 //! Base target speed, target speed, acceleration, current (self) speed, max / min speed.
 
-use crate::sim::defs::{Phase, PositionKeepMode, RunningStyle, RunningStyleEx, SkillModifierParam, SlopeType};
+use crate::sim::ai::{self, compete_fight, compete_top, position_keep};
+use crate::sim::defs::{
+    Phase, PositionKeepMode, RunningStyle, RunningStyleEx, SkillModifierParam, SlopeType,
+};
 use crate::sim::horse::Horse;
+use crate::sim::physics::{last_spurt, stats};
 use crate::sim::race::Race;
 use crate::sim::util::{approximately, clamp, clamp01, f64_to_i32, mathf_log10, max, min};
-use crate::sim::ai::{self, compete_fight, compete_top, position_keep};
-use crate::sim::physics::{last_spurt, stats};
 
 /// Per-phase acceleration multipliers of a running style (default 1.0).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -18,7 +20,12 @@ pub struct PhaseAccelCoef {
 
 impl Default for PhaseAccelCoef {
     fn default() -> Self {
-        PhaseAccelCoef { start: 1.0, middle: 1.0, end: 1.0, last: 1.0 }
+        PhaseAccelCoef {
+            start: 1.0,
+            middle: 1.0,
+            end: 1.0,
+            last: 1.0,
+        }
     }
 }
 
@@ -29,7 +36,12 @@ pub struct Accel {
 
 /// `RunningStyle`/`RunningStyleEx` → index into the per-style arrays (`(byte)(style - 1)` / `styleEx - 1`), with
 /// the arrays' out-of-range fallbacks expressed as `None`.
-fn style_index(style: RunningStyle, ex: RunningStyleEx, len: usize, ex_len: usize) -> Option<(bool, usize)> {
+fn style_index(
+    style: RunningStyle,
+    ex: RunningStyleEx,
+    len: usize,
+    ex_len: usize,
+) -> Option<(bool, usize)> {
     match ex {
         RunningStyleEx::None => {
             let idx = (style as i32 - 1) as u8 as usize; // computed as byte: None(0) → 255
@@ -43,9 +55,24 @@ pub fn init_phase_accel_rate(race: &mut Race, i: usize) {
     let p = &race.data.param.Speed;
     let h = &mut race.horses[i];
     let (s, x) = (&p.PhaseAccelCoefArray, &p.PhaseAccelCoefExArray);
-    h.accel.phase_accel_coef = match style_index(h.horse_data.running_style, h.horse_data.running_style_ex, s.len(), x.len()) {
-        Some((false, k)) => PhaseAccelCoef { start: s[k].Start, middle: s[k].Middle, end: s[k].End, last: s[k].Last },
-        Some((true, k)) => PhaseAccelCoef { start: x[k].Start, middle: x[k].Middle, end: x[k].End, last: x[k].Last },
+    h.accel.phase_accel_coef = match style_index(
+        h.horse_data.running_style,
+        h.horse_data.running_style_ex,
+        s.len(),
+        x.len(),
+    ) {
+        Some((false, k)) => PhaseAccelCoef {
+            start: s[k].Start,
+            middle: s[k].Middle,
+            end: s[k].End,
+            last: s[k].Last,
+        },
+        Some((true, k)) => PhaseAccelCoef {
+            start: x[k].Start,
+            middle: x[k].Middle,
+            end: x[k].End,
+            last: x[k].Last,
+        },
         None => PhaseAccelCoef::default(),
     };
 }
@@ -57,7 +84,11 @@ pub fn calc_accel_per_sec(race: &Race, i: usize) -> f32 {
     if h.is_finished {
         return 1.0;
     }
-    let pow_coef = if h.slope_type == SlopeType::Up { p.accelPowCoefUpSlope } else { p.accelPowCoef };
+    let pow_coef = if h.slope_type == SlopeType::Up {
+        p.accelPowCoefUpSlope
+    } else {
+        p.accelPowCoef
+    };
     let c = &h.accel.phase_accel_coef;
     let phase_coef = match h.phase {
         Phase::Start => c.start,
@@ -66,10 +97,17 @@ pub fn calc_accel_per_sec(race: &Race, i: usize) -> f32 {
         Phase::LastSpurt => c.last,
         Phase::Finished => 1.0,
     };
-    let mut a = h.accel_sqrt_memo.get(stats::pow(h), |pow| (pow * p.AccelPowCoefSqrt).sqrt());
+    let mut a = h
+        .accel_sqrt_memo
+        .get(stats::pow(h), |pow| (pow * p.AccelPowCoefSqrt).sqrt());
     // The product is one f64 expression.
-    a = ((a as f64 * pow_coef as f64) * h.proper_ground_type_coef as f64 * h.proper_distance_coef_pow as f64 * phase_coef as f64) as f32;
-    a = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::Accel, a);
+    a = ((a as f64 * pow_coef as f64)
+        * h.proper_ground_type_coef as f64
+        * h.proper_distance_coef_pow as f64
+        * phase_coef as f64) as f32;
+    a = h
+        .skill_modifier_receiver
+        .apply_modifier(SkillModifierParam::Accel, a);
     // Dueling and conserve-power accel.
     a = a + compete_fight::add_accel(race, i);
     a = a + h.ai.conserve_power.accel_value;
@@ -105,7 +143,10 @@ impl BaseTargetSpeeds {
         let s = race.info.course_section_distance;
         let n = 24;
         let section_start = if s > 0.0 && s.is_finite() {
-            (0..n).map(|k| quotient_threshold(s, k as f64)).chain([quotient_threshold(s, 2147483648.0)]).collect()
+            (0..n)
+                .map(|k| quotient_threshold(s, k as f64))
+                .chain([quotient_threshold(s, 2147483648.0)])
+                .collect()
         } else {
             Vec::new()
         };
@@ -137,19 +178,34 @@ pub fn calc_base_target_speed(race: &mut Race, i: usize) {
     let data = race.data;
     let bt = &data.param.BasetTargetSpeed;
     let h = &race.horses[i];
-    let (wiz, speed, proper_distance_coef) = (stats::wiz_for(h, crate::api::wiz_mechanic::SECTIONS), stats::speed(h), h.proper_distance_coef_speed);
-    let (s, x) = (&bt.PhaseBaseTargetSpeedPerArray, &bt.PhaseBaseTargetSpeedPerExArray);
-    let per = match style_index(h.horse_data.running_style, h.horse_data.running_style_ex, s.len(), x.len()) {
+    let (wiz, speed, proper_distance_coef) = (
+        stats::wiz_for(h, crate::api::wiz_mechanic::SECTIONS),
+        stats::speed(h),
+        h.proper_distance_coef_speed,
+    );
+    let (s, x) = (
+        &bt.PhaseBaseTargetSpeedPerArray,
+        &bt.PhaseBaseTargetSpeedPerExArray,
+    );
+    let per = match style_index(
+        h.horse_data.running_style,
+        h.horse_data.running_style_ex,
+        s.len(),
+        x.len(),
+    ) {
         Some((false, k)) => [s[k].Start, s[k].Middle, s[k].End, s[k].Last],
         Some((true, k)) => [x[k].Start, x[k].Middle, x[k].End, x[k].Last],
         None => return, // stays uninitialised
     };
     // Each random-range bound is one f64 expression.
     let l = mathf_log10(wiz * 0.1) as f64;
-    let minus = (l * (wiz as f64 / bt.BaseTargetSpeedRandomMinusVal2 as f64) + bt.BaseTargetSpeedRandomMinusVal1 as f64) as f32;
+    let minus = (l * (wiz as f64 / bt.BaseTargetSpeedRandomMinusVal2 as f64)
+        + bt.BaseTargetSpeedRandomMinusVal1 as f64) as f32;
     let plus = (l * (wiz as f64 / bt.BaseTargetSpeedRandomPlusVal1 as f64)) as f32;
     // The f64 product, rounded to f32 at the store.
-    let phase_end_add = ((speed * bt.PhaseEndBaseTargetSpeedCoef).sqrt() as f64 * proper_distance_coef as f64 * data.param.addSpeedParamCoef as f64) as f32;
+    let phase_end_add = ((speed * bt.PhaseEndBaseTargetSpeedCoef).sqrt() as f64
+        * proper_distance_coef as f64
+        * data.param.addSpeedParamCoef as f64) as f32;
     let pc = race.info.phase_distances;
     let mut calc = std::mem::take(&mut race.horses[i].ai.base_target_speeds);
     let base = calc.race_base_speed;
@@ -221,7 +277,10 @@ pub fn base_target_speed_without_random(race: &Race, i: usize, phase: Phase) -> 
     if !c.is_initialized {
         return c.race_base_speed;
     }
-    c.sections.iter().find(|b| b.phase == phase).map_or(c.race_base_speed, |b| b.base_target_speed)
+    c.sections
+        .iter()
+        .find(|b| b.phase == phase)
+        .map_or(c.race_base_speed, |b| b.base_target_speed)
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -244,11 +303,22 @@ impl TargetSpeed {
         let add = if approximately(a, 0.0) {
             0.0
         } else {
-            let lo = if a > 0.0 { 0.0 } else { -p.forceInMoveTargetSpeedAddRandomRange };
-            let hi = if a > 0.0 { p.forceInMoveTargetSpeedAddRandomRange } else { 0.0 };
+            let lo = if a > 0.0 {
+                0.0
+            } else {
+                -p.forceInMoveTargetSpeedAddRandomRange
+            };
+            let hi = if a > 0.0 {
+                p.forceInMoveTargetSpeedAddRandomRange
+            } else {
+                0.0
+            };
             race.rng.random_float_range(lo, hi) + a
         };
-        TargetSpeed { force_in_move_add_target_speed: add, ..Default::default() }
+        TargetSpeed {
+            force_in_move_add_target_speed: add,
+            ..Default::default()
+        }
     }
 }
 
@@ -256,16 +326,28 @@ impl TargetSpeed {
 pub fn calc_target_speed(race: &mut Race, i: usize) {
     let p = &race.data.param;
     let h = &race.horses[i];
-    let mut t = if last_spurt::is_last_spurt(h) { last_spurt::last_spurt_target_speed(h) } else { base_target_speed(h) };
+    let mut t = if last_spurt::is_last_spurt(h) {
+        last_spurt::last_spurt_target_speed(h)
+    } else {
+        base_target_speed(h)
+    };
     if position_keep::is_position_keep(h) {
         t = position_keep::position_keep_base_target_speed_multiply(h) * t;
     }
     if h.ai.is_force_in_move_enable {
         t = t + h.ai.target_speed_calc.force_in_move_add_target_speed;
     }
-    t = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::TargetSpeed, t);
-    if !approximately(h.lane_distance, h.prev_lane_distance) && h.skill_modifier_receiver.has_modifier(SkillModifierParam::TargetSpeedOnMoveLane) {
-        t = t + h.pow_memo.pow(stats::pow(h) * p.Skill.LaneMoveAddParam1, p.Skill.LaneMoveAddParam2);
+    t = h
+        .skill_modifier_receiver
+        .apply_modifier(SkillModifierParam::TargetSpeed, t);
+    if !approximately(h.lane_distance, h.prev_lane_distance)
+        && h.skill_modifier_receiver
+            .has_modifier(SkillModifierParam::TargetSpeedOnMoveLane)
+    {
+        t = t + h.pow_memo.pow(
+            stats::pow(h) * p.Skill.LaneMoveAddParam1,
+            p.Skill.LaneMoveAddParam2,
+        );
     }
     let mut slope = 0.0;
     if h.slope_type == SlopeType::Up {
@@ -273,13 +355,20 @@ pub fn calc_target_speed(race: &mut Race, i: usize) {
         let sp = h.slope_per;
         if sp > 0.0 {
             // One f64 expression, rounded at the min argument.
-            slope = min(0.0, (-(sp.abs() as f64 * (p.Slope.UpSlopeAddSpeedVal1 as f64 / pow as f64))) as f32);
+            slope = min(
+                0.0,
+                (-(sp.abs() as f64 * (p.Slope.UpSlopeAddSpeedVal1 as f64 / pow as f64))) as f32,
+            );
         }
     } else if h.slope_type == SlopeType::Down && h.ai.is_down_slope_accel_mode {
         let sp = h.slope_per;
         if sp < 0.0 {
             // One f64 expression, rounded at the max argument.
-            slope = max(0.0, (sp.abs() as f64 / p.Slope.DownSlopeAddSpeedVal2 as f64 + p.Slope.DownSlopeAddSpeedVal1 as f64) as f32);
+            slope = max(
+                0.0,
+                (sp.abs() as f64 / p.Slope.DownSlopeAddSpeedVal2 as f64
+                    + p.Slope.DownSlopeAddSpeedVal1 as f64) as f32,
+            );
         }
     }
     t = t + slope;
@@ -304,7 +393,8 @@ pub fn update_target_speed(race: &mut Race, i: usize) {
 
 /// The AI target speed with the CurrentSpeed skill modifier.
 pub fn target_speed_with_skill(h: &Horse) -> f32 {
-    h.skill_modifier_receiver.apply_modifier(SkillModifierParam::CurrentSpeed, h.ai.target_speed)
+    h.skill_modifier_receiver
+        .apply_modifier(SkillModifierParam::CurrentSpeed, h.ai.target_speed)
 }
 
 /// Min speed from Guts, capped by a blocking horse in front (first step of the horse update).
@@ -319,7 +409,8 @@ pub fn update_min_speed(race: &mut Race, i: usize) {
         let base = h.race_default_min_speed;
         // Evaluated in f64 as one expression.
         h.min_speed = h.min_speed_memo.get(stats::guts(h), |g| {
-            ((g * p.Speed.MinSpeedGutsCoefSqrt).sqrt() as f64 * p.Speed.MinSpeedGutsCoef as f64 + base as f64) as f32
+            ((g * p.Speed.MinSpeedGutsCoefSqrt).sqrt() as f64 * p.Speed.MinSpeedGutsCoef as f64
+                + base as f64) as f32
         });
         if let Some(fb) = ai::around::block_horse_front(&race.horses[i]) {
             let fb_min = race.horses[fb].min_speed;
@@ -332,7 +423,9 @@ pub fn update_min_speed(race: &mut Race, i: usize) {
 /// Speed cap while blocked: a fraction of the blocking horse's speed, rising with the gap (30 when not blocked).
 pub fn calc_max_speed(race: &Race, i: usize) -> f32 {
     let h = &race.horses[i];
-    let Some(b) = h.ai.block_horse else { return 30.0 };
+    let Some(b) = h.ai.block_horse else {
+        return 30.0;
+    };
     let b = &h.ai.around_horses[b];
     let p = &race.data.param.Block;
     let mut x = b.distance_gap / p.FrontBlockDistanceGap;
@@ -340,7 +433,8 @@ pub fn calc_max_speed(race: &Race, i: usize) -> f32 {
     x = clamp01(x); // clamped twice
     let (lo, hi) = (p.FrontBlockMaxSpeedRateMin, p.FrontBlockMaxSpeedRateMax);
     // The rate `(hi - lo) * x + lo` is one f64 expression rounded to f32, then an f32 product.
-    let cap = race.horses[b.info].last_speed * (((hi as f64 - lo as f64) * x as f64 + lo as f64) as f32);
+    let cap =
+        race.horses[b.info].last_speed * (((hi as f64 - lo as f64) * x as f64 + lo as f64) as f32);
     max(h.min_speed, cap)
 }
 
@@ -351,13 +445,17 @@ pub fn update_self_speed(race: &mut Race, i: usize, dt: f32, max_speed: f32) -> 
     let t = race.horses[i].ai.target_speed;
     let h = &mut race.horses[i];
     let mut v = h.last_self_speed;
-    v = v + h.skill_modifier_receiver.apply_one_time_skill_modifier(SkillModifierParam::CurrentSpeedWithNaturalDeceleration, 0.0);
+    v = v + h.skill_modifier_receiver.apply_one_time_skill_modifier(
+        SkillModifierParam::CurrentSpeedWithNaturalDeceleration,
+        0.0,
+    );
     if t > v {
         let accel = calc_accel_per_sec(race, i);
         // `accel * dt` is rounded to f32 before the add.
         v = min(t, accel * dt + v);
     } else if v > t {
-        let pace_down = position_keep::is_position_keep(&race.horses[i]) && position_keep::position_keep_mode(&race.horses[i]) == PositionKeepMode::PaceDown;
+        let pace_down = position_keep::is_position_keep(&race.horses[i])
+            && position_keep::position_keep_mode(&race.horses[i]) == PositionKeepMode::PaceDown;
         let h = &race.horses[i];
         let dec = if h.is_finished {
             4.0 // not multiplied by declBase
@@ -396,11 +494,21 @@ mod tests {
 
     #[test]
     fn base_target_speed_lookup() {
-        let mut c = BaseTargetSpeeds { section_change_distance: 100.0, sections: vec![BaseSpeedInfo::default(); 24], race_base_speed: 20.0, is_initialized: false, section_start: Vec::new() };
+        let mut c = BaseTargetSpeeds {
+            section_change_distance: 100.0,
+            sections: vec![BaseSpeedInfo::default(); 24],
+            race_base_speed: 20.0,
+            is_initialized: false,
+            section_start: Vec::new(),
+        };
         assert_eq!(base_target_speed_at(&c, 50.0), 20.0);
         c.is_initialized = true;
         for (k, b) in c.sections.iter_mut().enumerate() {
-            *b = BaseSpeedInfo { phase: Phase::Start, base_target_speed: k as f32, base_target_speed_random: 0.5 };
+            *b = BaseSpeedInfo {
+                phase: Phase::Start,
+                base_target_speed: k as f32,
+                base_target_speed_random: 0.5,
+            };
         }
         assert_eq!(base_target_speed_at(&c, 250.0), 2.5);
         assert_eq!(base_target_speed_at(&c, -1.0), 0.5); // (int)(-0.01) = 0
@@ -417,17 +525,38 @@ mod tests {
             let fast = BaseTargetSpeeds {
                 section_change_distance: s,
                 sections: vec![BaseSpeedInfo::default(); n],
-                section_start: (0..n).map(|k| quotient_threshold(s, k as f64)).chain([quotient_threshold(s, 2147483648.0)]).collect(),
+                section_start: (0..n)
+                    .map(|k| quotient_threshold(s, k as f64))
+                    .chain([quotient_threshold(s, 2147483648.0)])
+                    .collect(),
                 ..Default::default()
             };
-            let slow = BaseTargetSpeeds { section_start: Vec::new(), ..fast.clone() };
-            let mut probe = |d: f32| assert_eq!(section_index(&fast, d), section_index(&slow, d), "s {s} d {d}");
+            let slow = BaseTargetSpeeds {
+                section_start: Vec::new(),
+                ..fast.clone()
+            };
+            let mut probe = |d: f32| {
+                assert_eq!(
+                    section_index(&fast, d),
+                    section_index(&slow, d),
+                    "s {s} d {d}"
+                )
+            };
             for &t in &fast.section_start {
                 for d in [t, t.next_down(), t.next_up(), -t] {
                     probe(d);
                 }
             }
-            for d in [0.0, -0.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY, f32::MAX, f32::MIN_POSITIVE, 3e9] {
+            for d in [
+                0.0,
+                -0.0,
+                f32::NAN,
+                f32::INFINITY,
+                f32::NEG_INFINITY,
+                f32::MAX,
+                f32::MIN_POSITIVE,
+                3e9,
+            ] {
                 probe(d);
             }
             for _ in 0..100000 {
@@ -440,8 +569,17 @@ mod tests {
 
     #[test]
     fn style_index_byte_cast() {
-        assert_eq!(style_index(RunningStyle::None, RunningStyleEx::None, 4, 1), None);
-        assert_eq!(style_index(RunningStyle::Oikomi, RunningStyleEx::None, 4, 1), Some((false, 3)));
-        assert_eq!(style_index(RunningStyle::Nige, RunningStyleEx::Oonige, 4, 1), Some((true, 0)));
+        assert_eq!(
+            style_index(RunningStyle::None, RunningStyleEx::None, 4, 1),
+            None
+        );
+        assert_eq!(
+            style_index(RunningStyle::Oikomi, RunningStyleEx::None, 4, 1),
+            Some((false, 3))
+        );
+        assert_eq!(
+            style_index(RunningStyle::Nige, RunningStyleEx::Oonige, 4, 1),
+            Some((true, 0))
+        );
     }
 }

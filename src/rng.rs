@@ -45,7 +45,12 @@ impl NetRandom {
                 }
             }
         }
-        NetRandom { seed_array: sa, inext: 0, inextp: 21, draws: 0 }
+        NetRandom {
+            seed_array: sa,
+            inext: 0,
+            inextp: 21,
+            draws: 0,
+        }
     }
 
     pub fn internal_sample(&mut self) -> i32 {
@@ -113,7 +118,9 @@ pub struct RaceRandom {
 
 /// Seed of horse `i`'s stream in per-horse mode: a SplitMix64 mix of the race seed, the horse and a salt, cut to i32.
 pub fn horse_stream_seed(seed: i32, horse: usize, salt: u64) -> i32 {
-    let mut z = (seed as u32 as u64) ^ ((horse as u64 + 1) << 32) ^ salt.wrapping_mul(0xD1B5_4A32_D192_ED03);
+    let mut z = (seed as u32 as u64)
+        ^ ((horse as u64 + 1) << 32)
+        ^ salt.wrapping_mul(0xD1B5_4A32_D192_ED03);
     z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
@@ -123,17 +130,34 @@ pub fn horse_stream_seed(seed: i32, horse: usize, salt: u64) -> i32 {
 
 impl RaceRandom {
     pub fn new(seed: i32) -> Self {
-        RaceRandom { random: NetRandom::new(seed), per_horse: None, owner: None }
+        RaceRandom {
+            random: NetRandom::new(seed),
+            per_horse: None,
+            owner: None,
+        }
     }
 
     /// Per-horse mode: horse `i` draws from `NetRandom::new(horse_stream_seed(seed, i, salts[i]))`.
     pub fn new_per_horse(seed: i32, salts: &[u64]) -> Self {
-        let streams = salts.iter().enumerate().map(|(i, &s)| NetRandom::new(horse_stream_seed(seed, i, s))).collect();
-        RaceRandom { random: NetRandom::new(seed), per_horse: Some(Box::new(HorseStreams { streams, unowned_draws: 0 })), owner: None }
+        let streams = salts
+            .iter()
+            .enumerate()
+            .map(|(i, &s)| NetRandom::new(horse_stream_seed(seed, i, s)))
+            .collect();
+        RaceRandom {
+            random: NetRandom::new(seed),
+            per_horse: Some(Box::new(HorseStreams {
+                streams,
+                unowned_draws: 0,
+            })),
+            owner: None,
+        }
     }
 
     fn src(&mut self) -> &mut NetRandom {
-        let Some(ph) = self.per_horse.as_deref_mut() else { return &mut self.random };
+        let Some(ph) = self.per_horse.as_deref_mut() else {
+            return &mut self.random;
+        };
         match self.owner {
             Some(i) if i < ph.streams.len() => &mut ph.streams[i],
             _ => {
@@ -145,7 +169,11 @@ impl RaceRandom {
 
     /// Number of `internal_sample` calls so far (all streams).
     pub fn draws(&self) -> u64 {
-        self.random.draws + self.per_horse.as_ref().map_or(0, |p| p.streams.iter().map(|s| s.draws).sum())
+        self.random.draws
+            + self
+                .per_horse
+                .as_ref()
+                .map_or(0, |p| p.streams.iter().map(|s| s.draws).sum())
     }
 
     /// `Next(min, max)`, max exclusive.

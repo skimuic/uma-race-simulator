@@ -22,7 +22,13 @@ pub enum Style {
 }
 
 impl Style {
-    pub const ALL: [Style; 5] = [Style::Runaway, Style::Front, Style::Pace, Style::Late, Style::End];
+    pub const ALL: [Style; 5] = [
+        Style::Runaway,
+        Style::Front,
+        Style::Pace,
+        Style::Late,
+        Style::End,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -70,7 +76,11 @@ impl Comp {
     /// Runaway slot (index R-1) into a Front and keeps every slot's index, so a paired comparison keeps every runner's
     /// gate (A5-15: it is slot 0 only when R = 1).
     pub fn slots(self) -> Vec<Style> {
-        Style::ALL.iter().zip(self.0).flat_map(|(&s, c)| std::iter::repeat_n(s, c as usize)).collect()
+        Style::ALL
+            .iter()
+            .zip(self.0)
+            .flat_map(|(&s, c)| std::iter::repeat_n(s, c as usize))
+            .collect()
     }
     /// The same comp with one Runaway replaced by a Front (the Runaway marginal-value counterfactual).
     pub fn with_runaway_as_front(self) -> Option<Comp> {
@@ -83,7 +93,11 @@ impl Comp {
     }
     /// "R1F1P1L1E1".
     pub fn code(self) -> String {
-        Style::ALL.iter().zip(self.0).map(|(s, c)| format!("{}{}", s.letter(), c)).collect()
+        Style::ALL
+            .iter()
+            .zip(self.0)
+            .map(|(s, c)| format!("{}{}", s.letter(), c))
+            .collect()
     }
     pub fn parse(s: &str) -> Result<Comp, String> {
         let b = s.as_bytes();
@@ -139,13 +153,18 @@ impl CompSel {
         let all = Comp::enumerate(team_size, max_runaways);
         match self {
             CompSel::Keyword(k) if k == "all" => Ok(all),
-            CompSel::Keyword(k) => Err(format!("unknown comp selector {k:?} (use \"all\" or a list)")),
+            CompSel::Keyword(k) => Err(format!(
+                "unknown comp selector {k:?} (use \"all\" or a list)"
+            )),
             CompSel::List(l) => {
                 let mut want = Vec::new();
                 for s in l {
                     let c = Comp::parse(s)?;
                     if c.size() != team_size {
-                        return Err(format!("comp {s} has {} runners, team_size is {team_size}", c.size()));
+                        return Err(format!(
+                            "comp {s} has {} runners, team_size is {team_size}",
+                            c.size()
+                        ));
                     }
                     want.push(c);
                 }
@@ -195,15 +214,28 @@ pub struct Build {
 
 impl Build {
     pub fn stamina_on(&self, course: &str) -> i32 {
-        self.stamina_by_course.get(course).copied().unwrap_or(self.stamina)
+        self.stamina_by_course
+            .get(course)
+            .copied()
+            .unwrap_or(self.stamina)
     }
 
     /// The engine input for this build in `style` on `course`. A Runaway gets the Runaway skill appended when its
     /// skill list doesn't hold it; a Front never gets it (validation rejects a Front build that holds it).
     pub fn horse_input(&self, style: Style, course: &str) -> HorseInput {
-        let mut skills: Vec<SkillInput> = self.skills.iter().map(|s| SkillInput { skill_id: s.id, level: s.level }).collect();
+        let mut skills: Vec<SkillInput> = self
+            .skills
+            .iter()
+            .map(|s| SkillInput {
+                skill_id: s.id,
+                level: s.level,
+            })
+            .collect();
         if style == Style::Runaway && !skills.iter().any(|s| s.skill_id == RUNAWAY_SKILL_ID) {
-            skills.push(SkillInput { skill_id: RUNAWAY_SKILL_ID, level: 1 });
+            skills.push(SkillInput {
+                skill_id: RUNAWAY_SKILL_ID,
+                level: 1,
+            });
         }
         HorseInput {
             chara_id: self.chara_id,
@@ -334,11 +366,27 @@ pub struct Arm {
     /// Without the ban there is no limit (default: the whole team).
     #[serde(default)]
     pub max_runaways_per_team: Option<usize>,
+    /// Cap on Runaways in one race, both teams together. Drafter uniqueness is per costume ID and the Global
+    /// roster has one costume per Runaway Uma, so a match can hold at most as many Runaways as there are Runaway
+    /// costumes (Drafter audit 2026-12-15: 3 in the Nov 22-24 pool, 4 now). Default: no cap.
+    #[serde(default)]
+    pub max_runaways_per_race: Option<usize>,
 }
 
 impl Arm {
     pub fn max_runaways(&self, team_size: usize) -> usize {
-        if self.runaway_ban { 0 } else { self.max_runaways_per_team.unwrap_or(team_size).min(team_size) }
+        if self.runaway_ban {
+            0
+        } else {
+            self.max_runaways_per_team
+                .unwrap_or(team_size)
+                .min(team_size)
+        }
+    }
+    /// Whether a pairing of comps fits the per-race cap.
+    pub fn pair_ok(&self, a: Comp, b: Comp) -> bool {
+        self.max_runaways_per_race
+            .map_or(true, |m| (a.0[0] + b.0[0]) as usize <= m)
     }
 }
 
@@ -381,7 +429,9 @@ impl SpotStruggleEntry {
             "game_data" | "data" => Ok(SpotStruggleEntry::GameData),
             "3.75" | "3.75m" | "m3_75" => Ok(SpotStruggleEntry::M3_75),
             "5" | "5m" | "5.0" | "m5" => Ok(SpotStruggleEntry::M5),
-            _ => Err(format!("bad spot struggle entry {s:?}: game_data, 3.75 or 5")),
+            _ => Err(format!(
+                "bad spot struggle entry {s:?}: game_data, 3.75 or 5"
+            )),
         }
     }
     /// The entry gap to use, given the game data's value.
@@ -478,17 +528,27 @@ impl Config {
             let b = self.builds.get(s);
             let has_runaway = b.skills.iter().any(|k| k.id == RUNAWAY_SKILL_ID);
             if s != Style::Runaway && has_runaway {
-                return Err(format!("{} build holds the Runaway skill {RUNAWAY_SKILL_ID}", s.name()));
+                return Err(format!(
+                    "{} build holds the Runaway skill {RUNAWAY_SKILL_ID}",
+                    s.name()
+                ));
             }
             for name in b.stamina_by_course.keys() {
                 if !names.contains(name) {
-                    return Err(format!("{} build: stamina_by_course names unknown course {name:?}", s.name()));
+                    return Err(format!(
+                        "{} build: stamina_by_course names unknown course {name:?}",
+                        s.name()
+                    ));
                 }
             }
         }
         if let Some(m) = &self.matches {
             if m.course_order.len() < self.rules.max_races {
-                return Err(format!("matches.course_order has {} courses, need {}", m.course_order.len(), self.rules.max_races));
+                return Err(format!(
+                    "matches.course_order has {} courses, need {}",
+                    m.course_order.len(),
+                    self.rules.max_races
+                ));
             }
             for n in &m.course_order {
                 if !names.contains(n) {
@@ -530,14 +590,19 @@ impl Config {
     }
 
     pub fn course(&self, name: &str) -> Option<(usize, &CourseSpec)> {
-        self.courses.iter().enumerate().find(|(_, c)| c.name == name)
+        self.courses
+            .iter()
+            .enumerate()
+            .find(|(_, c)| c.name == name)
     }
 }
 
 /// Names go into CSV cells unescaped: reject commas, quotes and line breaks (A5-17).
 pub fn check_csv_safe(name: &str) -> Result<(), String> {
     if name.is_empty() || name.contains([',', '"', '\n', '\r']) {
-        return Err(format!("name {name:?} must be non-empty and hold no comma, quote or line break"));
+        return Err(format!(
+            "name {name:?} must be non-empty and hold no comma, quote or line break"
+        ));
     }
     Ok(())
 }
@@ -571,7 +636,16 @@ mod tests {
         assert_eq!(Comp::parse("R2F1P0L1E1").unwrap(), c);
         assert!(Comp::parse("F1R2P0L1E1").is_err());
         assert!(Comp::parse("R2F1P0L1").is_err());
-        assert_eq!(c.slots(), vec![Style::Runaway, Style::Runaway, Style::Front, Style::Late, Style::End]);
+        assert_eq!(
+            c.slots(),
+            vec![
+                Style::Runaway,
+                Style::Runaway,
+                Style::Front,
+                Style::Late,
+                Style::End
+            ]
+        );
     }
 
     #[test]
@@ -581,7 +655,12 @@ mod tests {
         assert_eq!(f, Comp([1, 2, 0, 1, 1]));
         let (a, b) = (c.slots(), f.slots());
         // Only one slot changes, from Runaway to Front.
-        let diff: Vec<_> = a.iter().zip(&b).enumerate().filter(|(_, (x, y))| x != y).collect();
+        let diff: Vec<_> = a
+            .iter()
+            .zip(&b)
+            .enumerate()
+            .filter(|(_, (x, y))| x != y)
+            .collect();
         assert_eq!(diff.len(), 1);
         assert_eq!(diff[0].1, (&Style::Runaway, &Style::Front));
         assert!(Comp([0, 2, 1, 1, 1]).with_runaway_as_front().is_none());
@@ -589,21 +668,41 @@ mod tests {
 
     #[test]
     fn arm_limits() {
-        let ban = Arm { name: "ban".into(), runaway_ban: true, max_runaways_per_team: Some(5) };
+        let ban = Arm {
+            name: "ban".into(),
+            runaway_ban: true,
+            max_runaways_per_team: Some(5),
+            max_runaways_per_race: None,
+        };
         assert_eq!(ban.max_runaways(5), 0);
-        let open = Arm { name: "open".into(), runaway_ban: false, max_runaways_per_team: None };
+        let open = Arm {
+            name: "open".into(),
+            runaway_ban: false,
+            max_runaways_per_team: None,
+            max_runaways_per_race: Some(4),
+        };
         assert_eq!(open.max_runaways(5), 5);
+        let c = |x: &str| Comp::parse(x).unwrap();
+        assert!(open.pair_ok(c("R2F1P1L1E0"), c("R2F0P1L1E1")));
+        assert!(!open.pair_ok(c("R3F1P1L0E0"), c("R2F0P1L1E1")));
         let sel = CompSel::List(vec!["R1F1P1L1E1".into(), "R0F2P1L1E1".into()]);
         assert_eq!(sel.resolve(5, 0).unwrap(), vec![Comp([0, 2, 1, 1, 1])]);
         assert_eq!(sel.resolve(5, 5).unwrap().len(), 2);
-        assert!(CompSel::List(vec!["R1F1P1L1E0".into()]).resolve(5, 5).is_err());
+        assert!(
+            CompSel::List(vec!["R1F1P1L1E0".into()])
+                .resolve(5, 5)
+                .is_err()
+        );
     }
 
     #[test]
     fn spot_struggle_switch() {
         assert_eq!(SpotStruggleEntry::parse("5").unwrap().gap(3.75), 5.0);
         assert_eq!(SpotStruggleEntry::parse("3.75").unwrap().gap(5.0), 3.75);
-        assert_eq!(SpotStruggleEntry::parse("game_data").unwrap().gap(3.75), 3.75);
+        assert_eq!(
+            SpotStruggleEntry::parse("game_data").unwrap().gap(3.75),
+            3.75
+        );
         assert!(SpotStruggleEntry::parse("4").is_err());
     }
 }

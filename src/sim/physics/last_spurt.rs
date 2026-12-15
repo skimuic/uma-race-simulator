@@ -1,12 +1,12 @@
 //! Last spurt: where to start it and at what speed, from the HP left. The persistent state
 //! (`last_spurt_calc_count`, `last_spurt_calc_result`, ...) lives on `ai::Ai`.
 
-use crate::sim::defs::{last_spurt_calc_result as res, Phase};
-use crate::sim::physics::hp;
+use crate::sim::defs::{Phase, last_spurt_calc_result as res};
 use crate::sim::horse::Horse;
+use crate::sim::physics::hp;
+use crate::sim::physics::{speed, stats};
 use crate::sim::race::Race;
 use crate::sim::util::{f32_to_i32, intro_sort, mathf_pow};
-use crate::sim::physics::{speed, stats};
 
 /// Snapshot of the horse the last-spurt calculation works on.
 #[derive(Clone, Copy, Debug, Default)]
@@ -60,24 +60,47 @@ impl LastSpurt {
     /// Distance left to the goal minus the goal buffer, at least 0.
     fn remain_distance(&self) -> f32 {
         let p = &self.calc_param;
-        let r = (p.course_distance as f32 - p.cur_distance) - self.last_spurt_distance_goal_buffer as f32;
+        let r = (p.course_distance as f32 - p.cur_distance)
+            - self.last_spurt_distance_goal_buffer as f32;
         if r > 0.0 { r } else { 0.0 }
     }
 
     /// Normal-rate HP/s at `v`.
     fn hp_per_sec(&self, race: &Race, v: f32) -> f32 {
         let (h, p) = (&race.data.param.Hp, &self.calc_param);
-        hp::hp_per_sec(h, p.race_base_speed, h.HpDecRateBaseNormal, p.ground_modifier_multi_hp_sub, p.phase, p.guts, v)
+        hp::hp_per_sec(
+            h,
+            p.race_base_speed,
+            h.HpDecRateBaseNormal,
+            p.ground_modifier_multi_hp_sub,
+            p.phase,
+            p.guts,
+            v,
+        )
     }
 
     fn need_hp(&self, race: &Race, v: f32, distance: f32) -> f32 {
         let p = &self.calc_param;
-        hp::calc_need_hp(race, p.race_base_speed, p.ground_modifier_multi_hp_sub, p.phase, p.guts, v, distance)
+        hp::calc_need_hp(
+            race,
+            p.race_base_speed,
+            p.ground_modifier_multi_hp_sub,
+            p.phase,
+            p.guts,
+            v,
+            distance,
+        )
     }
 
     /// Longest spurt at `vs` (the rest at `vn`) the HP allows, searched in 30 m steps and starting before
     /// `start_max`. Returns (start distance, total time).
-    fn calc_spurt_distance(&self, race: &Race, vs: f32, vn: f32, start_max: f32) -> Option<(f32, f32)> {
+    fn calc_spurt_distance(
+        &self,
+        race: &Race,
+        vs: f32,
+        vn: f32,
+        start_max: f32,
+    ) -> Option<(f32, f32)> {
         let p = &self.calc_param;
         let remain = self.remain_distance();
         let hs = self.hp_per_sec(race, vs);
@@ -110,13 +133,18 @@ impl LastSpurt {
         if !(p.hp < self.need_hp(race, v, remain)) {
             return (res::TRUE_EXCEED_NEED_MAX_HP, dist, speed);
         }
-        let lo = if p.base_target_speed > v { v } else { p.base_target_speed };
+        let lo = if p.base_target_speed > v {
+            v
+        } else {
+            p.base_target_speed
+        };
         if v < lo {
             return (res::FALSE, dist, speed);
         }
         let mut k = 0;
         loop {
-            if let Some((d, _)) = self.calc_spurt_distance(race, v, p.base_target_speed, start_max) {
+            if let Some((d, _)) = self.calc_spurt_distance(race, v, p.base_target_speed, start_max)
+            {
                 return (res::TRUE, d, v);
             }
             v = v - race.data.param.lastSpurtSpeedDelta;
@@ -136,12 +164,22 @@ impl LastSpurt {
     fn speed_down_next(&self, race: &mut Race, mut v: f32, start_max: f32) -> (f32, f32) {
         let p = self.calc_param;
         let v_in = v;
-        let lo = if p.base_target_speed > v { v } else { p.base_target_speed };
+        let lo = if p.base_target_speed > v {
+            v
+        } else {
+            p.base_target_speed
+        };
         let mut list = Vec::new();
         let mut k = 0;
         while v >= lo {
-            if let Some((distance, need_time)) = self.calc_spurt_distance(race, v, p.base_target_speed, start_max) {
-                list.push(LastSpurtCandidate { distance, speed: v, need_time });
+            if let Some((distance, need_time)) =
+                self.calc_spurt_distance(race, v, p.base_target_speed, start_max)
+            {
+                list.push(LastSpurtCandidate {
+                    distance,
+                    speed: v,
+                    need_time,
+                });
             }
             v = v - race.data.param.lastSpurtStep2SpeedDelta;
             if lo >= v {
@@ -155,9 +193,12 @@ impl LastSpurt {
         if list.is_empty() {
             return (p.cur_distance, v_in);
         }
-        intro_sort(&mut list, |a, b| f32_to_i32((a.need_time - b.need_time) * 10000.0));
+        intro_sort(&mut list, |a, b| {
+            f32_to_i32((a.need_time - b.need_time) * 10000.0)
+        });
         // Evaluated in f64 as one expression.
-        let per = (p.wiz as f64 * race.data.param.lastSpurtStep2PerVal2 as f64 + race.data.param.lastSpurtStep2PerVal1 as f64) as f32;
+        let per = (p.wiz as f64 * race.data.param.lastSpurtStep2PerVal2 as f64
+            + race.data.param.lastSpurtStep2PerVal1 as f64) as f32;
         let mut chosen = None;
         for c in &list {
             let r = race.rng.random_int(100);
@@ -177,10 +218,16 @@ pub fn calc_last_spurt(race: &mut Race, calc: &mut LastSpurt) {
     let p = calc.calc_param;
     // Max spurt speed `g + (s + b)`, the whole sum in f64 with one rounding.
     let f = |x: f32| x as f64;
-    let g = f(mathf_pow(p.guts * pd.LastSpurtTargetSpeedGutsCoef1, pd.LastSpurtTargetSpeedGutsPow)) * f(pd.LastSpurtTargetSpeedGutsCoef2);
-    let s = f((pd.LastSpurtTargetSpeedCoefSqrt * p.speed).sqrt()) * f(p.proper_distance_coef) * f(pd.addSpeedParamCoef);
+    let g = f(mathf_pow(
+        p.guts * pd.LastSpurtTargetSpeedGutsCoef1,
+        pd.LastSpurtTargetSpeedGutsPow,
+    )) * f(pd.LastSpurtTargetSpeedGutsCoef2);
+    let s = f((pd.LastSpurtTargetSpeedCoefSqrt * p.speed).sqrt())
+        * f(p.proper_distance_coef)
+        * f(pd.addSpeedParamCoef);
     // The `add + base target speed` sum is a float argument in the game, so it is rounded to f32 first.
-    let b = f(calc.last_spurt_base_target_speed_add + p.base_target_speed) * f(pd.baseTargetSpeedCoef);
+    let b =
+        f(calc.last_spurt_base_target_speed_add + p.base_target_speed) * f(pd.baseTargetSpeedCoef);
     let max_v = (g + (s + b)) as f32;
     let start_max = p.course_distance as f32 - pd.lastSpurtDistanceMaxFromGoal;
     let (r, _, out_v) = calc.speed_down(race, max_v, start_max);
@@ -244,7 +291,9 @@ pub fn update_last_spurt(race: &mut Race, i: usize) {
 /// Is the horse past its (successful) last-spurt start point?
 pub fn is_last_spurt(h: &Horse) -> bool {
     let ai = &h.ai;
-    ai.last_spurt_start_distance > 0.0 && ai.last_spurt_calc_result & res::FALSE_FLAGS == 0 && h.distance >= ai.last_spurt_start_distance
+    ai.last_spurt_start_distance > 0.0
+        && ai.last_spurt_calc_result & res::FALSE_FLAGS == 0
+        && h.distance >= ai.last_spurt_start_distance
 }
 
 pub fn last_spurt_target_speed(h: &Horse) -> f32 {

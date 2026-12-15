@@ -1,21 +1,23 @@
 //! Per-horse race state (`HorseData`, `Horse`), its construction, world placement, phase, finish, and the post-race
 //! defeat reason. The per-frame steps are in [`crate::sim::tick`].
 
-use crate::sim::ai::Ai;
-use crate::sim::course::lanes::{self, Vector3};
-use crate::sim::defs::{last_spurt_calc_result, Phase, RunningStyle, RunningStyleEx, SkillModifierParam, SlopeType};
-use crate::sim::skill::trigger::order_in_out::ORDER_IN_OUT_TYPE_COUNT;
-use crate::sim::ai::order::OrderChangeCounter;
-use crate::sim::race::Race;
-use crate::sim::skill::SkillManager;
-use crate::sim::skill::modifier::SkillModifierReceiver;
-use crate::sim::physics::speed::Accel;
-use crate::sim::physics::stats::{self, GroundModifierParam, RaceParameter};
-use crate::sim::util::clamp;
-use crate::sim::physics::speed;
-use crate::sim::skill;
 use crate::api::{HorseInput, SkillInput};
 use crate::data::master::SkillData;
+use crate::sim::ai::Ai;
+use crate::sim::ai::order::OrderChangeCounter;
+use crate::sim::course::lanes::{self, Vector3};
+use crate::sim::defs::{
+    Phase, RunningStyle, RunningStyleEx, SkillModifierParam, SlopeType, last_spurt_calc_result,
+};
+use crate::sim::physics::speed;
+use crate::sim::physics::speed::Accel;
+use crate::sim::physics::stats::{self, GroundModifierParam, RaceParameter};
+use crate::sim::race::Race;
+use crate::sim::skill;
+use crate::sim::skill::SkillManager;
+use crate::sim::skill::modifier::SkillModifierReceiver;
+use crate::sim::skill::trigger::order_in_out::ORDER_IN_OUT_TYPE_COUNT;
+use crate::sim::util::clamp;
 use std::collections::HashMap;
 
 /// A horse's entry data: stats, aptitudes, skills and identity.
@@ -65,8 +67,10 @@ impl HorseData {
             proper_distance: input.proper_distance,
             proper_running_style: input.proper_running_style,
             proper_ground: input.proper_ground,
-            active_proper_distance: input.proper_distance[(info.course_distance_type - 1).clamp(0, 3) as usize],
-            active_proper_ground_type: input.proper_ground[(info.race_course_set.ground - 1).clamp(0, 1) as usize],
+            active_proper_distance: input.proper_distance
+                [(info.course_distance_type - 1).clamp(0, 3) as usize],
+            active_proper_ground_type: input.proper_ground
+                [(info.race_course_set.ground - 1).clamp(0, 1) as usize],
             skills: input.skills.clone(),
             item_ids: input.item_ids.clone(),
             team_id: input.team_id,
@@ -81,8 +85,21 @@ impl HorseData {
 /// Oonige = a Nige with any skill holding a RunningStyleExOonige (type 6) ability slot.
 pub fn running_style_ex(skills: &HashMap<i32, SkillData>, input: &HorseInput) -> RunningStyleEx {
     let oonige = input.running_style == RunningStyle::Nige as i32
-        && input.skills.iter().filter_map(|s| skills.get(&s.skill_id)).any(|s| s.details.iter().flat_map(|d| &d.abilities).any(|a| a.ability_type == 6));
-    if oonige { RunningStyleEx::Oonige } else { RunningStyleEx::None }
+        && input
+            .skills
+            .iter()
+            .filter_map(|s| skills.get(&s.skill_id))
+            .any(|s| {
+                s.details
+                    .iter()
+                    .flat_map(|d| &d.abilities)
+                    .any(|a| a.ability_type == 6)
+            });
+    if oonige {
+        RunningStyleEx::Oonige
+    } else {
+        RunningStyleEx::None
+    }
 }
 
 /// A horse's live race state. References to other horses are horse indices; references to around-horse entries
@@ -220,7 +237,11 @@ pub fn construct(race: &mut Race, data: HorseData) {
     let p = &race.data.param;
     let n = race.info.num_race_horses;
     let rp = &data.race_param;
-    let initial_lane = calc_initial_lane(data.horse_index, race.info.initial_lane_type, race.info.is_half_gate);
+    let initial_lane = calc_initial_lane(
+        data.horse_index,
+        race.info.initial_lane_type,
+        race.info.is_half_gate,
+    );
     let horse = Horse {
         max_hp: -1.0,
         final_corner_end_order: -1,
@@ -228,7 +249,8 @@ pub fn construct(race: &mut Race, data: HorseData) {
         compete_fight_group: -1,
         base_visible_distance: p.visibleDistance,
         race_default_min_speed: race.info.base_speed * p.Speed.MinSpeedRate,
-        is_empty_in_move: race.course.event_param.is_empty_in_move && race.course.event_param.first_move_lane_point_distance > 0.0,
+        is_empty_in_move: race.course.event_param.is_empty_in_move
+            && race.course.event_param.first_move_lane_point_distance > 0.0,
         lane_distance_max: race.info.lane_distance_max,
         prev_order: -1,
         last_spurt_order: -1,
@@ -271,10 +293,18 @@ pub fn post_number(horse_index: i32, horse_num: i32) -> i32 {
     }
     if n <= 16 {
         let singles = (16 - n).min(8);
-        if i < singles { i + 1 } else { singles + (i - singles) / 2 + 1 }
+        if i < singles {
+            i + 1
+        } else {
+            singles + (i - singles) / 2 + 1
+        }
     } else {
         let pairs = 8 - (n - 16);
-        if i < 2 * pairs { i / 2 + 1 } else { pairs + (i - 2 * pairs) / 3 + 1 }
+        if i < 2 * pairs {
+            i / 2 + 1
+        } else {
+            pairs + (i - 2 * pairs) / 3 + 1
+        }
     }
 }
 
@@ -296,7 +326,8 @@ pub fn use_item(race: &mut Race, i: usize) {
     use crate::sim::skill::modifier::{SkillParamModifier, SkillParamModifierKind};
     for idx in 0..race.horses[i].horse_data.item_ids.len() {
         let item_id = race.horses[i].horse_data.item_ids[idx];
-        let effect_type_1: i32 = crate::sim::race::master(&format!("item_data[{item_id}].effect_type_1"));
+        let effect_type_1: i32 =
+            crate::sim::race::master(&format!("item_data[{item_id}].effect_type_1"));
         let (param, value) = match effect_type_1 {
             101 => (SkillModifierParam::StartDelayScale, 0.0),
             103 => (SkillModifierParam::DebuffCancel, 1.0),
@@ -311,7 +342,9 @@ pub fn use_item(race: &mut Race, i: usize) {
             is_time_infinite: true,
             value,
         };
-        race.horses[i].skill_modifier_receiver.add_modifier(param, m);
+        race.horses[i]
+            .skill_modifier_receiver
+            .add_modifier(param, m);
     }
 }
 
@@ -320,7 +353,11 @@ pub fn calc_delay_time(race: &mut Race, i: usize, max: f32) {
     let r = &race.horses[i].skill_modifier_receiver;
     let scale = r.apply_modifier(SkillModifierParam::StartDelayScale, 1.0);
     let fix = r.apply_modifier(SkillModifierParam::StartDelayFix, 0.0);
-    let d = if fix > 0.0 { fix } else { race.rng.random_float(max) } * scale;
+    let d = if fix > 0.0 {
+        fix
+    } else {
+        race.rng.random_float(max)
+    } * scale;
     let h = &mut race.horses[i];
     h.delay_time = d;
     h.delay_time_saved = d;
@@ -381,7 +418,11 @@ pub fn calc_finish_time(race: &mut Race, i: usize) {
     if h.finish_time_scaled >= 0.0 {
         return;
     }
-    let t = clamp((h.distance - course_distance) / (h.distance - h.prev_distance), 0.0, 1.0);
+    let t = clamp(
+        (h.distance - course_distance) / (h.distance - h.prev_distance),
+        0.0,
+        1.0,
+    );
     // `accum - t * prev_elapsed` in f64, and the scaled time as the exact f64 product.
     h.finish_time_raw = (accum as f64 - t as f64 * h.prev_elapsed_time as f64) as f32;
     h.finish_time_scaled_for_finish_order_calc = h.finish_time_raw as f64 * coef as f64;
@@ -437,7 +478,9 @@ pub fn calc_defeat(race: &Race, i: usize) -> Defeat {
         return Defeat::ProperGround;
     }
     let style_count = crate::sim::field::running_style_count(race, h.horse_data.running_style);
-    if style_count > crate::sim::util::f32_to_i32(p.DefeatSameRunningStylePer as f32 / 100.0 * n + 0.5) {
+    if style_count
+        > crate::sim::util::f32_to_i32(p.DefeatSameRunningStylePer as f32 / 100.0 * n + 0.5)
+    {
         return Defeat::RunningStyleMany;
     }
     if h.is_hp_empty_on_race {
@@ -445,7 +488,11 @@ pub fn calc_defeat(race: &Race, i: usize) -> Defeat {
             return Defeat::Temptation;
         }
         let threshold = crate::sim::util::f32_to_i32(p.DefeatGutsOrderPer as f32 / 100.0 * n + 0.5);
-        return if h.guts_order + 1 < threshold { Defeat::Stamina } else { Defeat::GutsOrder };
+        return if h.guts_order + 1 < threshold {
+            Defeat::Stamina
+        } else {
+            Defeat::GutsOrder
+        };
     }
     let lsr = h.ai.last_spurt_calc_result;
     if lsr & last_spurt_calc_result::FALSE_FLAGS != 0 {
@@ -461,7 +508,9 @@ pub fn calc_defeat(race: &Race, i: usize) -> Defeat {
         return Defeat::PassiveSkillNum;
     }
     // NaN counts as below the threshold.
-    if h.block_front_accumulate_time < p.DefeatFrontBlockAccumulateTime || h.block_front_accumulate_time.is_nan() {
+    if h.block_front_accumulate_time < p.DefeatFrontBlockAccumulateTime
+        || h.block_front_accumulate_time.is_nan()
+    {
         Defeat::Speed
     } else {
         Defeat::BlockFrontTime
@@ -494,13 +543,22 @@ mod tests {
         assert_eq!(post(9), [1, 2, 3, 4, 5, 6, 7, 8, 8]);
         assert_eq!(post(12), [1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8]);
         assert_eq!(post(16), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8]);
-        assert_eq!(post(17), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8]);
-        assert_eq!(post(18), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 7, 8, 8, 8]);
+        assert_eq!(
+            post(17),
+            [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8]
+        );
+        assert_eq!(
+            post(18),
+            [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 7, 8, 8, 8]
+        );
     }
 
     #[test]
     fn initial_lane() {
-        assert_eq!(super::calc_initial_lane(9, 1, false), 9.0 * 0.055555556 + 0.033333335);
+        assert_eq!(
+            super::calc_initial_lane(9, 1, false),
+            9.0 * 0.055555556 + 0.033333335
+        );
         assert_eq!(super::calc_initial_lane(8, 4, true), 8.0 * 0.055555556);
     }
 
@@ -520,7 +578,10 @@ mod tests {
         race.field.horse_index_by_finish_order = vec![0, 1, 2];
         for (i, h) in race.horses.iter_mut().enumerate() {
             h.finish_order = i as i32;
-            (h.horse_data.active_proper_distance, h.horse_data.active_proper_ground_type) = (8, 8);
+            (
+                h.horse_data.active_proper_distance,
+                h.horse_data.active_proper_ground_type,
+            ) = (8, 8);
             h.horse_data.motivation = 3;
         }
         assert_eq!(super::calc_defeat(&race, 0), Defeat::Win);

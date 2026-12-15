@@ -3,14 +3,14 @@
 //! RNG: SpeedUp / Overtake / PaceUp starts draw a wiz roll `GetRandom(100f)` only when not rushed; PaceUp draws
 //! `GetRandom(min, max)` on success; PaceDown draws `GetRandom(min, max')` when it starts.
 
-use crate::sim::defs::{Phase, PositionKeepMode, RunningStyle, RunningStyleEx, SkillModifierParam};
+use crate::data::param::PositionKeep as PositionKeepParams;
 use crate::sim::ai::temptation::TemptationMode;
+use crate::sim::defs::{Phase, PositionKeepMode, RunningStyle, RunningStyleEx, SkillModifierParam};
 use crate::sim::field::{horse_at_order, horse_by_order, running_style_horses};
 use crate::sim::horse::Horse;
-use crate::sim::race::Race;
 use crate::sim::physics::stats;
+use crate::sim::race::Race;
 use crate::sim::util::clamp01;
-use crate::data::param::PositionKeep as PositionKeepParams;
 
 /// Chooses which mode to try.
 #[derive(Clone, Copy, Debug)]
@@ -18,12 +18,17 @@ pub enum KeepRule {
     /// Front runners (and rushed horses that run as one).
     Nige { is_force_speed_up: bool },
     /// Everyone else: keep a distance band behind the pacemaker.
-    PaceAdjust { course_distance: i32, running_style: RunningStyle },
+    PaceAdjust {
+        course_distance: i32,
+        running_style: RunningStyle,
+    },
 }
 
 impl Default for KeepRule {
     fn default() -> Self {
-        KeepRule::Nige { is_force_speed_up: false }
+        KeepRule::Nige {
+            is_force_speed_up: false,
+        }
     }
 }
 
@@ -98,24 +103,47 @@ impl PositionKeep {
         let sections = if ex == RunningStyleEx::None {
             kp.PositionKeepContinueSection
         } else {
-            kp.PositionKeepContinueSectionExArray.get(ex as usize - 1).copied().unwrap_or(0)
+            kp.PositionKeepContinueSectionExArray
+                .get(ex as usize - 1)
+                .copied()
+                .unwrap_or(0)
         };
         let continue_distance = (sec_len.wrapping_mul(sections)) as f32;
         let oonige = ex == RunningStyleEx::Oonige;
-        let pace = PaceState { course_distance, running_style: style, ..Default::default() };
-        let strategy = |mult: f32, kind| PositionKeepStrategy { continue_distance, end_distance: 0.0, base_target_speed_multiply: mult, kind };
+        let pace = PaceState {
+            course_distance,
+            running_style: style,
+            ..Default::default()
+        };
+        let strategy = |mult: f32, kind| PositionKeepStrategy {
+            continue_distance,
+            end_distance: 0.0,
+            base_target_speed_multiply: mult,
+            kind,
+        };
         let strategies = [
             // Null: its multiplier is never read.
             PositionKeepStrategy::default(),
             strategy(
-                if oonige { kp.PositionKeepSpeedUpBaseTargetSpeedMultiplyOonige } else { kp.PositionKeepSpeedUpBaseTargetSpeedMultiply },
+                if oonige {
+                    kp.PositionKeepSpeedUpBaseTargetSpeedMultiplyOonige
+                } else {
+                    kp.PositionKeepSpeedUpBaseTargetSpeedMultiply
+                },
                 PositionKeepStrategyKind::SpeedUp,
             ),
             strategy(
-                if oonige { kp.PositionKeepOvertakeBaseTargetSpeedMultiplyOonige } else { kp.PositionKeepOvertakeBaseTargetSpeedMultiply },
+                if oonige {
+                    kp.PositionKeepOvertakeBaseTargetSpeedMultiplyOonige
+                } else {
+                    kp.PositionKeepOvertakeBaseTargetSpeedMultiply
+                },
                 PositionKeepStrategyKind::Overtake,
             ),
-            strategy(kp.PositionKeepPaceUpBaseTargetSpeedMultiply, PositionKeepStrategyKind::PaceUp(pace)),
+            strategy(
+                kp.PositionKeepPaceUpBaseTargetSpeedMultiply,
+                PositionKeepStrategyKind::PaceUp(pace),
+            ),
             strategy(
                 if h.phase == Phase::MiddleRun {
                     kp.PositionKeepPaceDownBaseTargetSpeedMultiplyPhaseMiddle
@@ -124,7 +152,10 @@ impl PositionKeep {
                 },
                 PositionKeepStrategyKind::PaceDown(pace),
             ),
-            strategy(kp.PositionKeepPaceUpExBaseTargetSpeedMultiply, PositionKeepStrategyKind::PaceUpEx(pace)),
+            strategy(
+                kp.PositionKeepPaceUpExBaseTargetSpeedMultiply,
+                PositionKeepStrategyKind::PaceUpEx(pace),
+            ),
         ];
         PositionKeep {
             check_start_distance: (kp.PositionKeepStartSection - 1) as f32 * sec_len as f32,
@@ -143,9 +174,14 @@ impl PositionKeep {
 /// The mode calculator for a running style; a horse rushed into running as a Nige is forced into SpeedUp.
 fn new_keep_rule(style: RunningStyle, is_temptation: bool, course_distance: i32) -> KeepRule {
     if style == RunningStyle::Nige {
-        KeepRule::Nige { is_force_speed_up: is_temptation }
+        KeepRule::Nige {
+            is_force_speed_up: is_temptation,
+        }
     } else {
-        KeepRule::PaceAdjust { course_distance, running_style: style }
+        KeepRule::PaceAdjust {
+            course_distance,
+            running_style: style,
+        }
     }
 }
 
@@ -158,7 +194,10 @@ pub fn update(race: &mut Race, i: usize, dt: f32) {
     }
     let idx = race.horses[i].ai.position_keep.cur_strategy;
     if check_end(race, i, idx) {
-        clear(&mut race.horses[i].ai.position_keep, race.data.param.PositionKeep.PositionKeepCoolDownSec);
+        clear(
+            &mut race.horses[i].ai.position_keep,
+            race.data.param.PositionKeep.PositionKeepCoolDownSec,
+        );
     }
 }
 
@@ -195,7 +234,10 @@ fn check_temptation(race: &mut Race, i: usize) {
     pk.keep_rule = new_keep_rule(style, t, pk.course_distance);
     // Only the pace modes store the style.
     for s in &mut pk.strategies {
-        if let PositionKeepStrategyKind::PaceUp(ps) | PositionKeepStrategyKind::PaceDown(ps) | PositionKeepStrategyKind::PaceUpEx(ps) = &mut s.kind {
+        if let PositionKeepStrategyKind::PaceUp(ps)
+        | PositionKeepStrategyKind::PaceDown(ps)
+        | PositionKeepStrategyKind::PaceUpEx(ps) = &mut s.kind
+        {
             ps.running_style = style;
         }
     }
@@ -245,16 +287,31 @@ fn is_exist_backward_running_style(race: &Race, cur_order: i32, style: RunningSt
 }
 
 /// The (min, max) distance band behind the pacemaker for a style, widened on long courses.
-fn calc_offset_distance(kp: &PositionKeepParams, course_distance: i32, style: RunningStyle) -> (f32, f32) {
+fn calc_offset_distance(
+    kp: &PositionKeepParams,
+    course_distance: i32,
+    style: RunningStyle,
+) -> (f32, f32) {
     // Evaluated in f64 as one expression.
-    let mut coef = ((course_distance - kp.PositionKeepPaceBaseDistance) as f32 as f64 * kp.PositionKeepPaceBaseDistanceCoef as f64 + 1.0) as f32;
+    let mut coef = ((course_distance - kp.PositionKeepPaceBaseDistance) as f32 as f64
+        * kp.PositionKeepPaceBaseDistanceCoef as f64
+        + 1.0) as f32;
     if 1.0 > coef {
         coef = 1.0;
     }
     match style {
-        RunningStyle::Senko => (kp.PositionKeepPaceUpDownDistanceDiffMinSenko, coef * kp.PositionKeepPaceUpDownDistanceDiffMaxSenko),
-        RunningStyle::Sashi => (coef * kp.PositionKeepPaceUpDownDistanceDiffMinSashi, coef * kp.PositionKeepPaceUpDownDistanceDiffMaxSashi),
-        RunningStyle::Oikomi => (coef * kp.PositionKeepPaceUpDownDistanceDiffMinOikomi, coef * kp.PositionKeepPaceUpDownDistanceDiffMaxOikomi),
+        RunningStyle::Senko => (
+            kp.PositionKeepPaceUpDownDistanceDiffMinSenko,
+            coef * kp.PositionKeepPaceUpDownDistanceDiffMaxSenko,
+        ),
+        RunningStyle::Sashi => (
+            coef * kp.PositionKeepPaceUpDownDistanceDiffMinSashi,
+            coef * kp.PositionKeepPaceUpDownDistanceDiffMaxSashi,
+        ),
+        RunningStyle::Oikomi => (
+            coef * kp.PositionKeepPaceUpDownDistanceDiffMinOikomi,
+            coef * kp.PositionKeepPaceUpDownDistanceDiffMaxOikomi,
+        ),
         _ => (0.0, 0.0),
     }
 }
@@ -267,24 +324,38 @@ fn calc_keep_mode(race: &mut Race, i: usize) -> PositionKeepMode {
             }
             let h = &race.horses[i];
             // No PaceUpEx before the July 2026 update.
-            if !race.data.era.pre_2026_07_courses && is_exist_backward_running_style(race, h.cur_order, h.horse_data.running_style) {
+            if !race.data.era.pre_2026_07_courses
+                && is_exist_backward_running_style(race, h.cur_order, h.horse_data.running_style)
+            {
                 return PositionKeepMode::PaceUpEx;
             }
             // SpeedUp when first overall or the first Nige.
-            if h.cur_order == 0 || race.field.running_style_top_order_horses[RunningStyle::Nige as usize] == Some(i) {
+            if h.cur_order == 0
+                || race.field.running_style_top_order_horses[RunningStyle::Nige as usize] == Some(i)
+            {
                 PositionKeepMode::SpeedUp
             } else {
                 PositionKeepMode::Overtake
             }
         }
-        KeepRule::PaceAdjust { course_distance, running_style } => {
+        KeepRule::PaceAdjust {
+            course_distance,
+            running_style,
+        } => {
             let pm = pacemaker(race);
             let (me, pm_horse) = (&race.horses[i], &race.horses[pm]);
             // No PaceUpEx before the July 2026 update (as in the Nige branch).
-            if !race.data.era.pre_2026_07_courses && pm_horse.cur_order < me.cur_order && me.horse_data.running_style < pm_horse.horse_data.running_style {
+            if !race.data.era.pre_2026_07_courses
+                && pm_horse.cur_order < me.cur_order
+                && me.horse_data.running_style < pm_horse.horse_data.running_style
+            {
                 return PositionKeepMode::PaceUpEx;
             }
-            let (min, max) = calc_offset_distance(&race.data.param.PositionKeep, course_distance, running_style);
+            let (min, max) = calc_offset_distance(
+                &race.data.param.PositionKeep,
+                course_distance,
+                running_style,
+            );
             let gap = pm_horse.distance - me.distance;
             if gap < min {
                 if pm != i {
@@ -304,7 +375,9 @@ fn calc_keep_mode(race: &mut Race, i: usize) -> PositionKeepMode {
 /// Wiz roll: one `GetRandom(100f)`, success iff `r < log10(Wiz * 0.1) * val1`.
 fn wiz_roll(race: &mut Race, i: usize, val1: f32) -> bool {
     let r = race.rng.random_float(100.0);
-    let per = crate::sim::util::mathf_log10(stats::wiz_for(&race.horses[i], crate::api::wiz_mechanic::POSITION_KEEP) * 0.1) * val1;
+    let per = crate::sim::util::mathf_log10(
+        stats::wiz_for(&race.horses[i], crate::api::wiz_mechanic::POSITION_KEEP) * 0.1,
+    ) * val1;
     !(per <= r)
 }
 
@@ -348,7 +421,8 @@ fn pacemaker_distance_diff(race: &mut Race, i: usize) -> f32 {
 
 fn has_speed_up_skill_value(race: &Race, i: usize) -> bool {
     let m = &race.horses[i].skill_modifier_receiver;
-    m.apply_modifier(SkillModifierParam::CurrentSpeed, 0.0) > 0.0 || m.apply_modifier(SkillModifierParam::TargetSpeed, 0.0) > 0.0
+    m.apply_modifier(SkillModifierParam::CurrentSpeed, 0.0) > 0.0
+        || m.apply_modifier(SkillModifierParam::TargetSpeed, 0.0) > 0.0
 }
 
 /// Tries to start mode `idx`, with the wiz roll only when not rushed. All of position keep's RNG happens here.
@@ -366,14 +440,22 @@ fn try_start(race: &mut Race, i: usize, idx: usize, with_wiz_roll: bool) -> bool
             if check_distance_diff_behind(race, i) {
                 return false;
             }
-            let val1 = if oonige { kp.PositionKeepSpeedUpStartPerVal1Oonige } else { kp.PositionKeepSpeedUpStartPerVal1 };
+            let val1 = if oonige {
+                kp.PositionKeepSpeedUpStartPerVal1Oonige
+            } else {
+                kp.PositionKeepSpeedUpStartPerVal1
+            };
             if with_wiz_roll && !wiz_roll(race, i, val1) {
                 return false;
             }
             new.end_distance = end;
         }
         PositionKeepStrategyKind::Overtake => {
-            let val1 = if oonige { kp.PositionKeepOvertakeStartPerVal1Oonige } else { kp.PositionKeepOvertakeStartPerVal1 };
+            let val1 = if oonige {
+                kp.PositionKeepOvertakeStartPerVal1Oonige
+            } else {
+                kp.PositionKeepOvertakeStartPerVal1
+            };
             if with_wiz_roll && !wiz_roll(race, i, val1) {
                 return false;
             }
@@ -401,7 +483,9 @@ fn try_start(race: &mut Race, i: usize, idx: usize, with_wiz_roll: bool) -> bool
             let post_july = !data.era.pre_2026_07_courses;
             if mid && post_july {
                 // Evaluated in f64 as one expression.
-                max = ((max as f64 - min as f64) * clamp01(kp.PositionKeepPaceUpDownDistanceDiffMaxCoef) as f64 + min as f64) as f32;
+                max = ((max as f64 - min as f64)
+                    * clamp01(kp.PositionKeepPaceUpDownDistanceDiffMaxCoef) as f64
+                    + min as f64) as f32;
             }
             ps.distance_diff_min = min;
             ps.distance_diff_max = max;
@@ -426,7 +510,9 @@ fn check_end(race: &mut Race, i: usize, idx: usize) -> bool {
     let dist = race.horses[i].distance;
     match s.kind {
         PositionKeepStrategyKind::Null => true,
-        PositionKeepStrategyKind::SpeedUp => check_distance_diff_behind(race, i) || dist >= s.end_distance,
+        PositionKeepStrategyKind::SpeedUp => {
+            check_distance_diff_behind(race, i) || dist >= s.end_distance
+        }
         PositionKeepStrategyKind::Overtake => {
             if s.end_distance <= dist {
                 return true;
@@ -479,8 +565,18 @@ pub fn is_position_keep(h: &Horse) -> bool {
 /// `strategies[k]` always has mode k, so the mode follows from the index alone.
 pub fn position_keep_mode(h: &Horse) -> PositionKeepMode {
     use PositionKeepMode as M;
-    const MODES: [M; 6] = [M::Null, M::SpeedUp, M::Overtake, M::PaceUp, M::PaceDown, M::PaceUpEx];
-    MODES.get(h.ai.position_keep.cur_strategy).copied().unwrap_or(M::Null)
+    const MODES: [M; 6] = [
+        M::Null,
+        M::SpeedUp,
+        M::Overtake,
+        M::PaceUp,
+        M::PaceDown,
+        M::PaceUpEx,
+    ];
+    MODES
+        .get(h.ai.position_keep.cur_strategy)
+        .copied()
+        .unwrap_or(M::Null)
 }
 
 pub fn position_keep_base_target_speed_multiply(h: &Horse) -> f32 {
@@ -519,8 +615,17 @@ mod tests {
         assert_eq!(pk.strategies[3].continue_distance, 83.0);
         let kp = &race.data.param.PositionKeep;
         let (min, max) = calc_offset_distance(kp, 2000, RunningStyle::Sashi);
-        assert_eq!((min, max), (1.8 * kp.PositionKeepPaceUpDownDistanceDiffMinSashi, 1.8 * kp.PositionKeepPaceUpDownDistanceDiffMaxSashi));
-        assert_eq!(calc_offset_distance(kp, 1000, RunningStyle::Senko).0, kp.PositionKeepPaceUpDownDistanceDiffMinSenko);
+        assert_eq!(
+            (min, max),
+            (
+                1.8 * kp.PositionKeepPaceUpDownDistanceDiffMinSashi,
+                1.8 * kp.PositionKeepPaceUpDownDistanceDiffMaxSashi
+            )
+        );
+        assert_eq!(
+            calc_offset_distance(kp, 1000, RunningStyle::Senko).0,
+            kp.PositionKeepPaceUpDownDistanceDiffMinSenko
+        );
     }
 
     #[test]
@@ -536,19 +641,39 @@ mod tests {
         assert!(ok > 0 && ng > 0);
         // Rushed (no lot): no wiz roll, always starts, one range draw.
         let mut race = setup(20.0, 7);
-        assert!(try_start(&mut race, 1, PositionKeepMode::PaceUp as usize, false));
+        assert!(try_start(
+            &mut race,
+            1,
+            PositionKeepMode::PaceUp as usize,
+            false
+        ));
         assert_eq!(race.rng.draws(), 1);
-        let PositionKeepStrategyKind::PaceUp(ps) = race.horses[1].ai.position_keep.strategies[3].kind else { panic!() };
-        assert!(ps.pace_adjust_target_distance_diff >= ps.distance_diff_min && ps.pace_adjust_target_distance_diff <= ps.distance_diff_max);
+        let PositionKeepStrategyKind::PaceUp(ps) =
+            race.horses[1].ai.position_keep.strategies[3].kind
+        else {
+            panic!()
+        };
+        assert!(
+            ps.pace_adjust_target_distance_diff >= ps.distance_diff_min
+                && ps.pace_adjust_target_distance_diff <= ps.distance_diff_max
+        );
     }
 
     #[test]
     fn first_nige_behind_a_leader_speeds_up() {
         // Before the July 2026 update: a Nige behind a Sashi leader is still the first Nige → SpeedUp, not Overtake.
         let mut race = setup(2.0, 3);
-        let s = std::fs::read_to_string(format!("{}/race_paramdefine.json", crate::data::DATA_DIR)).unwrap();
-        let era = crate::data::DataEra { skill_snapshot: None, pre_2026_07_courses: true };
-        race.data = Box::leak(Box::new(crate::data::GameData { param: serde_json::from_str(&s).unwrap(), era, ..Default::default() }));
+        let s = std::fs::read_to_string(format!("{}/race_paramdefine.json", crate::data::DATA_DIR))
+            .unwrap();
+        let era = crate::data::DataEra {
+            skill_snapshot: None,
+            pre_2026_07_courses: true,
+        };
+        race.data = Box::leak(Box::new(crate::data::GameData {
+            param: serde_json::from_str(&s).unwrap(),
+            era,
+            ..Default::default()
+        }));
         race.horses[0].horse_data.running_style = RunningStyle::Sashi;
         race.horses[1].horse_data.running_style = RunningStyle::Nige;
         for i in 0..2 {
@@ -569,7 +694,10 @@ mod tests {
         let mut race = setup(20.0, 3);
         update(&mut race, 0, 0.0666); // 20 m >= 4.5 m: already far enough ahead → no draw
         assert_eq!(race.rng.draws(), 0);
-        assert_eq!(race.horses[0].ai.position_keep.check_start_interval_sec, 2.0);
+        assert_eq!(
+            race.horses[0].ai.position_keep.check_start_interval_sec,
+            2.0
+        );
     }
 
     #[test]
@@ -581,10 +709,16 @@ mod tests {
         assert_eq!(calc_keep_mode(&mut race, 0), PositionKeepMode::SpeedUp);
         update(&mut race, 0, 0.0666);
         assert_eq!(race.rng.draws(), 1);
-        assert_eq!(race.horses[0].ai.position_keep.check_start_interval_sec, 2.0);
+        assert_eq!(
+            race.horses[0].ai.position_keep.check_start_interval_sec,
+            2.0
+        );
         update(&mut race, 1, 0.0666);
         assert_eq!(race.rng.draws(), 2);
-        assert_eq!(position_keep_mode(&race.horses[1]), PositionKeepMode::PaceDown);
+        assert_eq!(
+            position_keep_mode(&race.horses[1]),
+            PositionKeepMode::PaceDown
+        );
         assert_eq!(race.horses[1].position_keep_count, 1);
         // Gap reaches the target → mode ends, 1 s cooldown.
         race.horses[1].distance = 250.0;
@@ -603,16 +737,29 @@ mod tests {
         race.horses[1].ai.temptation.mode = TemptationMode::PositionNige;
         check_temptation(&mut race, 1);
         let pk = &race.horses[1].ai.position_keep;
-        assert!(matches!(pk.keep_rule, KeepRule::Nige { is_force_speed_up: true }));
+        assert!(matches!(
+            pk.keep_rule,
+            KeepRule::Nige {
+                is_force_speed_up: true
+            }
+        ));
         assert_eq!((pk.cool_down_sec, pk.check_start_interval_sec), (0.0, 0.0));
-        let PositionKeepStrategyKind::PaceUp(ps) = pk.strategies[3].kind else { panic!() };
+        let PositionKeepStrategyKind::PaceUp(ps) = pk.strategies[3].kind else {
+            panic!()
+        };
         assert_eq!(ps.running_style, RunningStyle::Nige);
         assert_eq!(calc_keep_mode(&mut race, 1), PositionKeepMode::SpeedUp);
         // Rush ends: back to the real style's PaceAdjust calculator.
         race.horses[1].ai.temptation.is_temptation = false;
         check_temptation(&mut race, 1);
         let pk = &race.horses[1].ai.position_keep;
-        assert!(matches!(pk.keep_rule, KeepRule::PaceAdjust { running_style: RunningStyle::Sashi, .. }));
+        assert!(matches!(
+            pk.keep_rule,
+            KeepRule::PaceAdjust {
+                running_style: RunningStyle::Sashi,
+                ..
+            }
+        ));
         assert_eq!(race.rng.draws(), 0);
     }
 }

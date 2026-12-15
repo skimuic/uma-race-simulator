@@ -190,7 +190,8 @@
  "arms": [
   {
    "name": "open",
-   "runaway_ban": false
+   "runaway_ban": false,
+   "max_runaways_per_race": 4
   },
   {
    "name": "ban",

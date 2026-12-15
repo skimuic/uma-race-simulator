@@ -11,7 +11,7 @@ pub mod pacemaker;
 pub mod position_keep;
 pub mod temptation;
 
-use crate::sim::ai::around::{AroundHorses, Visibility, MAX_HORSES};
+use crate::sim::ai::around::{AroundHorses, MAX_HORSES, Visibility};
 use crate::sim::ai::lane::{ActiveLanePlanner, FixedLane, LanePlanner};
 use crate::sim::ai::overtake::OvertakeTargets;
 use crate::sim::ai::position_keep::PositionKeep;
@@ -19,7 +19,7 @@ use crate::sim::ai::temptation::Temptation;
 use crate::sim::defs::last_spurt_calc_result;
 use crate::sim::horse::Horse;
 use crate::sim::physics::conserve_power::ConservePower;
-use crate::sim::physics::speed::{target_speed_with_skill, BaseTargetSpeeds, TargetSpeed};
+use crate::sim::physics::speed::{BaseTargetSpeeds, TargetSpeed, target_speed_with_skill};
 use crate::sim::race::Race;
 
 /// Per-horse AI state. References to other horses (`block_horse`, `near_horses`, the overtake list, ...) are
@@ -121,7 +121,10 @@ pub fn create_ai(race: &mut Race, i: usize) {
     let c = TargetSpeed::new(race, i); // RNG
     race.horses[i].ai.target_speed_calc = c;
     let n_around = race.horses[i].ai.around_horses.len();
-    race.horses[i].ai.visibility = Visibility { visible_horses: vec![0; n_around], visible_horse_count: 0 };
+    race.horses[i].ai.visibility = Visibility {
+        visible_horses: vec![0; n_around],
+        visible_horse_count: 0,
+    };
     let c = BaseTargetSpeeds::new(race);
     race.horses[i].ai.base_target_speeds = c;
     let h = &mut race.horses[i];

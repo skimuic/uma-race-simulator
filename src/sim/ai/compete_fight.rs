@@ -1,8 +1,8 @@
 //! Dueling (追い比べ): two horses side by side late in the race push each other on.
 
 use crate::api::event_kind;
-use crate::sim::race::Race;
 use crate::sim::physics::stats;
+use crate::sim::race::Race;
 use crate::sim::record;
 
 /// Dueling update (after the overlap and spot struggle updates, before the pacemaker). Reads the candidate lists
@@ -31,14 +31,18 @@ pub fn update(race: &mut Race) {
         if h.is_compete_fight || h.compete_fight_count > 0 {
             continue;
         }
-        let partner = h.compete_fight_near.iter().map(|&k| h.ai.around_horses[k]).find(|a| {
-            let o = &race.horses[a.info];
-            a.compete_fight_candidate_continue_time >= p.TargetContinueTime
-                && a.speed_gap_abs < p.SpeedGap
-                && hp_ok(h, p.HpPer2)
-                && hp_ok(o, p.HpPer2)
-                && ((h.cur_order as f32) < top || (o.cur_order as f32) < top)
-        });
+        let partner = h
+            .compete_fight_near
+            .iter()
+            .map(|&k| h.ai.around_horses[k])
+            .find(|a| {
+                let o = &race.horses[a.info];
+                a.compete_fight_candidate_continue_time >= p.TargetContinueTime
+                    && a.speed_gap_abs < p.SpeedGap
+                    && hp_ok(h, p.HpPer2)
+                    && hp_ok(o, p.HpPer2)
+                    && ((h.cur_order as f32) < top || (o.cur_order as f32) < top)
+            });
         let Some(a) = partner else { continue };
         let o = a.info;
         if !race.horses[o].is_compete_fight && race.horses[o].compete_fight_count > 0 {
@@ -47,7 +51,12 @@ pub fn update(race: &mut Race) {
         let g = if race.horses[o].is_compete_fight {
             race.horses[o].compete_fight_group
         } else {
-            race.horses.iter().map(|h| h.compete_fight_group).max().unwrap_or(-1) + 1
+            race.horses
+                .iter()
+                .map(|h| h.compete_fight_group)
+                .max()
+                .unwrap_or(-1)
+                + 1
         };
         start(race, i, g);
         if !race.horses[o].is_compete_fight {
@@ -60,7 +69,8 @@ pub fn update(race: &mut Race) {
             continue;
         }
         let near = (0..n).any(|j| {
-            j != i && race.horses[j].compete_fight_group == h.compete_fight_group
+            j != i
+                && race.horses[j].compete_fight_group == h.compete_fight_group
                 && (race.horses[j].distance - h.distance).abs() <= p.TargetContinueDistance
         });
         if !near || h.hp < h.max_hp * p.HpPer as f32 * 0.01 {
@@ -86,7 +96,9 @@ pub fn add_target_speed(race: &Race, i: usize) -> f32 {
         return 0.0;
     }
     let p = &race.data.param.CompeteFight;
-    h.pow_memo.pow(p.AddParam1Coef1 * stats::guts(h), p.AddParam1Coef2) * p.AddParam1Coef3
+    h.pow_memo
+        .pow(p.AddParam1Coef1 * stats::guts(h), p.AddParam1Coef2)
+        * p.AddParam1Coef3
 }
 
 /// Accel add while dueling: `Pow(AddParam2Coef1 * Guts, AddParam2Coef2) * AddParam2Coef3`.
@@ -96,5 +108,7 @@ pub fn add_accel(race: &Race, i: usize) -> f32 {
         return 0.0;
     }
     let p = &race.data.param.CompeteFight;
-    h.pow_memo.pow(p.AddParam2Coef1 * stats::guts(h), p.AddParam2Coef2) * p.AddParam2Coef3
+    h.pow_memo
+        .pow(p.AddParam2Coef1 * stats::guts(h), p.AddParam2Coef2)
+        * p.AddParam2Coef3
 }

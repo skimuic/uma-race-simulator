@@ -35,7 +35,14 @@ impl DistanceInit {
     /// Windows that may fail at construction and are retried after each update until they succeed.
     pub(super) fn retries_in_update(self) -> bool {
         use DistanceInit::*;
-        matches!(self, StraightRandom | WhileInStraightRandom | LastStraightRandom | CornerRandom | FinalCornerRandom)
+        matches!(
+            self,
+            StraightRandom
+                | WhileInStraightRandom
+                | LastStraightRandom
+                | CornerRandom
+                | FinalCornerRandom
+        )
     }
 }
 
@@ -91,15 +98,29 @@ fn lot_window(race: &mut Race, w: &mut DistanceWindow, min: f32, max: f32) {
     w.distance_max = s + DISTANCE_RANGE;
 }
 
-pub(super) fn init_distance(race: &mut Race, init: DistanceInit, value_rh: i32, w: &mut DistanceWindow) {
+pub(super) fn init_distance(
+    race: &mut Race,
+    init: DistanceInit,
+    value_rh: i32,
+    w: &mut DistanceWindow,
+) {
     use DistanceInit::*;
     match init {
         // A random slope of that type.
         UpSlopeRandom | DownSlopeRandom => {
             w.is_initialized = true;
-            let st = if init == UpSlopeRandom { crate::sim::defs::SlopeType::Up } else { crate::sim::defs::SlopeType::Down };
-            let arr: Vec<(f32, f32)> =
-                race.course.slopes.iter().filter(|s| s.slope_type == st).map(|s| (s.start_distance, s.end_distance)).collect();
+            let st = if init == UpSlopeRandom {
+                crate::sim::defs::SlopeType::Up
+            } else {
+                crate::sim::defs::SlopeType::Down
+            };
+            let arr: Vec<(f32, f32)> = race
+                .course
+                .slopes
+                .iter()
+                .filter(|s| s.slope_type == st)
+                .map(|s| (s.start_distance, s.end_distance))
+                .collect();
             w.has_distance = !arr.is_empty();
             if arr.is_empty() {
                 return;
@@ -109,7 +130,12 @@ pub(super) fn init_distance(race: &mut Race, init: DistanceInit, value_rh: i32, 
         }
         // Within furlong `value_rh`.
         FurlongRandom => {
-            lot_window(race, w, value_rh as f32 * 200.0, (value_rh + 1) as f32 * 200.0);
+            lot_window(
+                race,
+                w,
+                value_rh as f32 * 200.0,
+                (value_rh + 1) as f32 * 200.0,
+            );
             w.is_initialized = true;
         }
         // Within a random one of the phases Start, MiddleRun, End.
@@ -150,11 +176,19 @@ pub(super) fn init_distance(race: &mut Race, init: DistanceInit, value_rh: i32, 
         LastStraightRandom => {
             w.is_initialized = true;
             w.has_distance = false;
-            let Some((fc_start, _)) = calc_final_corner_distance(race) else { return };
+            let Some((fc_start, _)) = calc_final_corner_distance(race) else {
+                return;
+            };
             if race.course.straights.is_empty() {
                 return;
             }
-            let found = race.course.straights.iter().rev().find(|s| s.start_distance >= fc_start).copied();
+            let found = race
+                .course
+                .straights
+                .iter()
+                .rev()
+                .find(|s| s.start_distance >= fc_start)
+                .copied();
             if let Some(s) = found {
                 lot_window(race, w, s.start_distance, s.end_distance);
             }
@@ -186,7 +220,9 @@ pub(super) fn init_distance(race: &mut Race, init: DistanceInit, value_rh: i32, 
             let (lo, hi) = phase_window(race, value_rh);
             let mid = (hi - lo) * 0.5 + lo;
             let max_start = hi - DISTANCE_RANGE;
-            let r = race.rng.random_float_range(mid, if mid > max_start { mid } else { max_start });
+            let r = race
+                .rng
+                .random_float_range(mid, if mid > max_start { mid } else { max_start });
             w.distance_min = r;
             w.distance_max = r + DISTANCE_RANGE;
             w.is_initialized = true;
@@ -195,7 +231,9 @@ pub(super) fn init_distance(race: &mut Race, init: DistanceInit, value_rh: i32, 
         PhaseFirstHalfRandom => {
             let (lo, hi) = phase_window(race, value_rh);
             let max_start = ((hi - lo) * 0.5 + lo) - DISTANCE_RANGE;
-            let r = race.rng.random_float_range(lo, if lo > max_start { lo } else { max_start });
+            let r = race
+                .rng
+                .random_float_range(lo, if lo > max_start { lo } else { max_start });
             w.distance_min = r;
             w.distance_max = r + DISTANCE_RANGE;
             w.is_initialized = true;
@@ -206,17 +244,34 @@ pub(super) fn init_distance(race: &mut Race, init: DistanceInit, value_rh: i32, 
 /// all_corner_random windows: up to 4 picks among the course corners, each a random corner then a window in it. A
 /// corner with room left after the window stays a candidate (from the window's end); corners before it drop out.
 pub(super) fn all_corner_random_init(race: &mut Race, list: &mut Vec<(f32, f32)>) {
-    let mut l: Vec<(f32, f32)> = race.course.corners.iter().map(|c| (c.start_distance, c.end_distance)).collect();
+    let mut l: Vec<(f32, f32)> = race
+        .course
+        .corners
+        .iter()
+        .map(|c| (c.start_distance, c.end_distance))
+        .collect();
     for _ in 0..4 {
         if l.is_empty() {
             break;
         }
         let i = race.rng.random_int_range(0, l.len() as i32) as usize;
         let (c_start, c_end) = l[i];
-        let hi = if c_end - DISTANCE_RANGE < c_start { c_start } else { c_end - DISTANCE_RANGE };
+        let hi = if c_end - DISTANCE_RANGE < c_start {
+            c_start
+        } else {
+            c_end - DISTANCE_RANGE
+        };
         let s = race.rng.random_float_range(c_start, hi);
         list.push((s, s + DISTANCE_RANGE));
-        intro_sort(list, |a, b| if a.0 > b.0 { 1 } else if b.0 > a.0 { -1 } else { 0 });
+        intro_sort(list, |a, b| {
+            if a.0 > b.0 {
+                1
+            } else if b.0 > a.0 {
+                -1
+            } else {
+                0
+            }
+        });
         let ret_max = s + DISTANCE_RANGE;
         let c_start_now = if c_end - ret_max >= DISTANCE_RANGE {
             l[i].0 = ret_max;

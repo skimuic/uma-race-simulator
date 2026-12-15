@@ -40,8 +40,15 @@ fn design_tag(a: &Args, planned: u64, config_text: &str) -> Result<String, Strin
 }
 
 fn git(args: &[&str]) -> Option<String> {
-    let o = std::process::Command::new("git").arg("-C").arg(env!("CARGO_MANIFEST_DIR")).args(args).output().ok()?;
-    o.status.success().then(|| String::from_utf8_lossy(&o.stdout).trim().to_string())
+    let o = std::process::Command::new("git")
+        .arg("-C")
+        .arg(env!("CARGO_MANIFEST_DIR"))
+        .args(args)
+        .output()
+        .ok()?;
+    o.status
+        .success()
+        .then(|| String::from_utf8_lossy(&o.stdout).trim().to_string())
 }
 
 /// Hash over every file under `dir` (sorted relative paths and contents): course paths, course events, skill history,
@@ -54,7 +61,13 @@ fn dir_manifest_hash(dir: &Path) -> String {
             if p.is_dir() {
                 walk(base, &p, out);
             } else {
-                out.push((p.strip_prefix(base).unwrap_or(&p).to_string_lossy().replace('\\', "/"), p));
+                out.push((
+                    p.strip_prefix(base)
+                        .unwrap_or(&p)
+                        .to_string_lossy()
+                        .replace('\\', "/"),
+                    p,
+                ));
             }
         }
     }
@@ -84,7 +97,8 @@ fn main() {
 
 fn real_main() -> Result<(), String> {
     let a = parse()?;
-    let text = std::fs::read_to_string(&a.config).map_err(|e| format!("{}: {e}", a.config.display()))?;
+    let text =
+        std::fs::read_to_string(&a.config).map_err(|e| format!("{}: {e}", a.config.display()))?;
     if a.cmd == "draft" || a.cmd == "draft-plan" {
         return draft_main(&a, &text);
     }
@@ -95,9 +109,19 @@ fn real_main() -> Result<(), String> {
     let plan = experiment::plan(&cfg)?;
     if a.cmd == "plan" {
         println!("race cells {}, races {}", plan.race_cells, plan.race_races);
-        println!("match cells {}, races at most {}", plan.match_cells, plan.match_races_max);
-        println!("counterfactual races {}, rng intervention races {}", plan.counterfactual_races, plan.rng_intervention_races);
-        println!("total races at most {} (stamina solver at most {})", plan.total_max(), plan.stamina_races_max);
+        println!(
+            "match cells {}, races at most {}",
+            plan.match_cells, plan.match_races_max
+        );
+        println!(
+            "counterfactual races {}, rng intervention races {}",
+            plan.counterfactual_races, plan.rng_intervention_races
+        );
+        println!(
+            "total races at most {} (stamina solver at most {})",
+            plan.total_max(),
+            plan.stamina_races_max
+        );
         return Ok(());
     }
     let out = a.out.clone().ok_or("--out DIR is required")?;
@@ -111,8 +135,22 @@ fn real_main() -> Result<(), String> {
     };
     check_fresh_out(&out)?;
 
-    let (data, mut prov) = load_and_provenance(&a, &text, &design_tag, &cfg.label, &cfg.data_label, cfg.era_date.as_deref(), cfg.spot_struggle_entry)?;
-    prov.push("rules", format!("points={:?} target={} max_races={} team_size={}", cfg.rules.points, cfg.rules.target, cfg.rules.max_races, cfg.rules.team_size));
+    let (data, mut prov) = load_and_provenance(
+        &a,
+        &text,
+        &design_tag,
+        &cfg.label,
+        &cfg.data_label,
+        cfg.era_date.as_deref(),
+        cfg.spot_struggle_entry,
+    )?;
+    prov.push(
+        "rules",
+        format!(
+            "points={:?} target={} max_races={} team_size={}",
+            cfg.rules.points, cfg.rules.target, cfg.rules.max_races, cfg.rules.team_size
+        ),
+    );
     prov.push("race_type", cfg.race_type);
     prov.push("base_seed", cfg.base_seed);
 
@@ -124,21 +162,46 @@ fn real_main() -> Result<(), String> {
         let mut s = prov.header();
         s.push_str("course,style,stamina,share,n\n");
         for r in &rows {
-            s.push_str(&format!("{},{},{},{:.4},{}\n", r.course, r.style.name(), r.stamina.map_or("none".into(), |v| v.to_string()), r.share, r.n));
+            s.push_str(&format!(
+                "{},{},{},{:.4},{}\n",
+                r.course,
+                r.style.name(),
+                r.stamina.map_or("none".into(), |v| v.to_string()),
+                r.share,
+                r.n
+            ));
         }
         std::fs::write(out.join("stamina.csv"), s).map_err(|e| e.to_string())?;
-        println!("stamina: {} rows in {:.1}s -> {}", rows.len(), t.elapsed().as_secs_f64(), out.join("stamina.csv").display());
+        println!(
+            "stamina: {} rows in {:.1}s -> {}",
+            rows.len(),
+            t.elapsed().as_secs_f64(),
+            out.join("stamina.csv").display()
+        );
     } else {
         let n = experiment::run(&cfg, &data, &prov, &out, a.threads).map_err(|e| e.to_string())?;
         let secs = t.elapsed().as_secs_f64();
-        println!("{n} races in {secs:.1}s ({:.2} ms/race wall, {} threads) -> {}", secs * 1e3 / n.max(1) as f64, a.threads, out.display());
+        println!(
+            "{n} races in {secs:.1}s ({:.2} ms/race wall, {} threads) -> {}",
+            secs * 1e3 / n.max(1) as f64,
+            a.threads,
+            out.display()
+        );
     }
     std::fs::write(out.join("provenance.txt"), prov.header()).map_err(|e| e.to_string())?;
     Ok(())
 }
 
 /// Loads game data with the spot struggle switch applied and starts the provenance header.
-fn load_and_provenance(a: &Args, text: &str, design_tag: &str, label: &str, data_label: &str, era_date: Option<&str>, spot: SpotStruggleEntry) -> Result<(GameData, Provenance), String> {
+fn load_and_provenance(
+    a: &Args,
+    text: &str,
+    design_tag: &str,
+    label: &str,
+    data_label: &str,
+    era_date: Option<&str>,
+    spot: SpotStruggleEntry,
+) -> Result<(GameData, Provenance), String> {
     let era = match era_date {
         None => DataEra::current(),
         Some(d) => DataEra::for_date(d)?,
@@ -152,17 +215,32 @@ fn load_and_provenance(a: &Args, text: &str, design_tag: &str, label: &str, data
     prov.push("design_tag", design_tag);
     prov.push("engine_commit", env!("UMA_BUILD_COMMIT"));
     prov.push("engine_dirty", env!("UMA_BUILD_DIRTY"));
-    prov.push("checkout_commit_at_run", git(&["rev-parse", "HEAD"]).unwrap_or("unknown".into()));
-    prov.push("executable_fnv64", std::env::current_exe().map_or("unknown".into(), |p| file_hash(&p)));
+    prov.push(
+        "checkout_commit_at_run",
+        git(&["rev-parse", "HEAD"]).unwrap_or("unknown".into()),
+    );
+    prov.push(
+        "executable_fnv64",
+        std::env::current_exe().map_or("unknown".into(), |p| file_hash(&p)),
+    );
     prov.push("data_dir_manifest_fnv64", dir_manifest_hash(&a.data_dir));
     prov.push("data_label", data_label);
-    prov.push("data_master_sim_db_fnv64", file_hash(&a.data_dir.join("master_sim.db")));
-    prov.push("data_paramdefine_fnv64", file_hash(&a.data_dir.join("race_paramdefine.json")));
+    prov.push(
+        "data_master_sim_db_fnv64",
+        file_hash(&a.data_dir.join("master_sim.db")),
+    );
+    prov.push(
+        "data_paramdefine_fnv64",
+        file_hash(&a.data_dir.join("race_paramdefine.json")),
+    );
     prov.push("era", era_date.unwrap_or("current"));
     prov.push("spot_struggle_entry", format!("{spot:?}"));
     prov.push("spot_struggle_entry_gap_m", gap);
     prov.push("spot_struggle_entry_gap_game_data_m", game_gap);
-    prov.push("spot_struggle_exit_gap_m", data.param.CompeteTop.DistanceGap2);
+    prov.push(
+        "spot_struggle_exit_gap_m",
+        data.param.CompeteTop.DistanceGap2,
+    );
     prov.push("seed_scheme", "splitmix64 race_key(base_seed, tag, i, j, 0); engine seed = key>>33 & 0x7fffffff; see docs/draft5v5.md");
     prov.push("config_fnv64", format!("{:016x}", fnv1a64(text.as_bytes())));
     prov.push("config_file", a.config.display());
@@ -183,21 +261,56 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
     let design_tag = design_tag(a, planned, text)?;
     let out = a.out.clone().ok_or("--out DIR is required")?;
     check_fresh_out(&out)?;
-    let (data, mut prov) = load_and_provenance(a, text, &design_tag, &cfg.label, &cfg.data_label, cfg.era_date.as_deref(), cfg.spot_struggle_entry)?;
-    prov.push("rules", format!("points={:?} target={} max_races={} team_size={}", cfg.rules.points, cfg.rules.target, cfg.rules.max_races, cfg.rules.team_size));
+    let (data, mut prov) = load_and_provenance(
+        a,
+        text,
+        &design_tag,
+        &cfg.label,
+        &cfg.data_label,
+        cfg.era_date.as_deref(),
+        cfg.spot_struggle_entry,
+    )?;
+    prov.push(
+        "rules",
+        format!(
+            "points={:?} target={} max_races={} team_size={}",
+            cfg.rules.points, cfg.rules.target, cfg.rules.max_races, cfg.rules.team_size
+        ),
+    );
     prov.push("motivation", cfg.motivation);
     prov.push("roster_model", &cfg.roster_model);
     prov.push("first_side", format!("{:?}", cfg.first_side));
     prov.push("arabian_rule", format!("{:?}", cfg.map_rules.arabian));
+    prov.push(
+        "tiebreaker_weights",
+        format!(
+            "exclude_dirt_sprint={} dirt_weight={}",
+            cfg.tiebreaker_weights.exclude_dirt_sprint, cfg.tiebreaker_weights.dirt_weight
+        ),
+    );
     prov.push("map_reference", format!("{:?}", cfg.map_reference));
-    prov.push("conditions", if cfg.conditions.is_empty() { "fixed per map".to_string() } else { format!("{} weighted rows, drawn per (match, map)", cfg.conditions.len()) });
+    prov.push(
+        "conditions",
+        if cfg.conditions.is_empty() {
+            "fixed per map".to_string()
+        } else {
+            format!(
+                "{} weighted rows, drawn per (match, map)",
+                cfg.conditions.len()
+            )
+        },
+    );
     prov.push("race_type", cfg.race_type);
     prov.push("base_seed", cfg.base_seed);
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     std::fs::write(out.join("config.json"), text).map_err(|e| e.to_string())?;
     let t = Instant::now();
     let n = draftsim::run_all(&cfg, &data, &prov, &out, a.threads).map_err(|e| e.to_string())?;
-    println!("draft: {n} races in {:.1}s -> {}", t.elapsed().as_secs_f64(), out.display());
+    println!(
+        "draft: {n} races in {:.1}s -> {}",
+        t.elapsed().as_secs_f64(),
+        out.display()
+    );
     std::fs::write(out.join("provenance.txt"), prov.header()).map_err(|e| e.to_string())?;
     Ok(())
 }

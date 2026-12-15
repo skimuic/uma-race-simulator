@@ -35,8 +35,16 @@ fn coef_by<T>(a: &[T], f: impl Fn(&T) -> bool, c: impl Fn(&T) -> f32) -> f32 {
 pub fn on_compete_top_start(race: &mut Race, i: usize) {
     let cp = &race.data.param.ConservePower;
     let c = &mut race.horses[i].ai.conserve_power;
-    c.conserved_power *= coef_by(&cp.ConservePowerDecreaseCoefArray, |x| x.Mode == 3, |x| x.Coef);
-    c.activity_coef *= coef_by(&cp.ConservePowerDecreaseAccelCoefArray, |x| x.Mode == 3, |x| x.Coef);
+    c.conserved_power *= coef_by(
+        &cp.ConservePowerDecreaseCoefArray,
+        |x| x.Mode == 3,
+        |x| x.Coef,
+    );
+    c.activity_coef *= coef_by(
+        &cp.ConservePowerDecreaseAccelCoefArray,
+        |x| x.Mode == 3,
+        |x| x.Coef,
+    );
 }
 
 impl ConservePower {
@@ -45,12 +53,20 @@ impl ConservePower {
     pub fn new(race: &Race, i: usize) -> ConservePower {
         let h = &race.horses[i];
         let rp = h.horse_data.race_param;
-        let skill_add = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::Power, 0.0);
+        let skill_add = h
+            .skill_modifier_receiver
+            .apply_modifier(SkillModifierParam::Power, 0.0);
         let power_stat = rp.base_pow + 0.5 * (rp.raw_pow - 1200).max(0) as f32 + skill_add;
         // From the July 2026 update on.
-        let muted = race.input.horses[i].muted_mechanics & crate::api::mechanic::CONSERVE_POWER != 0;
+        let muted =
+            race.input.horses[i].muted_mechanics & crate::api::mechanic::CONSERVE_POWER != 0;
         let is_active = power_stat > 1200.0 && !race.data.era.pre_2026_07_courses && !muted;
-        ConservePower { is_active, power_stat, activity_coef: 1.0, ..Default::default() }
+        ConservePower {
+            is_active,
+            power_stat,
+            activity_coef: 1.0,
+            ..Default::default()
+        }
     }
 }
 
@@ -79,28 +95,54 @@ pub fn update(race: &mut Race, i: usize, dt: f32) {
         if last_spurt::is_last_spurt(&race.horses[i]) {
             c.is_released = true;
             let dtype = race.info.course_distance_type;
-            let dcoef = coef_by(&cp.ReleaseConservePowerActivityTimeDistanceTypeCoefArray, |x| x.DistanceType == dtype, |x| x.Coef);
+            let dcoef = coef_by(
+                &cp.ReleaseConservePowerActivityTimeDistanceTypeCoefArray,
+                |x| x.DistanceType == dtype,
+                |x| x.Coef,
+            );
             let dist = race.info.race_course_set.distance as f32;
-            let duration = c.conserved_power * dist.sqrt() * dcoef / cp.ReleaseConservePowerActivityTimeCoef;
+            let duration =
+                c.conserved_power * dist.sqrt() * dcoef / cp.ReleaseConservePowerActivityTimeCoef;
             if duration >= cp.ConservePowerReleasableActivityTimeThreshold {
                 let style = race.horses[i].horse_data.running_style as i32;
-                let scoef = coef_by(&cp.ReleaseConservePowerAccelRunningStyleAndDistanceTypeCoefArray,
-                    |x| x.RunningStyle == style && x.DistanceType == dtype, |x| x.Coef);
-                c.accel_value = ((c.power_stat - 1200.0) * cp.ReleaseConservePowerDeclCoef).sqrt() * cp.ReleaseConservePowerAccelCoef * scoef * c.activity_coef;
+                let scoef = coef_by(
+                    &cp.ReleaseConservePowerAccelRunningStyleAndDistanceTypeCoefArray,
+                    |x| x.RunningStyle == style && x.DistanceType == dtype,
+                    |x| x.Coef,
+                );
+                c.accel_value = ((c.power_stat - 1200.0) * cp.ReleaseConservePowerDeclCoef).sqrt()
+                    * cp.ReleaseConservePowerAccelCoef
+                    * scoef
+                    * c.activity_coef;
                 c.remain_time = duration + dt;
                 let t = race.recorder.cur_time;
-                record::add_horse_event(race, event_kind::CONSERVE_POWER_RELEASE, race.horses[i].horse_data.horse_index as usize, t);
+                record::add_horse_event(
+                    race,
+                    event_kind::CONSERVE_POWER_RELEASE,
+                    race.horses[i].horse_data.horse_index as usize,
+                    t,
+                );
             }
         } else {
             let mode = position_keep::position_keep_mode(&race.horses[i]);
             let tempt = race.horses[i].ai.temptation.is_temptation;
             // Entering rushed (decrease mode 4; the spot struggle's mode 3 is `on_compete_top_start`).
             if tempt && !c.is_temptation_prev {
-                c.conserved_power *= coef_by(&cp.ConservePowerDecreaseCoefArray, |x| x.Mode == 4, |x| x.Coef);
-                c.activity_coef *= coef_by(&cp.ConservePowerDecreaseAccelCoefArray, |x| x.Mode == 4, |x| x.Coef);
+                c.conserved_power *= coef_by(
+                    &cp.ConservePowerDecreaseCoefArray,
+                    |x| x.Mode == 4,
+                    |x| x.Coef,
+                );
+                c.activity_coef *= coef_by(
+                    &cp.ConservePowerDecreaseAccelCoefArray,
+                    |x| x.Mode == 4,
+                    |x| x.Coef,
+                );
             }
             c.is_temptation_prev = tempt;
-            let blocked = tempt || race.horses[i].is_compete_top || !matches!(mode, PositionKeepMode::Null | PositionKeepMode::PaceDown);
+            let blocked = tempt
+                || race.horses[i].is_compete_top
+                || !matches!(mode, PositionKeepMode::Null | PositionKeepMode::PaceDown);
             if blocked {
                 c.cool_down = cp.ConservePowerDefaultCoolDownTime;
                 c.bank_timer = 0.0;
@@ -108,7 +150,9 @@ pub fn update(race: &mut Race, i: usize, dt: f32) {
                 if c.cool_down > 0.0 {
                     c.cool_down -= dt;
                 }
-                if c.cool_down > 0.0 || race.horses[i].distance >= race.horses[i].ai.position_keep.check_end_distance {
+                if c.cool_down > 0.0
+                    || race.horses[i].distance >= race.horses[i].ai.position_keep.check_end_distance
+                {
                     race.horses[i].ai.conserve_power = c;
                     return;
                 }
@@ -116,10 +160,22 @@ pub fn update(race: &mut Race, i: usize, dt: f32) {
                 if c.bank_timer >= 1.0 {
                     c.bank_timer -= 1.0;
                     // Increase mode: 1 = pace down, 2 = no position keep.
-                    let m = if mode == PositionKeepMode::PaceDown { 1 } else { 2 };
+                    let m = if mode == PositionKeepMode::PaceDown {
+                        1
+                    } else {
+                        2
+                    };
                     let style = race.horses[i].horse_data.running_style as i32;
-                    let k = coef_by(&cp.ConservePowerIncreaseCoefArray, |x| x.Mode == m, |x| x.Coef);
-                    let s = coef_by(&cp.ConservePowerRunningStyleCoefArray, |x| x.RunningStyle == style, |x| x.Coef);
+                    let k = coef_by(
+                        &cp.ConservePowerIncreaseCoefArray,
+                        |x| x.Mode == m,
+                        |x| x.Coef,
+                    );
+                    let s = coef_by(
+                        &cp.ConservePowerRunningStyleCoefArray,
+                        |x| x.RunningStyle == style,
+                        |x| x.Coef,
+                    );
                     c.conserved_power += k * s;
                 }
             }

@@ -21,9 +21,16 @@ pub struct Args {
 
 /// Parses `args` (without the program name). An option's value may not be empty or start with `-`, so
 /// `--prereg-tag --smoke` is an error instead of a tag named "--smoke".
-pub fn parse_from(args: &[String], default_threads: usize, default_data_dir: &Path) -> Result<Args, String> {
+pub fn parse_from(
+    args: &[String],
+    default_threads: usize,
+    default_data_dir: &Path,
+) -> Result<Args, String> {
     let mut it = args.iter();
-    let cmd = it.next().ok_or("usage: draft5v5 plan|run|stamina|draft|draft-plan <config.json> [options]")?.clone();
+    let cmd = it
+        .next()
+        .ok_or("usage: draft5v5 plan|run|stamina|draft|draft-plan <config.json> [options]")?
+        .clone();
     let config = PathBuf::from(it.next().ok_or("missing config path")?);
     let mut a = Args {
         cmd,
@@ -78,26 +85,43 @@ pub struct PreregManifest {
 
 /// A tag is `prereg-v<N>`.
 pub fn valid_tag(tag: &str) -> bool {
-    tag.strip_prefix("prereg-v").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    tag.strip_prefix("prereg-v")
+        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// Checks a main-run tag against `manifest_dir/<tag>.json`: the tag is well formed, the manifest exists and names it,
 /// its design commit is a full 40-hex hash, and the config's hash is one of the frozen configs. Returns the manifest.
-pub fn check_prereg(tag: &str, config_fnv64_hex: &str, manifest_dir: &Path) -> Result<PreregManifest, String> {
+pub fn check_prereg(
+    tag: &str,
+    config_fnv64_hex: &str,
+    manifest_dir: &Path,
+) -> Result<PreregManifest, String> {
     if !valid_tag(tag) {
         return Err(format!("--prereg-tag {tag:?}: expected prereg-v<N>"));
     }
     let p = manifest_dir.join(format!("{tag}.json"));
-    let text = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e} (no frozen manifest for {tag})", p.display()))?;
-    let m: PreregManifest = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", p.display()))?;
+    let text = std::fs::read_to_string(&p)
+        .map_err(|e| format!("{}: {e} (no frozen manifest for {tag})", p.display()))?;
+    let m: PreregManifest =
+        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", p.display()))?;
     if m.tag != tag {
         return Err(format!("{}: tag {:?} != {tag:?}", p.display(), m.tag));
     }
     if m.design_commit.len() != 40 || !m.design_commit.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(format!("{}: design_commit must be a full 40-hex commit", p.display()));
+        return Err(format!(
+            "{}: design_commit must be a full 40-hex commit",
+            p.display()
+        ));
     }
-    if !m.configs.values().any(|h| h.eq_ignore_ascii_case(config_fnv64_hex)) {
-        return Err(format!("config hash {config_fnv64_hex} is not frozen under {tag} ({})", p.display()));
+    if !m
+        .configs
+        .values()
+        .any(|h| h.eq_ignore_ascii_case(config_fnv64_hex))
+    {
+        return Err(format!(
+            "config hash {config_fnv64_hex} is not frozen under {tag} ({})",
+            p.display()
+        ));
     }
     Ok(m)
 }
@@ -108,7 +132,10 @@ pub fn check_fresh_out(out: &Path) -> Result<(), String> {
         Err(_) => Ok(()),
         Ok(mut d) => {
             if d.next().is_some() {
-                Err(format!("{} is not empty; use a new output directory", out.display()))
+                Err(format!(
+                    "{} is not empty; use a new output directory",
+                    out.display()
+                ))
             } else {
                 Ok(())
             }
@@ -141,14 +168,25 @@ mod tests {
     #[test]
     fn tags_and_manifests() {
         assert!(valid_tag("prereg-v1") && valid_tag("prereg-v12"));
-        assert!(!valid_tag("prereg-v") && !valid_tag("v1") && !valid_tag("--smoke") && !valid_tag("prereg-v1a"));
+        assert!(
+            !valid_tag("prereg-v")
+                && !valid_tag("v1")
+                && !valid_tag("--smoke")
+                && !valid_tag("prereg-v1a")
+        );
         let dir = std::env::temp_dir().join(format!("draft5v5-prereg-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        assert!(check_prereg("prereg-v1", "00", &dir).is_err(), "no manifest");
+        assert!(
+            check_prereg("prereg-v1", "00", &dir).is_err(),
+            "no manifest"
+        );
         let m = r#"{"tag":"prereg-v1","design_repo":"skimuic/runaway-paper","design_commit":"0123456789abcdef0123456789abcdef01234567","configs":{"main.json":"41221be9b174864a"}}"#;
         std::fs::write(dir.join("prereg-v1.json"), m).unwrap();
         assert!(check_prereg("prereg-v1", "41221BE9B174864A", &dir).is_ok());
-        assert!(check_prereg("prereg-v1", "deadbeefdeadbeef", &dir).is_err(), "config not frozen");
+        assert!(
+            check_prereg("prereg-v1", "deadbeefdeadbeef", &dir).is_err(),
+            "config not frozen"
+        );
         assert!(check_prereg("prereg-v2", "41221be9b174864a", &dir).is_err());
         assert!(check_fresh_out(&dir).is_err());
         assert!(check_fresh_out(&dir.join("nope")).is_ok());

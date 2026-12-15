@@ -1,17 +1,17 @@
 //! The field of horses: setup, overlap resolution, finish order and time clamp, end-of-frame caches and order
 //! queries. The per-frame update order is in [`crate::sim::tick`].
 
+use crate::rng::RaceRandom;
+use crate::sim::ai::order::Standings;
+use crate::sim::ai::{self, lane, temptation};
+use crate::sim::ai::{compete_top::CompeteTop, pacemaker::Pacemaker};
 use crate::sim::defs::RunningStyle;
 use crate::sim::horse::{self, HorseData};
-use crate::sim::ai::order::Standings;
+use crate::sim::physics::{conserve_power, stats};
 use crate::sim::race::Race;
-use crate::sim::ai::{compete_top::CompeteTop, pacemaker::Pacemaker};
+use crate::sim::skill;
 use crate::sim::skill::SkillDetailRef;
 use crate::sim::util::{approximately, f32_to_i32, intro_sort};
-use crate::sim::ai::{self, lane, temptation};
-use crate::sim::physics::{conserve_power, stats};
-use crate::sim::skill;
-use crate::rng::RaceRandom;
 
 #[derive(Clone, Debug, Default)]
 pub struct HorseTeamInfo {
@@ -92,7 +92,9 @@ pub fn init(race: &mut Race) {
 /// In horse order.
 pub fn cache_same_running_style_horses(race: &mut Race) {
     for s in 1..5 {
-        let horses: Vec<usize> = (0..race.horses.len()).filter(|&i| race.horses[i].horse_data.running_style as usize == s).collect();
+        let horses: Vec<usize> = (0..race.horses.len())
+            .filter(|&i| race.horses[i].horse_data.running_style as usize == s)
+            .collect();
         race.field.same_running_style_count[s] = horses.len() as i32;
         race.field.same_running_style_horses[s] = horses;
     }
@@ -115,13 +117,19 @@ pub fn create_team_info(race: &Race) -> Vec<HorseTeamInfo> {
         let team_id = h.horse_data.team_id;
         match groups.iter_mut().find(|g| g.team_id == team_id) {
             Some(g) => g.members.push(i),
-            None => groups.push(HorseTeamInfo { team_id, members: vec![i] }),
+            None => groups.push(HorseTeamInfo {
+                team_id,
+                members: vec![i],
+            }),
         }
     }
     groups.retain(|g| g.team_id != 0);
     for g in &mut groups {
         intro_sort(&mut g.members, |&a, &b| {
-            race.horses[a].horse_data.team_member_id.wrapping_sub(race.horses[b].horse_data.team_member_id)
+            race.horses[a]
+                .horse_data
+                .team_member_id
+                .wrapping_sub(race.horses[b].horse_data.team_member_id)
         });
     }
     groups
@@ -230,8 +238,12 @@ pub fn calc_finish_order(race: &mut Race) {
         return;
     }
     race.field.is_finish_order_calculated = true;
-    let mut by_time: Vec<(usize, f64)> =
-        race.horses.iter().enumerate().map(|(i, h)| (i, h.finish_time_scaled_for_finish_order_calc)).collect();
+    let mut by_time: Vec<(usize, f64)> = race
+        .horses
+        .iter()
+        .enumerate()
+        .map(|(i, h)| (i, h.finish_time_scaled_for_finish_order_calc))
+        .collect();
     intro_sort(&mut by_time, |x, y| match x.1.partial_cmp(&y.1) {
         Some(std::cmp::Ordering::Less) => -1,
         Some(std::cmp::Ordering::Greater) => 1,
@@ -248,7 +260,8 @@ pub fn calc_finish_order(race: &mut Race) {
         race.horses[i].finish_order = order as i32;
         if order > 0 {
             let prev = race.horses[by_time[order - 1].0].finish_time_scaled;
-            race.horses[i].finish_time_diff_from_prev_horse = race.horses[i].finish_time_scaled - prev;
+            race.horses[i].finish_time_diff_from_prev_horse =
+                race.horses[i].finish_time_scaled - prev;
         }
     }
 }
@@ -259,7 +272,10 @@ pub fn clamp_finish_time(race: &mut Race) {
     let order = race.field.horse_index_by_finish_order.clone();
     let first = order[0];
     let t0 = race.horses[first].finish_time_scaled;
-    let Some(t) = calc_clamped_finish_time(t0, &race.info.race_course_set, race.info.random_seed) else { return };
+    let Some(t) = calc_clamped_finish_time(t0, &race.info.race_course_set, race.info.random_seed)
+    else {
+        return;
+    };
     let diff = t - race.horses[first].finish_time_scaled;
     race.horses[first].finish_time_scaled = t;
     for &i in &order[1..] {
@@ -269,7 +285,11 @@ pub fn clamp_finish_time(race: &mut Race) {
 
 /// The clamped time (a random point near the violated bound), or None when `min <= t <= max`.
 /// `cs` is the race instance's course set row. NaN clamps.
-pub fn calc_clamped_finish_time(t: f32, cs: &crate::data::master::RaceCourseSet, seed: i32) -> Option<f32> {
+pub fn calc_clamped_finish_time(
+    t: f32,
+    cs: &crate::data::master::RaceCourseSet,
+    seed: i32,
+) -> Option<f32> {
     let min = cs.finish_time_min as f32 * 0.0001;
     let max = cs.finish_time_max as f32 * 0.0001;
     if t >= min && max >= t {
@@ -301,8 +321,12 @@ pub fn update_running_style_first_and_last_order_horses(race: &mut Race) {
         // and already sorted, which any sort leaves as they are.
         let orders = horses.iter().map(|&h| race.horses[h].cur_order);
         let sorted = orders.clone().zip(orders.skip(1)).all(|(a, b)| a < b)
-            && horses.first().is_none_or(|&h| race.horses[h].cur_order >= -(1 << 30))
-            && horses.last().is_none_or(|&h| race.horses[h].cur_order < 1 << 30);
+            && horses
+                .first()
+                .is_none_or(|&h| race.horses[h].cur_order >= -(1 << 30))
+            && horses
+                .last()
+                .is_none_or(|&h| race.horses[h].cur_order < 1 << 30);
         if !sorted {
             keyed.clear();
             keyed.extend(horses.iter().map(|&h| (race.horses[h].cur_order, h)));
@@ -357,7 +381,11 @@ pub fn cache_activate_heal_skill_horse_history_list(race: &mut Race) {
         let h = *h;
         // A heal skill has an ability of type 9 with a positive value.
         let heal = details.iter().any(|&r| {
-            skill::detail(race, r).abilities.iter().flatten().any(|ab| ab.ability_type == 9 && ab.ability_value_on_activate > 0.0)
+            skill::detail(race, r)
+                .abilities
+                .iter()
+                .flatten()
+                .any(|ab| ab.ability_type == 9 && ab.ability_value_on_activate > 0.0)
         });
         if heal {
             let list = &mut race.field.heal_skill_horses;
@@ -388,12 +416,16 @@ pub fn update_lane_distance_rate(race: &mut Race) {
     }
     for h in race.horses.iter_mut().filter(|h| !h.is_finished) {
         // One f64 expression, rounded at the store.
-        h.lane_distance_per_in_all_horses = ((h.lane_distance as f64 - min as f64) / range as f64 * 100.0) as f32;
+        h.lane_distance_per_in_all_horses =
+            ((h.lane_distance as f64 - min as f64) / range as f64 * 100.0) as f32;
     }
 }
 
 pub fn horse_at_order(race: &Race, order: i32) -> Option<usize> {
-    usize::try_from(order).ok().and_then(|o| race.field.standings.horse_array_by_order.get(o)).map(|c| c.horse)
+    usize::try_from(order)
+        .ok()
+        .and_then(|o| race.field.standings.horse_array_by_order.get(o))
+        .map(|c| c.horse)
 }
 
 /// Horse at `order`; the callers' guards make a miss impossible (the game would crash on it too).
@@ -408,7 +440,11 @@ pub fn horse_index_at_order(race: &Race, order: i32) -> i32 {
 
 /// Horse at order 0 (index 0 when the order list is empty).
 pub fn first_horse(race: &Race) -> usize {
-    race.field.standings.horse_array_by_order.first().map_or(0, |c| c.horse)
+    race.field
+        .standings
+        .horse_array_by_order
+        .first()
+        .map_or(0, |c| c.horse)
 }
 
 pub fn last_horse_index(race: &Race) -> i32 {
@@ -430,14 +466,20 @@ mod tests {
     #[test]
     fn overlap_and_lane_rate() {
         let mut race = crate::sim::test_util::ai_race(3);
-        for (i, (d, l)) in [(10.0, 0.5), (10.1, 0.51), (10.2, 0.52)].into_iter().enumerate() {
+        for (i, (d, l)) in [(10.0, 0.5), (10.1, 0.51), (10.2, 0.52)]
+            .into_iter()
+            .enumerate()
+        {
             race.horses[i].distance = d;
             race.horses[i].lane_distance = l;
         }
         update_overlap(&mut race);
         // all lanes truncate to 0 → index order kept; pushes cascade
         assert_eq!(race.horses[1].lane_distance, 0.5f32 + 0.022222223);
-        assert_eq!(race.horses[2].lane_distance, (0.5f32 + 0.022222223) + 0.022222223);
+        assert_eq!(
+            race.horses[2].lane_distance,
+            (0.5f32 + 0.022222223) + 0.022222223
+        );
         update_lane_distance_rate(&mut race);
         assert_eq!(race.horses[0].lane_distance_per_in_all_horses, 0.0);
         assert_eq!(race.horses[2].lane_distance_per_in_all_horses, 100.0);
@@ -455,7 +497,11 @@ mod tests {
         assert_eq!(race.horses[0].finish_time_diff_from_prev_horse, 1.5);
         assert_eq!(race.horses[2].finish_time_diff_from_prev_horse, 0.0);
         let mut cs = crate::data::master::RaceCourseSet::default();
-        (cs.finish_time_min, cs.finish_time_max, cs.finish_time_min_random_range) = (950000, 1000000, 5000);
+        (
+            cs.finish_time_min,
+            cs.finish_time_max,
+            cs.finish_time_min_random_range,
+        ) = (950000, 1000000, 5000);
         assert_eq!(calc_clamped_finish_time(96.0, &cs, 1), None);
         let t = calc_clamped_finish_time(94.0, &cs, 1).unwrap();
         assert!((94.5..=95.5).contains(&t));

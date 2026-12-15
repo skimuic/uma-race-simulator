@@ -40,7 +40,12 @@ pub struct Rules {
 impl Default for Rules {
     /// Season 3 Uma Drafter 5v5: 4/2/1, first to 25, up to 7 races, 5 per team.
     fn default() -> Rules {
-        Rules { points: vec![4, 2, 1], target: 25, max_races: 7, team_size: 5 }
+        Rules {
+            points: vec![4, 2, 1],
+            target: 25,
+            max_races: 7,
+            team_size: 5,
+        }
     }
 }
 
@@ -60,7 +65,11 @@ impl Rules {
 
     /// Points for a 1-based finishing place.
     pub fn points_for_place(&self, place: i32) -> i32 {
-        usize::try_from(place - 1).ok().and_then(|i| self.points.get(i)).copied().unwrap_or(0)
+        usize::try_from(place - 1)
+            .ok()
+            .and_then(|i| self.points.get(i))
+            .copied()
+            .unwrap_or(0)
     }
 
     /// Team points of one race. `places[k]` is runner k's 1-based place, `teams[k]` its team.
@@ -94,11 +103,27 @@ pub fn play_match(rules: &Rules, mut next_race: impl FnMut(usize) -> [i32; 2]) -
         pts[1] += r[1];
         let (a, b) = (pts[0] >= rules.target, pts[1] >= rules.target);
         if a || b {
-            let winner = if a && b { leader(pts) } else if a { Some(Team::A) } else { Some(Team::B) };
-            return MatchOutcome { races_played: k + 1, points: pts, winner, reached_target: true };
+            let winner = if a && b {
+                leader(pts)
+            } else if a {
+                Some(Team::A)
+            } else {
+                Some(Team::B)
+            };
+            return MatchOutcome {
+                races_played: k + 1,
+                points: pts,
+                winner,
+                reached_target: true,
+            };
         }
     }
-    MatchOutcome { races_played: rules.max_races, points: pts, winner: leader(pts), reached_target: false }
+    MatchOutcome {
+        races_played: rules.max_races,
+        points: pts,
+        winner: leader(pts),
+        reached_target: false,
+    }
 }
 
 fn leader(p: [i32; 2]) -> Option<Team> {
@@ -127,7 +152,18 @@ mod tests {
     #[test]
     fn race_points_sum_to_seven() {
         let r = Rules::default();
-        let teams = [Team::A, Team::A, Team::A, Team::A, Team::A, Team::B, Team::B, Team::B, Team::B, Team::B];
+        let teams = [
+            Team::A,
+            Team::A,
+            Team::A,
+            Team::A,
+            Team::A,
+            Team::B,
+            Team::B,
+            Team::B,
+            Team::B,
+            Team::B,
+        ];
         // A takes 1st and 3rd, B 2nd.
         let places = [1, 3, 4, 5, 6, 2, 7, 8, 9, 10];
         assert_eq!(r.race_points(&places, &teams), [5, 2]);
@@ -139,7 +175,15 @@ mod tests {
     #[test]
     fn sweep_ends_after_four_races() {
         let o = play_match(&Rules::default(), |_| [7, 0]);
-        assert_eq!(o, MatchOutcome { races_played: 4, points: [28, 0], winner: Some(Team::A), reached_target: true });
+        assert_eq!(
+            o,
+            MatchOutcome {
+                races_played: 4,
+                points: [28, 0],
+                winner: Some(Team::A),
+                reached_target: true
+            }
+        );
     }
 
     #[test]
@@ -157,12 +201,23 @@ mod tests {
     fn seven_points_per_race_always_produce_a_winner_by_race_seven() {
         // Every split of 7 points, every sequence of 7 races: a team always reaches 25 (49 points, 24+24 < 49), and
         // never both in the same race.
-        let splits = [[7, 0], [6, 1], [5, 2], [4, 3], [3, 4], [2, 5], [1, 6], [0, 7]];
+        let splits = [
+            [7, 0],
+            [6, 1],
+            [5, 2],
+            [4, 3],
+            [3, 4],
+            [2, 5],
+            [1, 6],
+            [0, 7],
+        ];
         // 8^7 = 2M sequences: sample them with a fixed LCG instead.
         let mut s: u64 = 12345;
         for _ in 0..200_000 {
             let o = play_match(&Rules::default(), |_| {
-                s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                s = s
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
                 splits[(s >> 33) as usize % 8]
             });
             assert!(o.reached_target);
@@ -183,11 +238,18 @@ mod tests {
 
     #[test]
     fn draw_only_without_a_target() {
-        let r = Rules { target: 1000, ..Rules::default() };
+        let r = Rules {
+            target: 1000,
+            ..Rules::default()
+        };
         let o = play_match(&r, |k| if k % 2 == 0 { [7, 0] } else { [0, 7] });
         assert_eq!(o.races_played, 7);
         assert_eq!(o.winner, Some(Team::A)); // 28 vs 21
-        let r = Rules { target: 1000, max_races: 2, ..Rules::default() };
+        let r = Rules {
+            target: 1000,
+            max_races: 2,
+            ..Rules::default()
+        };
         let o = play_match(&r, |k| if k % 2 == 0 { [7, 0] } else { [0, 7] });
         assert_eq!(o.winner, None);
         assert!(!o.reached_target);

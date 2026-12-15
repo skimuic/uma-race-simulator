@@ -24,7 +24,13 @@ pub struct SkillTarget {
 impl SkillTarget {
     /// No RNG calls.
     pub fn new(owner: usize, target_type: i32, target_value: i32, is_debuff: bool) -> SkillTarget {
-        SkillTarget { target_type, owner, value_rh: target_value, targets: Vec::new(), is_debuff }
+        SkillTarget {
+            target_type,
+            owner,
+            value_rh: target_value,
+            targets: Vec::new(),
+            is_debuff,
+        }
     }
 }
 
@@ -37,7 +43,10 @@ pub fn calc_targets(race: &mut Race, r: SkillDetailRef, ability: usize) {
 }
 
 fn target_slot<'r>(race: &'r mut Race, r: SkillDetailRef, ability: usize) -> &'r mut SkillTarget {
-    &mut race.horses[r.horse].skill_manager.skills[r.skill].details[r.detail].abilities[ability].as_mut().expect("ability without effect has no target").target
+    &mut race.horses[r.horse].skill_manager.skills[r.skill].details[r.detail].abilities[ability]
+        .as_mut()
+        .expect("ability without effect has no target")
+        .target
 }
 
 /// Debuffs drop horses with debuff cancel (the owner too) and the owner's teammates,
@@ -51,7 +60,10 @@ pub fn calc_target(race: &mut Race, t: &mut SkillTarget) {
         let owner = t.owner;
         t.targets.retain(|&h| {
             let hh = &race.horses[h];
-            if hh.skill_modifier_receiver.apply_modifier_bool(SkillModifierParam::DebuffCancel, false) {
+            if hh
+                .skill_modifier_receiver
+                .apply_modifier_bool(SkillModifierParam::DebuffCancel, false)
+            {
                 return false;
             }
             if h != owner {
@@ -105,8 +117,15 @@ fn select_targets(race: &mut Race, t: &mut SkillTarget) {
             let o = &race.horses[owner];
             let p = o.position;
             let vc = &o.ai.visibility;
-            let n = if vc.visible_horse_count < v { vc.visible_horse_count } else { v };
-            let mut list: Vec<(f32, usize)> = vc.visible_horses.iter().take(n.max(0) as usize)
+            let n = if vc.visible_horse_count < v {
+                vc.visible_horse_count
+            } else {
+                v
+            };
+            let mut list: Vec<(f32, usize)> = vc
+                .visible_horses
+                .iter()
+                .take(n.max(0) as usize)
                 .map(|&k| {
                     let h = o.ai.around_horses[k].info;
                     let q = race.horses[h].position;
@@ -128,7 +147,9 @@ fn select_targets(race: &mut Race, t: &mut SkillTarget) {
                 let r = race.rng.random_int(n);
                 for j in 0..n {
                     let idx = ((j + r) % n) as usize;
-                    if idx != race.horses[owner].horse_data.horse_index as usize && !list.contains(&idx) {
+                    if idx != race.horses[owner].horse_data.horse_index as usize
+                        && !list.contains(&idx)
+                    {
                         list.push(idx);
                         break;
                     }
@@ -137,10 +158,17 @@ fn select_targets(race: &mut Race, t: &mut SkillTarget) {
             list
         }
         // Order: the horse at rank v. Unused by master data.
-        6 => (0..n_horses).find(|&h| cur_order(race, h) + 1 == v).into_iter().collect(),
+        6 => (0..n_horses)
+            .find(|&h| cur_order(race, h) + 1 == v)
+            .into_iter()
+            .collect(),
         // OrderInfront / OrderBehind
-        7 => (0..n_horses).filter(|&h| cur_order(race, h) + 1 < v).collect(),
-        8 => (0..n_horses).filter(|&h| v < cur_order(race, h) + 1).collect(),
+        7 => (0..n_horses)
+            .filter(|&h| cur_order(race, h) + 1 < v)
+            .collect(),
+        8 => (0..n_horses)
+            .filter(|&h| v < cur_order(race, h) + 1)
+            .collect(),
         // SelfInfront: the v ranks ahead of the owner, nearest first.
         9 => {
             let mut list = Vec::new();
@@ -181,7 +209,11 @@ fn select_targets(race: &mut Race, t: &mut SkillTarget) {
             if tid == 0 {
                 vec![owner]
             } else {
-                race.field.teams.iter().find(|ti| ti.team_id == tid).map_or_else(Vec::new, |ti| ti.members.clone())
+                race.field
+                    .teams
+                    .iter()
+                    .find(|ti| ti.team_id == tid)
+                    .map_or_else(Vec::new, |ti| ti.members.clone())
             }
         }
         // Near: the v nearest by `lane gap * 18 + distance gap`, sorted with the game's (unstable) introsort.
@@ -189,31 +221,61 @@ fn select_targets(race: &mut Race, t: &mut SkillTarget) {
             let ai = &race.horses[owner].ai;
             let cnt = ai.near_horse_count;
             let n = if v < cnt { v } else { cnt };
-            let mut arr: Vec<usize> = ai.near_horses.iter().take(cnt.max(0) as usize).copied().collect();
-            let key = |k: &usize| ai.around_horses[*k].lane_gap_abs * 18.0 + ai.around_horses[*k].distance_gap_abs;
+            let mut arr: Vec<usize> = ai
+                .near_horses
+                .iter()
+                .take(cnt.max(0) as usize)
+                .copied()
+                .collect();
+            let key = |k: &usize| {
+                ai.around_horses[*k].lane_gap_abs * 18.0 + ai.around_horses[*k].distance_gap_abs
+            };
             crate::sim::util::intro_sort(&mut arr, |a, b| float_compare_to(key(a), key(b)));
-            arr.into_iter().take(n.max(0) as usize).map(|k| ai.around_horses[k].info).collect()
+            arr.into_iter()
+                .take(n.max(0) as usize)
+                .map(|k| ai.around_horses[k].info)
+                .collect()
         }
         // SelfAndBlockFront (13), BlockSide (14)
-        13 => std::iter::once(owner).chain(ai::around::block_horse_front(&race.horses[owner])).collect(),
+        13 => std::iter::once(owner)
+            .chain(ai::around::block_horse_front(&race.horses[owner]))
+            .collect(),
         14 => {
             let ai = &race.horses[owner].ai;
-            ai.block_horse_in.into_iter().chain(ai.block_horse_out).map(|k| ai.around_horses[k].info).collect()
+            ai.block_horse_in
+                .into_iter()
+                .chain(ai.block_horse_out)
+                .map(|k| ai.around_horses[k].info)
+                .collect()
         }
         // NearInfront (15) / NearBehind (16): v unused, near-horse order, strict.
         15 | 16 => {
             let ai = &race.horses[owner].ai;
             let front = t.target_type == 15;
-            ai.near_horses.iter().take(ai.near_horse_count.max(0) as usize)
+            ai.near_horses
+                .iter()
+                .take(ai.near_horse_count.max(0) as usize)
                 .map(|&k| &ai.around_horses[k])
-                .filter(|a| if front { a.distance_gap > 0.0 } else { 0.0 > a.distance_gap })
+                .filter(|a| {
+                    if front {
+                        a.distance_gap > 0.0
+                    } else {
+                        0.0 > a.distance_gap
+                    }
+                })
                 .map(|a| a.info)
                 .collect()
         }
         // RunningStyle (17), RunningStyleOtherSelf (18), RunningStyleTemptationOtherSelf (21: owner NOT excluded).
         17 => running_style_horses(race, v),
-        18 => running_style_horses(race, v).into_iter().filter(|&h| h != owner).collect(),
-        21 => running_style_horses(race, v).into_iter().filter(|&h| ai::temptation::is_temptation(&race.horses[h])).collect(),
+        18 => running_style_horses(race, v)
+            .into_iter()
+            .filter(|&h| h != owner)
+            .collect(),
+        21 => running_style_horses(race, v)
+            .into_iter()
+            .filter(|&h| ai::temptation::is_temptation(&race.horses[h]))
+            .collect(),
         // SelfInfrontTemptation (19) / SelfBehindTemptation (20): n draws over the shrinking candidate list.
         19 | 20 => {
             let o = cur_order(race, owner);
@@ -221,10 +283,24 @@ fn select_targets(race: &mut Race, t: &mut SkillTarget) {
             if (infront && o == 0) || (!infront && race.field.last_order == o) {
                 Vec::new()
             } else {
-                let mut cand: Vec<usize> = race.field.rushed_horses.iter().copied()
-                    .filter(|&h| if infront { cur_order(race, h) < o } else { o < cur_order(race, h) })
+                let mut cand: Vec<usize> = race
+                    .field
+                    .rushed_horses
+                    .iter()
+                    .copied()
+                    .filter(|&h| {
+                        if infront {
+                            cur_order(race, h) < o
+                        } else {
+                            o < cur_order(race, h)
+                        }
+                    })
                     .collect();
-                let n = if (cand.len() as i32) < v { cand.len() as i32 } else { v };
+                let n = if (cand.len() as i32) < v {
+                    cand.len() as i32
+                } else {
+                    v
+                };
                 let mut list = Vec::new();
                 for _ in 0..n {
                     let r = race.rng.random_int(cand.len() as i32) as usize;
@@ -234,7 +310,9 @@ fn select_targets(race: &mut Race, t: &mut SkillTarget) {
             }
         }
         // CharaId (22)
-        22 => (0..n_horses).filter(|&h| race.horses[h].horse_data.chara_id == v).collect(),
+        22 => (0..n_horses)
+            .filter(|&h| race.horses[h].horse_data.chara_id == v)
+            .collect(),
         // ActivateHealSkill (23): newest first, distinct, stop at exactly v.
         23 => {
             let mut list = Vec::new();
@@ -259,7 +337,13 @@ mod tests {
     use crate::sim::test_util::ai_race;
 
     fn target(t: i32, v: i32, debuff: bool) -> SkillTarget {
-        SkillTarget { target_type: t, owner: 0, value_rh: v, targets: Vec::new(), is_debuff: debuff }
+        SkillTarget {
+            target_type: t,
+            owner: 0,
+            value_rh: v,
+            targets: Vec::new(),
+            is_debuff: debuff,
+        }
     }
 
     #[test]
@@ -267,10 +351,26 @@ mod tests {
         let mut race = ai_race(4);
         let ai = &mut race.horses[0].ai;
         ai.around_horses = vec![
-            AroundHorse { info: 1, distance_gap_abs: 5.0, lane_gap_abs: 0.0, ..Default::default() },
-            AroundHorse { info: 2, distance_gap_abs: 1.0, lane_gap_abs: 0.1, ..Default::default() }, // 2.8
-            AroundHorse { info: 3, distance_gap_abs: 0.5, lane_gap_abs: 0.0, ..Default::default() },
-        ].into();
+            AroundHorse {
+                info: 1,
+                distance_gap_abs: 5.0,
+                lane_gap_abs: 0.0,
+                ..Default::default()
+            },
+            AroundHorse {
+                info: 2,
+                distance_gap_abs: 1.0,
+                lane_gap_abs: 0.1,
+                ..Default::default()
+            }, // 2.8
+            AroundHorse {
+                info: 3,
+                distance_gap_abs: 0.5,
+                lane_gap_abs: 0.0,
+                ..Default::default()
+            },
+        ]
+        .into();
         ai.near_horses = vec![0, 1, 2];
         ai.near_horse_count = 3;
         let mut t = target(12, 2, false);

@@ -175,14 +175,19 @@ pub struct Skill {
     pub OrderUpAddAbilityTimeMaxCount: i32,
     pub SkillActivateTagGroupArray: Vec<SkillActivateTagGroupArray>,
     pub AbilityValueUsageTagGroup1Array: Vec<i32>,
-    pub ActivateSpecificTagGroupSkillCountCoefAscArray: Vec<ActivateSpecificTagGroupSkillCountCoefAscArray>,
+    pub ActivateSpecificTagGroupSkillCountCoefAscArray:
+        Vec<ActivateSpecificTagGroupSkillCountCoefAscArray>,
     pub FanCountCoefAscArray: Vec<FanCountCoefAscArray>,
     pub AdditionalActivateAbilityMaxCountArray: Vec<AdditionalActivateAbilityMaxCountArray>,
     pub DistanceDiffTopCoefAscArray: Vec<DistanceDiffTopCoefAscArray>,
-    pub BlockedSideMaxContinueTimePhaseMiddleRunAbilityValueCoefAscArray1: Vec<BlockedSideMaxContinueTimePhaseMiddleRunAbilityValueCoefAscArray1>,
-    pub BlockedSideMaxContinueTimePhaseMiddleRunAbilityValueCoefAscArray2: Vec<BlockedSideMaxContinueTimePhaseMiddleRunAbilityValueCoefAscArray1>,
-    pub BlockedSideMaxContinueTimePhaseMiddleRunAbilityTimeCoefAscArray1: Vec<BlockedSideMaxContinueTimePhaseMiddleRunAbilityTimeCoefAscArray1>,
-    pub BlockedSideMaxContinueTimePhaseMiddleRunAbilityTimeCoefAscArray2: Vec<BlockedSideMaxContinueTimePhaseMiddleRunAbilityTimeCoefAscArray1>,
+    pub BlockedSideMaxContinueTimePhaseMiddleRunAbilityValueCoefAscArray1:
+        Vec<BlockedSideMaxContinueTimePhaseMiddleRunAbilityValueCoefAscArray1>,
+    pub BlockedSideMaxContinueTimePhaseMiddleRunAbilityValueCoefAscArray2:
+        Vec<BlockedSideMaxContinueTimePhaseMiddleRunAbilityValueCoefAscArray1>,
+    pub BlockedSideMaxContinueTimePhaseMiddleRunAbilityTimeCoefAscArray1:
+        Vec<BlockedSideMaxContinueTimePhaseMiddleRunAbilityTimeCoefAscArray1>,
+    pub BlockedSideMaxContinueTimePhaseMiddleRunAbilityTimeCoefAscArray2:
+        Vec<BlockedSideMaxContinueTimePhaseMiddleRunAbilityTimeCoefAscArray1>,
     pub SpeedAbilityValueCoefAscArray1: Vec<SpeedAbilityValueCoefAscArray1>,
     pub SpeedAbilityValueCoefAscArray2: Vec<SpeedAbilityValueCoefAscArray2>,
 }
@@ -365,10 +370,12 @@ pub struct Temptation {
 pub struct ConservePower {
     pub ReleaseConservePowerAccelCoef: f32,
     pub ReleaseConservePowerDeclCoef: f32,
-    pub ReleaseConservePowerAccelRunningStyleAndDistanceTypeCoefArray: Vec<ReleaseConservePowerAccelRunningStyleAndDistanceTypeCoefArray>,
+    pub ReleaseConservePowerAccelRunningStyleAndDistanceTypeCoefArray:
+        Vec<ReleaseConservePowerAccelRunningStyleAndDistanceTypeCoefArray>,
     pub ConservePowerDecreaseAccelCoefArray: Vec<ConservePowerDecreaseAccelCoefArray>,
     pub ReleaseConservePowerActivityTimeCoef: f32,
-    pub ReleaseConservePowerActivityTimeDistanceTypeCoefArray: Vec<ReleaseConservePowerActivityTimeDistanceTypeCoefArray>,
+    pub ReleaseConservePowerActivityTimeDistanceTypeCoefArray:
+        Vec<ReleaseConservePowerActivityTimeDistanceTypeCoefArray>,
     pub ConservePowerDefaultCoolDownTime: f32,
     pub ConservePowerIncreaseCoefArray: Vec<ConservePowerIncreaseCoefArray>,
     pub ConservePowerRunningStyleCoefArray: Vec<ConservePowerRunningStyleCoefArray>,

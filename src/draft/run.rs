@@ -2,7 +2,9 @@
 
 use crate::api::{HorseInput, RaceInput, span_kind};
 use crate::data::GameData;
-use crate::draft::config::{Builds, Comp, Config, Counterfactual, CourseSpec, SpotStruggleEntry, Style};
+use crate::draft::config::{
+    Builds, Comp, Config, Counterfactual, CourseSpec, SpotStruggleEntry, Style,
+};
 use crate::draft::rules::{Rules, Team};
 use crate::sim::defs::RunningStyleEx;
 
@@ -78,7 +80,14 @@ pub fn build_race(cfg: &Config, course: &CourseSpec, a: Comp, b: Comp, key: u64)
 
 /// A P1 counterfactual of `build_race` (A5-03): same key, slots, gates and popularity; only the Runaway slots change.
 /// `SkillOnly` removes exactly skill 202051 from each Runaway slot's input (asserted: nothing else differs).
-pub fn build_counterfactual(cfg: &Config, course: &CourseSpec, a: Comp, b: Comp, key: u64, kind: Counterfactual) -> RaceSetup {
+pub fn build_counterfactual(
+    cfg: &Config,
+    course: &CourseSpec,
+    a: Comp,
+    b: Comp,
+    key: u64,
+    kind: Counterfactual,
+) -> RaceSetup {
     let mut s = build_race(cfg, course, a, b, key);
     for slot in 0..s.style_of_slot.len() {
         if s.style_of_slot[slot] != Style::Runaway {
@@ -93,7 +102,10 @@ pub fn build_counterfactual(cfg: &Config, course: &CourseSpec, a: Comp, b: Comp,
                 debug_assert_eq!(n.skills.len() + 1, old.skills.len());
                 n
             }
-            Counterfactual::FrontBuild => cfg.builds.get(Style::Front).horse_input(Style::Front, &course.name),
+            Counterfactual::FrontBuild => cfg
+                .builds
+                .get(Style::Front)
+                .horse_input(Style::Front, &course.name),
         };
         let h = &mut s.input.horses[g];
         let (pop, frame) = (h.popularity, h.frame_order);
@@ -121,7 +133,11 @@ pub fn build_race_with(
             if let Some(st) = stamina(t, s) {
                 input.stamina = st;
             }
-            slots.push(SlotSpec { team: t, style: s, input });
+            slots.push(SlotSpec {
+                team: t,
+                style: s,
+                input,
+            });
         }
     }
     build_race_slots(race_type, course, slots, key)
@@ -136,7 +152,12 @@ pub struct SlotSpec {
 }
 
 /// A race from explicit slots (team A's first, then team B's). Gates are drawn from `key`.
-pub fn build_race_slots(race_type: i32, course: &CourseSpec, slots: Vec<SlotSpec>, key: u64) -> RaceSetup {
+pub fn build_race_slots(
+    race_type: i32,
+    course: &CourseSpec,
+    slots: Vec<SlotSpec>,
+    key: u64,
+) -> RaceSetup {
     let n = slots.len();
     let gates = gate_of_slot(key, n);
     let pops = gate_of_slot(splitmix64(key ^ TAG_POPULARITY), n);
@@ -164,7 +185,14 @@ pub fn build_race_slots(race_type: i32, course: &CourseSpec, slots: Vec<SlotSpec
         horses,
         race_instance_id: course.race_instance_id,
     };
-    RaceSetup { input, key, team_of_slot, style_of_slot, gate_of_slot: gates, rng_salts: None }
+    RaceSetup {
+        input,
+        key,
+        team_of_slot,
+        style_of_slot,
+        gate_of_slot: gates,
+        rng_salts: None,
+    }
 }
 
 /// One runner's result in one race.
@@ -218,15 +246,31 @@ pub struct RaceEvent {
     pub end: Option<f32>,
 }
 
-const SPAN_NAMES: [&str; span_kind::COUNT] =
-    ["duel", "spot_struggle", "rushed", "blocked", "conserve_power", "downhill", "speed_up", "overtake", "pace_up", "pace_down", "pace_up_ex"];
+const SPAN_NAMES: [&str; span_kind::COUNT] = [
+    "duel",
+    "spot_struggle",
+    "rushed",
+    "blocked",
+    "conserve_power",
+    "downhill",
+    "speed_up",
+    "overtake",
+    "pace_up",
+    "pace_down",
+    "pace_up_ex",
+];
 
 pub fn run_race(data: &GameData, rules: &Rules, setup: &RaceSetup) -> Vec<RunnerResult> {
     run_race_full(data, rules, setup, false).0
 }
 
 /// `run_race`, plus every runner's mode spans and skill effects when `events` is set.
-pub fn run_race_full(data: &GameData, rules: &Rules, setup: &RaceSetup, events: bool) -> (Vec<RunnerResult>, Vec<RaceEvent>) {
+pub fn run_race_full(
+    data: &GameData,
+    rules: &Rules,
+    setup: &RaceSetup,
+    events: bool,
+) -> (Vec<RunnerResult>, Vec<RaceEvent>) {
     let mut race = match &setup.rng_salts {
         None => crate::sim::race::init(&setup.input, data),
         Some(salts) => crate::sim::race::init_per_horse_rng(&setup.input, data, salts),
@@ -243,7 +287,9 @@ pub fn run_race_full(data: &GameData, rules: &Rules, setup: &RaceSetup, events: 
             _ => {}
         }
     }
-    let places: Vec<i32> = (0..n).map(|slot| race.horses[setup.gate_of_slot[slot]].finish_order + 1).collect();
+    let places: Vec<i32> = (0..n)
+        .map(|slot| race.horses[setup.gate_of_slot[slot]].finish_order + 1)
+        .collect();
     let mut ev = Vec::new();
     if events {
         let mut slot_of_gate = vec![0; n];
@@ -251,12 +297,30 @@ pub fn run_race_full(data: &GameData, rules: &Rules, setup: &RaceSetup, events: 
             slot_of_gate[g] = slot;
         }
         for s in &race.recorder.spans {
-            ev.push(RaceEvent { slot: slot_of_gate[s.horse], kind: SPAN_NAMES[s.kind as usize], skill_id: 0, start: s.start, end: Some(s.end) });
+            ev.push(RaceEvent {
+                slot: slot_of_gate[s.horse],
+                kind: SPAN_NAMES[s.kind as usize],
+                skill_id: 0,
+                start: s.start,
+                end: Some(s.end),
+            });
         }
         for s in &race.recorder.skill_spans {
-            ev.push(RaceEvent { slot: slot_of_gate[s.horse], kind: "skill", skill_id: s.skill_id, start: s.start, end: s.end });
+            ev.push(RaceEvent {
+                slot: slot_of_gate[s.horse],
+                kind: "skill",
+                skill_id: s.skill_id,
+                start: s.start,
+                end: s.end,
+            });
         }
-        ev.sort_by(|a, b| a.slot.cmp(&b.slot).then(a.start.total_cmp(&b.start)).then(a.kind.cmp(b.kind)).then(a.skill_id.cmp(&b.skill_id)));
+        ev.sort_by(|a, b| {
+            a.slot
+                .cmp(&b.slot)
+                .then(a.start.total_cmp(&b.start))
+                .then(a.kind.cmp(b.kind))
+                .then(a.skill_id.cmp(&b.skill_id))
+        });
     }
     let res = (0..n)
         .map(|slot| {

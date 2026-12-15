@@ -5,17 +5,20 @@
 //! [`run`] → `frame` (all horses) → per horse: `pre_update`, skills, `update_horse` → `advance` →
 //! `run_ai` → `ai_decisions`, then `post_update` and the end-of-frame bookkeeping.
 
-use crate::sim::defs::{Phase, SkillModifierParam};
-use crate::sim::field::{self, update_overlap};
-use crate::sim::race::{self, DT, Race};
-use crate::sim::record::{self, Recorder};
-use crate::sim::util::approximately;
-use crate::sim::ai::{self, around, compete_fight, compete_top, lane, order, overtake, pacemaker, position_keep, temptation};
+use crate::sim::ai::{
+    self, around, compete_fight, compete_top, lane, order, overtake, pacemaker, position_keep,
+    temptation,
+};
 use crate::sim::course;
 use crate::sim::debug;
+use crate::sim::defs::{Phase, SkillModifierParam};
+use crate::sim::field::{self, update_overlap};
 use crate::sim::horse;
 use crate::sim::physics::{conserve_power, hp, last_spurt, slope, speed};
+use crate::sim::race::{self, DT, Race};
+use crate::sim::record::{self, Recorder};
 use crate::sim::skill::{self, trigger};
+use crate::sim::util::approximately;
 
 /// The whole race: [`start`], [`step`] until it returns true, [`finish`].
 pub fn run(race: &mut Race) {
@@ -236,8 +239,12 @@ fn run_ai(race: &mut Race, i: usize, dt: f32) -> f32 {
     lane::move_lane(race, i, dt);
     let self_speed = speed::update_self_speed(race, i, dt, max_speed);
     let h = &mut race.horses[i];
-    let current_speed_mod = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::CurrentSpeed, 0.0);
-    let natural_decel_mod = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::CurrentSpeedWithNaturalDeceleration, 0.0);
+    let current_speed_mod = h
+        .skill_modifier_receiver
+        .apply_modifier(SkillModifierParam::CurrentSpeed, 0.0);
+    let natural_decel_mod = h
+        .skill_modifier_receiver
+        .apply_modifier(SkillModifierParam::CurrentSpeedWithNaturalDeceleration, 0.0);
     // Evaluated in f64 as one expression.
     let mut v = ((natural_decel_mod as f64 + current_speed_mod as f64) + self_speed as f64) as f32;
     if h.min_speed > v {
@@ -275,7 +282,9 @@ fn ai_decisions(race: &mut Race, i: usize, dt: f32) {
     if !race.horses[i].is_finished {
         let h = &mut race.horses[i];
         if h.ai.temptation.is_temptation {
-            let t = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::TemptationEndTime, 0.0);
+            let t = h
+                .skill_modifier_receiver
+                .apply_modifier(SkillModifierParam::TemptationEndTime, 0.0);
             if !approximately(t, 0.0) {
                 temptation::set_force_end_time_by_skill(&mut h.ai.temptation, t);
             }

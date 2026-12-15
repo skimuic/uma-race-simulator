@@ -14152,175 +14152,145 @@
    "season": 1,
    "weather": 1,
    "ground_condition": 1,
-   "weight": 63
+   "weight": 5.0
   },
   {
    "season": 1,
    "weather": 1,
    "ground_condition": 2,
-   "weight": 16
+   "weight": 5.0
   },
   {
    "season": 1,
    "weather": 2,
    "ground_condition": 1,
-   "weight": 7
+   "weight": 2.5
   },
   {
    "season": 1,
    "weather": 2,
    "ground_condition": 2,
-   "weight": 5
+   "weight": 2.5
   },
   {
    "season": 1,
    "weather": 3,
    "ground_condition": 3,
-   "weight": 13
+   "weight": 5.0
   },
   {
    "season": 1,
    "weather": 3,
    "ground_condition": 4,
-   "weight": 10
+   "weight": 5.0
   },
   {
    "season": 2,
    "weather": 1,
    "ground_condition": 1,
-   "weight": 84
+   "weight": 7.5
   },
   {
    "season": 2,
    "weather": 1,
    "ground_condition": 2,
-   "weight": 8
+   "weight": 7.5
   },
   {
    "season": 2,
    "weather": 2,
    "ground_condition": 1,
-   "weight": 7
+   "weight": 2.5
   },
   {
    "season": 2,
    "weather": 2,
    "ground_condition": 2,
-   "weight": 5
+   "weight": 2.5
   },
   {
    "season": 2,
    "weather": 3,
    "ground_condition": 3,
-   "weight": 3
+   "weight": 2.5
   },
   {
    "season": 2,
    "weather": 3,
    "ground_condition": 4,
-   "weight": 5
+   "weight": 2.5
   },
   {
    "season": 3,
    "weather": 1,
    "ground_condition": 1,
-   "weight": 60
+   "weight": 5.0
   },
   {
    "season": 3,
    "weather": 1,
    "ground_condition": 2,
-   "weight": 19
+   "weight": 5.0
   },
   {
    "season": 3,
    "weather": 2,
    "ground_condition": 1,
-   "weight": 15
+   "weight": 5.0
   },
   {
    "season": 3,
    "weather": 2,
    "ground_condition": 2,
-   "weight": 17
+   "weight": 5.0
   },
   {
    "season": 3,
    "weather": 3,
    "ground_condition": 3,
-   "weight": 7
+   "weight": 2.5
   },
   {
    "season": 3,
    "weather": 3,
    "ground_condition": 4,
-   "weight": 13
+   "weight": 2.5
   },
   {
    "season": 4,
    "weather": 1,
    "ground_condition": 1,
-   "weight": 44
+   "weight": 2.5
   },
   {
    "season": 4,
    "weather": 1,
    "ground_condition": 2,
-   "weight": 5
+   "weight": 2.5
   },
   {
    "season": 4,
    "weather": 2,
    "ground_condition": 1,
-   "weight": 3
+   "weight": 2.5
   },
   {
    "season": 4,
    "weather": 2,
    "ground_condition": 2,
-   "weight": 12
+   "weight": 2.5
   },
   {
    "season": 4,
    "weather": 4,
    "ground_condition": 2,
-   "weight": 15
+   "weight": 7.5
   },
   {
    "season": 4,
    "weather": 4,
    "ground_condition": 3,
-   "weight": 17
-  },
-  {
-   "season": 5,
-   "weather": 1,
-   "ground_condition": 1,
-   "weight": 5
-  },
-  {
-   "season": 5,
-   "weather": 1,
-   "ground_condition": 2,
-   "weight": 1
-  },
-  {
-   "season": 5,
-   "weather": 2,
-   "ground_condition": 1,
-   "weight": 2
-  },
-  {
-   "season": 5,
-   "weather": 2,
-   "ground_condition": 2,
-   "weight": 1
-  },
-  {
-   "season": 5,
-   "weather": 3,
-   "ground_condition": 3,
-   "weight": 2
+   "weight": 7.5
   }
  ],
  "map_reference": "common"

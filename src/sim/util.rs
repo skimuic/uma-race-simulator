@@ -28,7 +28,10 @@ pub struct PowMemo {
 
 impl Default for PowMemo {
     fn default() -> Self {
-        PowMemo { slots: std::array::from_fn(|_| std::cell::Cell::new((u64::MAX, 0.0))), next: std::cell::Cell::new(0) }
+        PowMemo {
+            slots: std::array::from_fn(|_| std::cell::Cell::new((u64::MAX, 0.0))),
+            next: std::cell::Cell::new(0),
+        }
     }
 }
 
@@ -139,13 +142,21 @@ pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
 /// `(int)f`: truncation; NaN / out of range → `int.MinValue` (Rust `as` saturates instead).
 #[inline]
 pub fn f32_to_i32(f: f32) -> i32 {
-    if f.is_nan() || f >= 2147483648.0 || f < -2147483648.0 { i32::MIN } else { f as i32 }
+    if f.is_nan() || f >= 2147483648.0 || f < -2147483648.0 {
+        i32::MIN
+    } else {
+        f as i32
+    }
 }
 
 /// `(int)d` for doubles (same NaN / range behaviour as [`f32_to_i32`]).
 #[inline]
 pub fn f64_to_i32(d: f64) -> i32 {
-    if d.is_nan() || d >= 2147483648.0 || d < -2147483648.0 { i32::MIN } else { d as i32 }
+    if d.is_nan() || d >= 2147483648.0 || d < -2147483648.0 {
+        i32::MIN
+    } else {
+        d as i32
+    }
 }
 
 /// `Mathf.FloorToInt(f)` = `(int)Math.Floor((double)f)`.
@@ -174,7 +185,13 @@ pub fn intro_sort<T: Clone, F: FnMut(&T, &T) -> i32>(keys: &mut [T], mut cmp: F)
     intro_sort_rec(keys, 0, length as isize - 1, 2 * depth, &mut cmp);
 }
 
-fn intro_sort_rec<T: Clone, F: FnMut(&T, &T) -> i32>(keys: &mut [T], lo: isize, mut hi: isize, mut depth_limit: i32, cmp: &mut F) {
+fn intro_sort_rec<T: Clone, F: FnMut(&T, &T) -> i32>(
+    keys: &mut [T],
+    lo: isize,
+    mut hi: isize,
+    mut depth_limit: i32,
+    cmp: &mut F,
+) {
     while hi > lo {
         let size = hi - lo + 1;
         if size <= 16 {
@@ -211,7 +228,12 @@ fn swap_if_greater<T, F: FnMut(&T, &T) -> i32>(keys: &mut [T], i: isize, j: isiz
     }
 }
 
-fn pick_pivot_and_partition<T: Clone, F: FnMut(&T, &T) -> i32>(keys: &mut [T], lo: isize, hi: isize, cmp: &mut F) -> isize {
+fn pick_pivot_and_partition<T: Clone, F: FnMut(&T, &T) -> i32>(
+    keys: &mut [T],
+    lo: isize,
+    hi: isize,
+    cmp: &mut F,
+) -> isize {
     let mid = lo + (hi - lo) / 2;
     swap_if_greater(keys, lo, mid, cmp);
     swap_if_greater(keys, lo, hi, cmp);
@@ -247,7 +269,12 @@ fn pick_pivot_and_partition<T: Clone, F: FnMut(&T, &T) -> i32>(keys: &mut [T], l
     left
 }
 
-fn insertion_sort<T: Clone, F: FnMut(&T, &T) -> i32>(keys: &mut [T], lo: isize, hi: isize, cmp: &mut F) {
+fn insertion_sort<T: Clone, F: FnMut(&T, &T) -> i32>(
+    keys: &mut [T],
+    lo: isize,
+    hi: isize,
+    cmp: &mut F,
+) {
     let mut i = lo;
     while i < hi {
         let t = keys[(i + 1) as usize].clone();
@@ -278,11 +305,22 @@ fn heapsort<T: Clone, F: FnMut(&T, &T) -> i32>(keys: &mut [T], lo: isize, hi: is
     }
 }
 
-fn down_heap<T: Clone, F: FnMut(&T, &T) -> i32>(keys: &mut [T], mut i: isize, n: isize, lo: isize, cmp: &mut F) {
+fn down_heap<T: Clone, F: FnMut(&T, &T) -> i32>(
+    keys: &mut [T],
+    mut i: isize,
+    n: isize,
+    lo: isize,
+    cmp: &mut F,
+) {
     let d = keys[(lo + i - 1) as usize].clone();
     while i <= n / 2 {
         let mut child = 2 * i;
-        if child < n && cmp(&keys[(lo + child - 1) as usize], &keys[(lo + child) as usize]) < 0 {
+        if child < n
+            && cmp(
+                &keys[(lo + child - 1) as usize],
+                &keys[(lo + child) as usize],
+            ) < 0
+        {
             child += 1;
         }
         if cmp(&d, &keys[(lo + child - 1) as usize]) >= 0 {
@@ -320,7 +358,14 @@ mod tests {
     fn pow_memo() {
         let m = PowMemo::default();
         for _ in 0..3 {
-            for (f, p) in [(2.0f32, 0.5f32), (3.0, 1.7), (2.0, 1.7), (0.0, 0.0), (5.0, 0.3), (f32::NAN, 2.0)] {
+            for (f, p) in [
+                (2.0f32, 0.5f32),
+                (3.0, 1.7),
+                (2.0, 1.7),
+                (0.0, 0.0),
+                (5.0, 0.3),
+                (f32::NAN, 2.0),
+            ] {
                 assert_eq!(m.pow(f, p).to_bits(), mathf_pow(f, p).to_bits());
             }
         }
@@ -364,6 +409,9 @@ mod tests {
         assert_eq!(v, (0..16).collect::<Vec<_>>());
         let mut v: Vec<usize> = (0..17).collect();
         intro_sort(&mut v, |_, _| 0);
-        assert_eq!(v, [0, 14, 13, 12, 11, 10, 9, 15, 8, 6, 5, 4, 3, 2, 1, 7, 16]);
+        assert_eq!(
+            v,
+            [0, 14, 13, 12, 11, 10, 9, 15, 8, 6, 5, 4, 3, 2, 1, 7, 16]
+        );
     }
 }

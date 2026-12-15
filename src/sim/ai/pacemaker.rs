@@ -43,13 +43,16 @@ impl Pacemaker {
 /// The `PacemakerChange*Range` params are not used.
 pub fn update(race: &mut Race) {
     let most = race.field.most_forward_running_style;
-    let Some(cand) = race.field.running_style_top_order_horses[most as usize] else { return };
+    let Some(cand) = race.field.running_style_top_order_horses[most as usize] else {
+        return;
+    };
     if race.data.era.pre_2026_07_courses {
         race.field.pacemaker.horse = Some(cand);
         return;
     }
     let lead = crate::sim::field::horse_at_order(race, 0);
-    let not_most = race.field.pacemaker.horse.is_some() && lead.is_some_and(|l| race.horses[l].horse_data.running_style != most);
+    let not_most = race.field.pacemaker.horse.is_some()
+        && lead.is_some_and(|l| race.horses[l].horse_data.running_style != most);
     let sec = crate::sim::horse::calc_section(race, lead.unwrap_or(cand));
     let kp = &race.data.param.PositionKeep;
     let count = kp.PacemakerChangeTopHorseNotMostForwardStyleCount;
@@ -72,7 +75,11 @@ pub fn update(race: &mut Race) {
     }
     pmc.overriding = leader_override;
     let prev = pmc.horse;
-    pmc.horse = if leader_override { lead } else { pmc.section_pick };
+    pmc.horse = if leader_override {
+        lead
+    } else {
+        pmc.section_pick
+    };
     // Between re-picks, a leader pacemaker hands over to the current leader only on entering a new section.
     if let (true, false, Some(p)) = (leader_override, repick, prev) {
         if prev != race.field.pacemaker.section_pick {

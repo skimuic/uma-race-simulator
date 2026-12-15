@@ -14,6 +14,9 @@ example config: `configs/draft5v5/smoke.json`.
   Runaway build; a Front build may not hold it. Tests check the engine runs exactly the Runaways as Oonige.
 - Arms: without the ban there is no Runaway limit (0-5 per team, `max_runaways_per_team` can lower it); the ban arm
   (`runaway_ban: true`) allows none. Arms only filter comps: a comp pair present in both arms runs the same races.
+  `max_runaways_per_race` caps both teams together: Drafter uniqueness is per costume ID and each Global Runaway Uma
+  has one costume, so a match holds at most 4 Runaways now (3 in the Nov 22-24 pool; Codex Drafter API audit,
+  2026-12-15). `smoke.json` sets 4 on the open arm.
 - Spot struggle entry gap is a switch: `spot_struggle_entry` in the config or `--spot-entry` on the command line.
   `game_data` (default) uses `race_paramdefine.json` (`CompeteTop.DistanceGap1` = 3.75 m; exit gap
   `DistanceGap2` = 5 m), `3.75` or `5` force the entry gap. Nothing else in the engine changes.
@@ -135,18 +138,19 @@ Rules, with source:
 | Umas per team / players | 6 / 5, one benched for the whole match | author; Drafter settings screenshot |
 | Duplicates | none: a character banned, picked or vetoed is gone for both teams | author ("Allow duplicates" off) |
 | Runaway | only Umas with a `runaway` build can run it; ban arm runs them as Fronts without the skill | author |
-| Pre-bans | format arms: `2ban` = 2 each, 2-1-2-1 (ranked default); `3ban` = 3 each, 2-1-1-2-2-1 | author + screenshot |
+| Pre-bans | format arms: `2ban` = 2 each, 2-1-2-1 (ranked default, S3 API `preBanOrder`); `3ban` = 3 each, 2-1-1-2-2-1 snake. The snake is a **deliberate design choice** (author, 2026-12-15): the Nov 22-24 three-ban test recorded in the Drafter API used 2-1-2-1-2-1 | author + screenshot; Drafter API audit 2026-12-15 |
 | Picks | snake 1-2-2-1-1-2-2-1-1-2, then one veto each (1 then 2), then final picks 2-1-1-2 | uma.guide; final order: author 2026-12-15 |
 | Map picks / vetoes | 4 picks each alternating from Team 1, then Team 1 vetoes one of Team 2's picks, then Team 2 one of Team 1's | author's draft-review screenshot 2026-12-15 |
 | Map limits | max 3 Dirt and max 2 per distance category, per team over its own picks | author 2026-12-15 (screenshot shows a team with 3 middles under Arabian) |
 | Goddess | one per match, drawn once at the start, equal odds Barb / Arabian / Turk | author 2026-12-15 |
 | Barb | every race Sunny and Firm | uma.guide |
-| Arabian | `map_rules.arabian`: default `distance_only` = +1 to the tiebreaker's distance category for both teams; `distance_and_dirt` and `dirt_instead_of_distance` are sensitivity switches for a Dirt tiebreaker (A5-11) | author: it raises the distance max; Dirt case unconfirmed |
+| Arabian | `map_rules.arabian`: default `dirt_instead_of_distance` = only the tiebreaker's own category is raised, for both teams: a Dirt tiebreaker gives Dirt cap 4 and no distance change, a turf one +1 to its distance category. `distance_only` and `distance_and_dirt` stay as sensitivity switches (A5-11) | Drafter client code (Codex API audit 2026-12-15) |
+| Tiebreaker draw | `tiebreaker_weights`: default = the client's `excludeDirtSprint: true` (Dirt <= 1400 m never drawn) and `dirtWeight: 0.5` (other Dirt maps half weight); Turk candidates are drawn the same way without replacement. Uniform sensitivity: `{"exclude_dirt_sprint": false, "dirt_weight": 1.0}`. The server's history balancing is not modelled | Drafter client defaults (audit); server side **unverified** |
 | Turk | three tiebreaker candidates, each team bans one blind, tiebreaker drawn from the rest | uma.guide |
 | Race order | T1 pick 1, T2 pick 1, T1 pick 2, ... tiebreaker last | author 2026-12-15 |
 | Team 1 | `first_side: coin_flip` (default): seeded coin flip per (matchup, match), the same in every arm and format; Team 1 always picks first. `alternate` is a variance-reduction option | author 2026-12-15 |
-| Conditions | `conditions`: each map's season, weather and ground per match drawn from weighted rows (same in every arm); empty = fixed per map. `draft_global.json` uses the joint frequencies of the 464 GM log races | author's screenshot shows per-map conditions; the draw rule is an **assumption** |
-| Roster | `roster_model` label in provenance: every player owns every Uma and build (no ownership model, A5-04) | **assumption** |
+| Conditions | `conditions`: each map's season, weather and ground per match drawn from weighted rows (same in every arm); empty = fixed per map. The Global configs use the client's draw: season uniform; weather given season (Spring 40/20/40/0, Summer 60/20/20/0, Fall 40/40/20/0, Winter 20/20/0/60 for Sunny/Cloudy/Rainy/Snowy); ground given weather (Sunny and Cloudy 50 Firm/50 Good, Rainy 50 Soft/50 Heavy, Snowy 50 Good/50 Soft), as 24 joint rows. Barb then sets Sunny and Firm and keeps the season. Engine ground codes 1-4 = Firm/Good/Soft/Heavy (checked against `_groundModifierParamTurf/Dirt`) | Drafter client code (audit); 18 non-Barb sampled S3 matches match it within 2 points |
+| Roster | `roster_model` label in provenance: every player owns every Uma and build (no ownership model, A5-04). Builds are per character (75); the Drafter roster is per costume ID (119), and two costumes of one character can both be drafted. The harness treats a character as one draftable unit, which slightly shrinks the pool; Runaway counts are unaffected (one costume each) | ownership: **assumption**, not checkable from the API; per-costume: audit |
 
 All of these are config (`formats`, `goddesses`, `draft`, `map_rules`).
 
@@ -196,10 +200,11 @@ casual rooms with the ban turned off. Ranked GM logs cannot supply it.
 Map pool: every map in the Drafter pool, which Sean says is every Global course.
 `configs/draft5v5/global_map_pool.json` lists 104 course sets: every course on GameTora's 14
 Global tracks (10 JRA + Ooi, Kawasaki, Funabashi, Morioka) that has at least one race in the
-2026-12-02 Global master data (69 turf, 35 dirt). Longchamp is left out (not a GameTora Global
+2026-12-02 Global master data (68 turf, 36 dirt). Each entry carries its Uma Drafter map ID (`drafter_id`); all 104
+match the Drafter ranked pool in the Codex API audit (2026-12-15) one to one. Longchamp is left out (not a GameTora Global
 track). Every course in Sean's GM logs is in the list. Morioka dirt 2000 (11504) has no
-courseeventparam in the engine data, so 103 can run today. Weather, ground and season are
-placeholders.
+courseeventparam in the engine data, so 103 can run today (it is in the Drafter pool). Weather, ground and season here
+are placeholders; draft configs draw them per match.
 
 Runaway-capable Umas on Global: the Runaway skill comes from a career event, not a support
 card. Global data has cards for Silence Suzuka, Daitaku Helios, Mejiro Palmer and Twin Turbo.
@@ -220,7 +225,7 @@ out at run time, the executable hash and a hash over every file in the data dire
 - `configs/draft5v5/global_roster.json` (`tools/build_roster.py`): 75 Umas, 152 builds. GM templates where an Uma and
   style rest on 3+ logged builds, else the pooled GM template for styles with base aptitude B or better. Runaway
   (Suzuka, Helios, Palmer, Turbo) = the Uma's Front build plus skill 202051.
-- `configs/draft5v5/draft_global.json`: 103 runnable maps, that roster, GM-log conditions, both arms and formats,
+- `configs/draft5v5/draft_global.json`: 103 runnable maps, that roster, the client's condition draw, both arms and formats,
   three matchups, 2,000 matches and 2,000 value-table races per map (580k races; sizes are placeholders until the
   pre-registration fixes them). `draft_global_smoke.json` is the same at smoke size.
 

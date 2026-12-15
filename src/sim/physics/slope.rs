@@ -2,8 +2,8 @@
 //! Entering a slope is the course event `course::event_slope_change`.
 
 use crate::sim::defs::SlopeType;
-use crate::sim::race::Race;
 use crate::sim::physics::stats;
+use crate::sim::race::Race;
 use crate::sim::util::min;
 
 /// Leaves the slope once past its end (called right after the distance step). The cosmetic slope angle is not
@@ -32,7 +32,10 @@ pub fn update_down_slope_accel(race: &mut Race, i: usize, dt: f32) {
             return;
         }
         h.ai.down_slope_accel_check_sec = 1.0;
-        let per = min(100.0, stats::wiz_for(h, crate::api::wiz_mechanic::DOWNHILL) * p.DownSlopeAddSpeedStartWizRate);
+        let per = min(
+            100.0,
+            stats::wiz_for(h, crate::api::wiz_mechanic::DOWNHILL) * p.DownSlopeAddSpeedStartWizRate,
+        );
         let r = race.rng.random_float_range(0.0, 100.0);
         if r < per {
             let ai = &mut race.horses[i].ai;
