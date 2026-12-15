@@ -165,7 +165,7 @@ Rules, with source:
 | Umas per team / players | 6 / 5, one benched for the whole match | author; Drafter settings screenshot |
 | Duplicates | none: an outfit banned, picked or vetoed is gone for both teams; other outfits of the same character stay draftable | author ("Allow duplicates" off; outfits are different Umas, 2026-12-15) |
 | Runaway | only Umas with a `runaway` build can run it; ban arm runs them as Fronts without the skill | author |
-| Pre-bans | format arms: `2ban` = 2 each, 2-1-2-1 (ranked default, S3 API `preBanOrder`); `3ban` = 3 each, 2-1-1-2-2-1 snake. The snake is a **deliberate design choice** (author, 2026-12-15): the Nov 22-24 three-ban test recorded in the Drafter API used 2-1-2-1-2-1 | author + screenshot; Drafter API audit 2026-12-15 |
+| Pre-bans | format arms: `2ban` = 2 each, 2-1-2-1 (ranked default, S3 API `preBanOrder`; **primary**: the Drafter developer's stated goal, 2026-12-15); `3ban` = 3 each, 2-1-1-2-2-1 snake. The snake is a **deliberate design choice** (author, 2026-12-15): the Nov 22-24 three-ban test recorded in the Drafter API used 2-1-2-1-2-1 | author + screenshot; Drafter API audit 2026-12-15 |
 | Picks | snake 1-2-2-1-1-2-2-1-1-2, then one veto each (1 then 2), then final picks 2-1-1-2 | uma.guide; final order: author 2026-12-15 |
 | Map picks / vetoes | 4 picks each alternating from Team 1, then Team 1 vetoes one of Team 2's picks, then Team 2 one of Team 1's | author's draft-review screenshot 2026-12-15 |
 | Map limits | max 3 Dirt and max 2 per distance category, per team over its own picks | author 2026-12-15 (screenshot shows a team with 3 middles under Arabian) |
@@ -283,6 +283,20 @@ out at run time, the executable hash and a hash over every file in the data dire
 - `configs/draft5v5/draft_global.json`: 103 runnable maps, that roster, the client's condition draw, both arms and formats,
   three matchups, 2,000 matches and 2,000 value-table races per map (580k races; sizes are placeholders until the
   pre-registration fixes them). `draft_global_smoke.json` is the same at smoke size.
+
+## Then configs (Grand Live meta, A6b S-18)
+
+- Source: the author's saved Room match logs, 690 files = 634 unique races, 2026-07-18 to 2026-11-23. `compare --corpus`
+  on all of them with current data: 688 bit-exact, 1 diverges (2026-07-18), 1 panics (course 11504). So the engine data
+  for Then is the current data: no skill value changed between 2026-07-03 and the end of Then. Evolved skills never
+  appear in Then logs, so Then kits hold none. 8 races carry 2 Runaways (all 2026-08-24) and all 8 replay bit-exact.
+- `configs/draft5v5/drafter_umas_then.json`: the Drafter outfits seen in any Then log (94 of 119). An outfit absent from
+  the logs may still have been released before 2026-12-01; the 25 unseen outfits need a release-date check (open, named in
+  the Then manifest). Twin Turbo is unseen, so Then has 3 Runaway-capable outfits (Suzuka, Helios, Palmer).
+- `configs/draft5v5/then_roster.json`: `build_roster.py` on templates from the logs dated 2026-07-22 to 2026-11-30 only
+  (575 files, 528 races; the DESIGN Then window), with the Then outfit list. 94 outfits, 201 builds.
+- `configs/draft5v5/draft_then.json`: `draft_global.json` with that roster; maps, conditions, arms and sizes unchanged
+  (courses and field held fixed across metas, RQ0).
 
 ## Decided in DESIGN.md §3 (A6b) and still open
 
