@@ -379,8 +379,8 @@ Not modelled in P2/P4 contexts: the goddess (no Barb conditions or Arabian limit
 
 `configs/draft5v5/study_now.json` and `study_then.json` use the representative role rosters
 (`roles/*_representative.json`), the 103 runnable courses, the open, ban and `isolated` arms (`isolated` = no ban, at
-most 1 Runaway per race, for the k = 0 / k = 1 value table), 2 pre-bans, greedy drafter, and course weights = ranked
-Drafter pick counts. Seeds: Now from 0, Then from 200,000,000 (audited together).
+most 1 Runaway per race, for the k = 0 / k = 1 value table), 2 pre-bans, greedy drafter, and course weights = the
+common Drafter pick distribution (below). Seeds: Now from 0, Then from 200,000,000 (audited together).
 
 ### Course weights (Drafter pick frequency)
 
@@ -393,12 +393,15 @@ trimmed to `summary` and `trackEntries`) and outputs are in `configs/draft5v5/ma
 | Now | Season 3 (Grandmasters) | 247 | 1,482 | 22 | 0.0040 |
 | Then | Season 2 (Grand Concert) | 2,152 | 12,912 | 7 | 0.0012 |
 
-`*_picks.json` (rankedPicks) is the primary basis and is copied into `study.course_weights`; `*_races.json`
-(rankedRaces, races actually run including tiebreakers) is a sensitivity. Sean confirmed (2026-12-15) that the
-Then meta = Drafter Season 2. Pass each meta's `missing_weight` to `tools/analyze_study.py --missing-weight-now` / `--missing-weight-then`
-(Now 6/1482, Then 16/12912).
+The primary course weights are **common to both metas** (D1 S-01, adopted in DESIGN §6.9: one frozen Drafter pick
+distribution for Then and Now; era-specific weights are secondary). `common_picks.json` averages the two seasons'
+pick shares with equal weight (`tools/map_weights.py S2,S3 ...`) and is copied into `study.course_weights` of both
+study configs; its 11504 share is 0.002605 (pass it as `--missing-weight` to `tools/analyze_study.py`). Only 6 courses
+have weight 0 (no picks in either season), and every course picked in either season has weight > 0, so the
+era-specific weights (`now_picks.json` = S3, `then_picks.json` = S2, Sean confirmed Then = S2) can be applied in the
+analysis by reweighting. `*_races.json` (rankedRaces, races actually run including tiebreakers) is a sensitivity.
 Courses with weight 0 are never drawn for P2/P4 and add nothing to the shortlist, so the equal-weight sensitivity
-can only be recomputed for P1 (which runs every course) unless the run is repeated with equal weights.
+is recomputed for P1 only (it runs every course).
 
 | Stage | Sizes | Races at most (Now / Then) |
 |---|---|---|
