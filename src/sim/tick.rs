@@ -79,47 +79,64 @@ fn first_frame(race: &mut Race) -> bool {
 /// Returns whether every horse has finished.
 fn frame(race: &mut Race, dt: f32) -> bool {
     let n = race.horses.len();
+    race.rng.frame += 1;
+    race.rng.phase = "update_around_horses";
     around::update_around_horses(race, dt);
     for i in 0..n {
         race.rng.owner = Some(i);
+        race.rng.phase = "pre_update";
         pre_update(race, i, dt);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     for i in 0..n {
         if !race.horses[i].is_finished {
             race.rng.owner = Some(i);
+            race.rng.phase = "update_first_group";
             skill::update_first_group(race, i, dt);
         }
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     for i in 0..n {
         if !race.horses[i].is_finished {
             race.rng.owner = Some(i);
+            race.rng.phase = "update_second_group";
             skill::update_second_group(race, i, dt);
         }
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     let mut all_finished = true;
     ai::refresh_live(race);
     for i in 0..n {
         // Every horse is updated (no short-circuit).
         race.rng.owner = Some(i);
+        race.rng.phase = "update_horse";
         all_finished &= update_horse(race, i, dt);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
+    race.rng.phase = "update_overlap";
     update_overlap(race);
+    race.rng.phase = "compete_top";
     compete_top::update(race, dt);
+    race.rng.phase = "compete_fight";
     compete_fight::update(race);
     if !race.data.era.pre_2026_07_courses {
+        race.rng.phase = "pacemaker";
         pacemaker::update(race);
     }
     for i in 0..n {
         race.rng.owner = Some(i);
+        race.rng.phase = "post_update";
         post_update(race, i, dt);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     debug::step(race);
     if !all_finished {
+        race.rng.phase = "calc_horse_order";
         order::calc_horse_order(race, dt);
     } else {
         field::calc_finish_order(race);
@@ -127,9 +144,11 @@ fn frame(race: &mut Race, dt: f32) -> bool {
         if !race.field.is_defeat_checked {
             for i in 0..n {
                 race.rng.owner = Some(i);
+                race.rng.phase = "create_defeat";
                 horse::create_defeat(race, i);
             }
             race.rng.owner = None;
+            race.rng.phase = "field";
         }
         // Team scoring (team modes) is not simulated.
     }

@@ -346,6 +346,7 @@ pub const COUNTERFACTUAL_HEADER: &str =
 pub const MATCH_RNG_RUNNERS_HEADER: &str =
     "arm,comp_a,comp_b,match,variant,race,course,course_set_id,race_key,seed";
 pub const MATCH_RNG_MATCHES_HEADER: &str = "arm,comp_a,comp_b,match,variant,races_played,points_a,points_b,winner,reached_target,race_keys";
+pub const RNG_DRAWS_HEADER: &str = "arm,course_set_id,comp_a,comp_b,rep,variant,stream,draw_index,phase,frame,recipient_slot,recipient_style,intervened";
 pub const RNG_INTERVENTION_HEADER: &str =
     "arm,course,course_set_id,comp_a,comp_b,rep,variant,race_key,seed";
 
@@ -429,10 +430,12 @@ fn run_rng_intervention_cell(
     cell: &Cell,
     reps: u32,
     variants: u32,
+    draw_log: bool,
 ) -> CellOut {
     let ci = cell.course.unwrap();
     let course = &cfg.courses[ci];
     let arm = &cfg.arms[cell.arm].name;
+    let mut events = String::new();
     let mut rows = String::new();
     let mut races = 0;
     for rep in 0..reps {
@@ -455,7 +458,36 @@ fn run_rng_intervention_cell(
                     salts[setup.gate_of_slot[slot]] = v as u64;
                 }
             }
-            let res = run::run_race(data, &cfg.rules, &setup);
+            let res = if draw_log {
+                let (res, log) = run::run_race_logged(data, &cfg.rules, &setup);
+                let mut slot_of_gate = vec![0; setup.gate_of_slot.len()];
+                for (slot, &g) in setup.gate_of_slot.iter().enumerate() {
+                    slot_of_gate[g] = slot;
+                }
+                for d in &log {
+                    let (slot, style, hit) = match d.recipient {
+                        Some(g) => {
+                            let sl = slot_of_gate[g];
+                            let st = setup.style_of_slot[sl];
+                            // Intervened: a Runaway's own stream, re-salted in variants > 0.
+                            let hit = v > 0 && st == Style::Runaway && d.stream == Some(g);
+                            (sl.to_string(), st.name(), hit)
+                        }
+                        None => ("none".into(), "none", false),
+                    };
+                    let stream = d.stream.map_or("shared".to_string(), |g| {
+                        format!("horse{}", slot_of_gate[g])
+                    });
+                    let _ = writeln!(
+                        events,
+                        "{arm},{},{},{},{rep},{v},{stream},{},{},{},{slot},{style},{}",
+                        course.course_set_id, cell.a, cell.b, d.index, d.phase, d.frame, hit as u8
+                    );
+                }
+                res
+            } else {
+                run::run_race(data, &cfg.rules, &setup)
+            };
             races += 1;
             for r in &res {
                 let _ = writeln!(
@@ -473,7 +505,7 @@ fn run_rng_intervention_cell(
     }
     CellOut {
         rows,
-        events: String::new(),
+        events,
         extra: String::new(),
         summary: String::new(),
         races,
@@ -874,16 +906,27 @@ pub fn run_part(
             prov,
             &format!("{RNG_INTERVENTION_HEADER},{RUNNER_COLUMNS}"),
         )?;
+        let mut draws = if ri.draw_log {
+            Some(create(out, "rng_draws.csv", prov, RNG_DRAWS_HEADER)?)
+        } else {
+            None
+        };
         ordered_parallel(
             cs.len(),
             threads,
-            |i| run_rng_intervention_cell(cfg, data, &cs[i], ri.reps, ri.variants),
+            |i| run_rng_intervention_cell(cfg, data, &cs[i], ri.reps, ri.variants, ri.draw_log),
             |o| {
                 total += o.races;
+                if let Some(f) = draws.as_mut() {
+                    f.write_all(o.events.as_bytes())?;
+                }
                 raw.write_all(o.rows.as_bytes())
             },
         )?;
         raw.flush()?;
+        if let Some(f) = draws.as_mut() {
+            f.flush()?;
+        }
     }
     if let Some(mi) = &cfg.match_rng_interventions {
         let cs = slice(

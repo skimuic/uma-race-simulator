@@ -1015,6 +1015,7 @@ fn rng_interventions_resalt_only_runaways() {
     cfg.rng_interventions = Some(crate::draft::config::RngInterventionBlock {
         reps: 3,
         variants: 2,
+        draw_log: false,
     });
     let out = tmp("rngint");
     experiment::run(&cfg, data(), &Provenance::default(), &out, 2).unwrap();
@@ -1385,4 +1386,51 @@ fn match_rng_interventions_replay_fixed_keys_and_stop_independently() {
         let k: usize = r["race"].parse().unwrap();
         assert_eq!(list.split(';').nth(k - 1).unwrap(), r["race_key"]);
     }
+}
+
+#[test]
+fn draw_log_has_stable_ids_and_flags_only_runaway_streams() {
+    let mut cfg = smoke_config();
+    cfg.courses.truncate(1);
+    cfg.arms.retain(|a| !a.runaway_ban);
+    cfg.compositions = CompSel::List(vec!["R1F0P2L1E1".into()]);
+    cfg.opponents = CompSel::List(vec!["R0F1P2L1E1".into()]);
+    cfg.races = None;
+    cfg.matches = None;
+    cfg.match_rng_interventions = None;
+    cfg.counterfactuals = None;
+    cfg.stamina_solver = None;
+    let block = |log| crate::draft::config::RngInterventionBlock {
+        reps: 2,
+        variants: 2,
+        draw_log: log,
+    };
+    cfg.rng_interventions = Some(block(false));
+    let plain = tmp("draws_off");
+    experiment::run(&cfg, data(), &Provenance::default(), &plain, 2).unwrap();
+    cfg.rng_interventions = Some(block(true));
+    let logged = tmp("draws_on");
+    experiment::run(&cfg, data(), &Provenance::default(), &logged, 2).unwrap();
+    // Logging never changes a race.
+    assert_eq!(
+        std::fs::read(plain.join("rng_intervention_runners.csv")).unwrap(),
+        std::fs::read(logged.join("rng_intervention_runners.csv")).unwrap()
+    );
+    let draws = read_csv(&logged.join("rng_draws.csv"));
+    assert!(draws.len() > 100);
+    // Draw IDs: per (race, stream) the indices run 0, 1, 2, ... in order.
+    let mut next: BTreeMap<(String, String, String), u64> = BTreeMap::new();
+    for d in &draws {
+        let k = (d["rep"].clone(), d["variant"].clone(), d["stream"].clone());
+        let n = next.entry(k).or_insert(0);
+        assert_eq!(d["draw_index"].parse::<u64>().unwrap(), *n);
+        *n += 1;
+        let hit = d["intervened"] == "1";
+        let own = d["recipient_style"] == "runaway"
+            && d["stream"] == format!("horse{}", d["recipient_slot"]);
+        assert_eq!(hit, own && d["variant"] != "0");
+        assert!(!d["phase"].is_empty() && d["phase"] != "unknown");
+    }
+    assert!(draws.iter().any(|d| d["intervened"] == "1"));
+    assert!(draws.iter().any(|d| d["frame"] == "0") && draws.iter().any(|d| d["frame"] != "0"));
 }

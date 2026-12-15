@@ -326,6 +326,9 @@ pub enum RngMode {
 pub struct RngInterventionBlock {
     pub reps: u32,
     pub variants: u32,
+    /// Write every RNG draw of these races to rng_draws.csv (A6b S-09; large, use on a sample).
+    #[serde(default)]
+    pub draw_log: bool,
 }
 
 /// Match-level P2 (A6b S-11): for every open-arm match cell with a Runaway, `matches` baseline matches in per-horse

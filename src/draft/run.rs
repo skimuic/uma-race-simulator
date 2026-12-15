@@ -325,6 +325,25 @@ pub fn run_race(data: &GameData, rules: &Rules, setup: &RaceSetup) -> Vec<Runner
     run_race_full(data, rules, setup, false).0
 }
 
+thread_local! {
+    static LAST_DRAW_LOG: std::cell::RefCell<Option<Vec<crate::rng::DrawRecord>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs a race with every RNG draw logged (A6b S-09): results plus the draw records.
+pub fn run_race_logged(
+    data: &GameData,
+    rules: &Rules,
+    setup: &RaceSetup,
+) -> (Vec<RunnerResult>, Vec<crate::rng::DrawRecord>) {
+    crate::rng::set_draw_logging(true);
+    let res = run_race(data, rules, setup);
+    crate::rng::set_draw_logging(false);
+    let log = LAST_DRAW_LOG
+        .with(|c| c.borrow_mut().take())
+        .unwrap_or_default();
+    (res, log)
+}
+
 /// `run_race`, plus every runner's mode spans and skill effects when `events` is set.
 pub fn run_race_full(
     data: &GameData,
@@ -337,6 +356,9 @@ pub fn run_race_full(
         Some(salts) => crate::sim::race::init_per_horse_rng(&setup.input, data, salts),
     };
     crate::sim::tick::run(&mut race);
+    if let Some(log) = race.rng.log.take() {
+        LAST_DRAW_LOG.with(|c| *c.borrow_mut() = Some(log));
+    }
     let n = setup.style_of_slot.len();
     let mut spot = vec![0f32; n];
     let mut rushed = vec![0f32; n];
