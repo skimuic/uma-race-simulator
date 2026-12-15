@@ -1166,8 +1166,98 @@ mod draft_rules {
             compared += 1;
         }
         assert!(compared > 0);
+        // Fallback exposure: one row per other-Runaway count plus an "all" row per arm, and "all" sums the rest.
         let src = read_csv(&d.join("value_sources.csv"));
-        assert_eq!(src.len(), c.arms.len());
+        assert_eq!(src.len(), c.arms.len() * (draftsim::K_BUCKETS + 1));
+        for arm in ["open", "ban"] {
+            let rows: Vec<_> = src.iter().filter(|r| r["arm"] == arm).collect();
+            let num = |r: &std::collections::HashMap<String, String>, f: &str| {
+                r[f].parse::<u64>().unwrap()
+            };
+            for f in ["exact", "pooled_k3plus", "map_mean", "default"] {
+                let per_k: u64 = rows
+                    .iter()
+                    .filter(|r| r["other_runaways"] != "all")
+                    .map(|r| num(r, f))
+                    .sum();
+                let all = rows.iter().find(|r| r["other_runaways"] == "all").unwrap();
+                assert_eq!(per_k, num(all, f), "{arm} {f}");
+            }
+        }
+    }
+
+    #[test]
+    fn targeted_value_table_fills_feasible_strata_only() {
+        let mut c = cfg();
+        c.maps.truncate(1);
+        c.value_table.focal_per_stratum = Some(3);
+        c.value_table.races_per_map = 5_000;
+        for (ai, arm) in c.arms.iter().enumerate() {
+            let r_max = draftsim::max_runaways_in_race(&c, arm);
+            let t = draftsim::build_value_table_rep(&c, data(), ai, 4, 0);
+            assert!(
+                t.races < 5_000,
+                "{}: stopped early ({} races)",
+                arm.name,
+                t.races
+            );
+            let mut infeasible_seen = 0u64;
+            for (i, v) in t.variants.iter().enumerate() {
+                for k in 0..draftsim::K_BUCKETS {
+                    let n = t.cell_n(i, 0, k);
+                    if draftsim::feasible_stratum(&c, *v, k, r_max) {
+                        assert!(n >= 3, "{} {:?} k={k}: {n} < 3", arm.name, v);
+                    } else {
+                        infeasible_seen += n;
+                    }
+                }
+            }
+            assert_eq!(
+                infeasible_seen, 0,
+                "{}: infeasible strata got samples",
+                arm.name
+            );
+            if arm.runaway_ban {
+                assert_eq!(r_max, 0);
+            }
+        }
+    }
+
+    #[test]
+    fn replicate_value_tables_use_disjoint_seeds_and_are_all_written() {
+        let mut c = cfg();
+        c.value_table.races_per_map = 10;
+        c.value_table.replicates = 2;
+        c.value_table.policy_replicate = 1;
+        let keys = |rep| -> std::collections::BTreeSet<u64> {
+            (0..c.maps.len())
+                .flat_map(|m| (0..10).map(move |r| (m, r)))
+                .map(|(m, r)| draftsim::value_seed_key(&c, rep, m, r))
+                .collect()
+        };
+        let (a, b) = (keys(0), keys(1));
+        assert_eq!(a.len(), c.maps.len() * 10);
+        assert!(a.is_disjoint(&b));
+        let draft: std::collections::BTreeSet<u64> = (0..c.matches)
+            .flat_map(|m| (0..c.rules.max_races as usize).map(move |k| (m, k)))
+            .map(|(m, k)| draftsim::draft_seed_key(&c, m, k))
+            .collect();
+        assert!(draft.is_disjoint(&a) && draft.is_disjoint(&b));
+        let mut bad = c.clone();
+        bad.value_table.policy_replicate = 2;
+        assert!(bad.validate().is_err());
+        c.matches = 2;
+        let d = tmp("replicates");
+        draftsim::run_all(&c, data(), &Provenance::default(), &d, 4).unwrap();
+        let vt = read_csv(&d.join("value_table.csv"));
+        for arm in ["open", "ban"] {
+            for rep in ["0", "1"] {
+                assert!(
+                    vt.iter().any(|r| r["arm"] == arm && r["replicate"] == rep),
+                    "{arm} rep {rep}"
+                );
+            }
+        }
     }
 }
 
