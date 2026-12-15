@@ -634,6 +634,62 @@ mod draft {
     }
 
     #[test]
+    fn chunked_draft_resumes_and_merges_to_the_unchunked_output() {
+        let c = cfg();
+        let mut prov = Provenance::default();
+        prov.push("label", "draft-chunk-test");
+        let (whole, parts) = (tmp("draft_whole"), tmp("draft_parts"));
+        let n_whole = draftsim::run_all(&c, data(), &prov, &whole, 3).unwrap();
+        // First session stops after 2 of 7 chunks (simulated by a panic-free early return: run, then delete the rest).
+        let mut seen = Vec::new();
+        let n_first =
+            draftsim::run_draft_chunked(&c, data(), &prov, &parts, 2, Some(7), |k, _, _, _| {
+                seen.push(k)
+            })
+            .unwrap();
+        assert_eq!(seen, (0..7).collect::<Vec<_>>());
+        for k in 2..7 {
+            std::fs::remove_dir_all(parts.join("chunks").join(format!("{k:04}"))).unwrap();
+        }
+        std::fs::create_dir_all(parts.join("chunks/0002.tmp")).unwrap();
+        for f in ["draft_matches.csv", "draft_summary.csv"] {
+            std::fs::remove_file(parts.join(f)).unwrap();
+        }
+        let mut seen = Vec::new();
+        let n_rest =
+            draftsim::run_draft_chunked(&c, data(), &prov, &parts, 2, Some(7), |k, _, _, _| {
+                seen.push(k)
+            })
+            .unwrap();
+        assert_eq!(
+            seen,
+            vec![2, 3, 4, 5, 6],
+            "finished chunks and the value tables are reused"
+        );
+        assert!(n_rest < n_first && n_first == n_whole);
+        for f in [
+            "value_table.csv",
+            "draft_actions.csv",
+            "draft_runners.csv",
+            "draft_matches.csv",
+            "draft_summary.csv",
+            "value_sources.csv",
+        ] {
+            assert_eq!(
+                std::fs::read(whole.join(f)).unwrap(),
+                std::fs::read(parts.join(f)).unwrap(),
+                "{f}"
+            );
+        }
+        assert!(!whole.join(".work").exists() && !whole.join("tables").exists());
+        // Another chunk count is refused.
+        assert!(
+            draftsim::run_draft_chunked(&c, data(), &prov, &parts, 2, Some(6), |_, _, _, _| {})
+                .is_err()
+        );
+    }
+
+    #[test]
     fn draft_output_same_for_any_thread_count_and_recomputes() {
         let c = cfg();
         let (d1, d3) = (tmp("draft1"), tmp("draft3"));

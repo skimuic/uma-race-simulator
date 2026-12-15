@@ -729,7 +729,7 @@ pub fn map_class(data: &GameData, c: &CourseSpec) -> (usize, bool) {
 }
 
 /// An (Uma, style) the arm allows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Variant {
     pub uma: usize,
     pub style: Style,
@@ -740,13 +740,14 @@ pub const K_BUCKETS: usize = 10;
 
 /// Mean team points per race of each variant on each map, by how many *other* Runaways ran (0..=9), from races between
 /// random distinct Umas in random allowed styles.
-#[derive(Debug)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct ValueTable {
     pub variants: Vec<Variant>,
     /// [variant][map][k]
     cells: Vec<Vec<[Moments; K_BUCKETS]>>,
     min_cell: u64,
     /// Lookups answered by: exact cell, pooled k >= 3 cells, the (variant, map) mean, the 0.7 default.
+    #[serde(skip)]
     pub sources: [std::sync::atomic::AtomicU64; 4],
 }
 
@@ -1640,7 +1641,196 @@ pub fn run_all(
     out: &Path,
     threads: usize,
 ) -> std::io::Result<u64> {
+    run_draft_chunked(cfg, data, prov, out, threads, None, |_, _, _, _| {})
+}
+
+/// Per (arm, format, matchup) group: integer tallies over its matches (summed across chunks).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct GroupTally {
+    n: u64,
+    a_won: u64,
+    first_won: u64,
+    banned: u64,
+    sum_na: u64,
+    sum_nb: u64,
+    more_won: u64,
+    unequal: u64,
+}
+
+const TALLY_HEADER: &str = "group,n,a_won,first_won,banned,sum_na,sum_nb,more_won,unequal";
+const SOURCES_HEADER: &str = "arm,exact,pooled_k3plus,map_mean,default";
+
+/// The draft run, optionally in `chunks` checkpointed chunks under `out/chunks/` (see `experiment::run_chunked`; a
+/// resume must have the same run header). Value tables are built once and saved in `out/tables/` (exact f64 JSON),
+/// then the (group, match) list is split into contiguous chunks. Each chunk writes its rows, its group tallies and its
+/// value-lookup counts; the merge concatenates rows in order and sums tallies and counts, so a chunked run's merged
+/// output equals the unchunked one byte for byte. `progress(k, n, races, secs)` after each chunk run now.
+pub fn run_draft_chunked(
+    cfg: &DraftConfig,
+    data: &GameData,
+    prov: &Provenance,
+    out: &Path,
+    threads: usize,
+    chunks: Option<usize>,
+    mut progress: impl FnMut(usize, usize, u64, f64),
+) -> std::io::Result<u64> {
+    use crate::draft::experiment::RUN_HEADER_FILE;
+    let n_chunks = chunks.unwrap_or(1);
+    if n_chunks == 0 {
+        return Err(std::io::Error::other("chunks must be >= 1"));
+    }
     std::fs::create_dir_all(out)?;
+    let work = if chunks.is_some() {
+        out.join("chunks")
+    } else {
+        out.join(".work")
+    };
+    std::fs::create_dir_all(&work)?;
+    if chunks.is_some() {
+        let header = format!("{}# chunks={n_chunks}\n", prov.header());
+        let hp = out.join(RUN_HEADER_FILE);
+        match std::fs::read_to_string(&hp) {
+            Ok(old) if old != header => {
+                return Err(std::io::Error::other(format!(
+                    "{} differs from this run (binary, data, config or chunk count changed); use a new --out",
+                    hp.display()
+                )));
+            }
+            Ok(_) => {}
+            Err(_) => std::fs::write(&hp, &header)?,
+        }
+    }
+    let mut races = 0u64;
+    // Value tables, one per arm, checkpointed.
+    let tdir = out.join("tables");
+    std::fs::create_dir_all(&tdir)?;
+    let mut tables = Vec::new();
+    for ai in 0..cfg.arms.len() {
+        let p = tdir.join(format!("arm{ai}.json"));
+        let table = match std::fs::read_to_string(&p) {
+            Ok(t) => serde_json::from_str(&t).map_err(std::io::Error::other)?,
+            Err(_) => {
+                let t = std::time::Instant::now();
+                let table = build_value_table(cfg, data, ai, threads);
+                let r = cfg.maps.len() as u64 * cfg.value_table.races_per_map as u64;
+                races += r;
+                let tmp = tdir.join(format!("arm{ai}.json.tmp"));
+                std::fs::write(
+                    &tmp,
+                    serde_json::to_string(&table).map_err(std::io::Error::other)?,
+                )?;
+                std::fs::rename(&tmp, &p)?;
+                if chunks.is_some() {
+                    println!(
+                        "value table {}/{}: {r} races in {:.1}s",
+                        ai + 1,
+                        cfg.arms.len(),
+                        t.elapsed().as_secs_f64()
+                    );
+                }
+                table
+            }
+        };
+        tables.push(table);
+    }
+    // A5-05: one reference table for map preferences, from the first arm without the ban.
+    let reference = cfg.arms.iter().position(|a| !a.runaway_ban);
+    let mut groups = Vec::new();
+    for (ai, arm) in cfg.arms.iter().enumerate() {
+        let map_table = match (cfg.map_reference, reference) {
+            (MapReference::Common, Some(r)) => &tables[r],
+            _ => &tables[ai],
+        };
+        for format in &cfg.formats {
+            for (mi, mu) in cfg.matchups.iter().enumerate() {
+                let ctx = Ctx {
+                    cfg,
+                    arm,
+                    format,
+                    table: &tables[ai],
+                    map_table,
+                    salt: 0,
+                };
+                groups.push((ai, ctx, mi, mu));
+            }
+        }
+    }
+    let per = cfg.matches as usize;
+    let total = groups.len() * per;
+    for k in 0..n_chunks {
+        let done = work.join(format!("{k:04}"));
+        if done.is_dir() {
+            continue;
+        }
+        let tmp = work.join(format!("{k:04}.tmp"));
+        if tmp.exists() {
+            std::fs::remove_dir_all(&tmp)?;
+        }
+        std::fs::create_dir_all(&tmp)?;
+        let t = std::time::Instant::now();
+        let range = crate::draft::experiment::chunk_range(total, Some((k, n_chunks)));
+        let start = range.start;
+        let before: Vec<[u64; 4]> = tables.iter().map(|t| t.source_counts()).collect();
+        let open = |n: &str| std::fs::File::create(tmp.join(n)).map(std::io::BufWriter::new);
+        let (mut acts, mut runners, mut matches) = (
+            open("draft_actions.rows")?,
+            open("draft_runners.rows")?,
+            open("draft_matches.rows")?,
+        );
+        let mut tally = vec![GroupTally::default(); groups.len()];
+        let mut chunk_races = 0u64;
+        crate::draft::experiment::ordered_parallel(
+            range.len(),
+            threads,
+            |i| {
+                let (g, m) = ((start + i) / per, (start + i) % per);
+                let (_, ctx, mi, mu) = &groups[g];
+                (g, run_one_match(ctx, data, *mi, mu, m as u32))
+            },
+            |(g, r)| {
+                let o = r.map_err(std::io::Error::other)?;
+                acts.write_all(o.actions.as_bytes())?;
+                runners.write_all(o.runners.as_bytes())?;
+                matches.write_all(o.line.as_bytes())?;
+                chunk_races += o.races;
+                let t = &mut tally[g];
+                t.n += 1;
+                t.a_won += o.a_won as u64;
+                t.first_won += o.first_won as u64;
+                t.banned += o.banned as u64;
+                t.sum_na += o.na as u64;
+                t.sum_nb += o.nb as u64;
+                if let Some(w) = o.decided_unequal {
+                    t.unequal += 1;
+                    t.more_won += w as u64;
+                }
+                Ok(())
+            },
+        )?;
+        for f in [&mut acts, &mut runners, &mut matches] {
+            f.flush()?;
+        }
+        let mut s = format!("{TALLY_HEADER}\n");
+        for (g, t) in tally.iter().enumerate().filter(|(_, t)| t.n > 0) {
+            let _ = writeln!(
+                s,
+                "{g},{},{},{},{},{},{},{},{}",
+                t.n, t.a_won, t.first_won, t.banned, t.sum_na, t.sum_nb, t.more_won, t.unequal
+            );
+        }
+        std::fs::write(tmp.join("tally.csv"), s)?;
+        let mut s = format!("{SOURCES_HEADER}\n");
+        for (ai, tb) in tables.iter().enumerate() {
+            let c = tb.source_counts();
+            let d: Vec<u64> = (0..4).map(|j| c[j] - before[ai][j]).collect();
+            let _ = writeln!(s, "{ai},{},{},{},{}", d[0], d[1], d[2], d[3]);
+        }
+        std::fs::write(tmp.join("sources.csv"), s)?;
+        std::fs::rename(&tmp, &done)?;
+        races += chunk_races;
+        progress(k, n_chunks, chunk_races, t.elapsed().as_secs_f64());
+    }
+    // Merge.
     let open = |n: &str, h: &str| -> std::io::Result<std::io::BufWriter<std::fs::File>> {
         let mut f = std::io::BufWriter::new(std::fs::File::create(out.join(n))?);
         f.write_all(prov.header().as_bytes())?;
@@ -1648,106 +1838,92 @@ pub fn run_all(
         Ok(f)
     };
     let mut vt = open("value_table.csv", VALUE_HEADER)?;
-    let mut acts = open("draft_actions.csv", DRAFT_ACTIONS_HEADER)?;
-    let mut runners = open(
-        "draft_runners.csv",
-        &format!("{DRAFT_RUNNERS_HEADER},{RUNNER_COLUMNS}"),
-    )?;
-    let mut matches = open("draft_matches.csv", DRAFT_MATCHES_HEADER)?;
-    let mut summary = open("draft_summary.csv", DRAFT_SUMMARY_HEADER)?;
-    let mut races = 0u64;
-    let mut tables = Vec::new();
     for (ai, arm) in cfg.arms.iter().enumerate() {
-        let table = build_value_table(cfg, data, ai, threads);
-        races += cfg.maps.len() as u64 * cfg.value_table.races_per_map as u64;
-        vt.write_all(table.csv(cfg, &arm.name).as_bytes())?;
-        tables.push(table);
+        vt.write_all(tables[ai].csv(cfg, &arm.name).as_bytes())?;
     }
-    // A5-05: one reference table for map preferences, from the first arm without the ban.
-    let reference = cfg.arms.iter().position(|a| !a.runaway_ban);
-    for (ai, arm) in cfg.arms.iter().enumerate() {
-        let table = &tables[ai];
-        let map_table = match (cfg.map_reference, reference) {
-            (MapReference::Common, Some(r)) => &tables[r],
-            _ => table,
-        };
-        for format in &cfg.formats {
-            let ctx = Ctx {
-                cfg,
-                arm,
-                format,
-                table,
-                map_table,
-                salt: 0,
-            };
-            for (mi, mu) in cfg.matchups.iter().enumerate() {
-                let (mut wa, mut wfirst, mut banned, mut more_w, mut unequal) =
-                    (0u64, 0u64, 0u64, 0u64, 0u64);
-                let (mut ra, mut rb) = (Moments::default(), Moments::default());
-                crate::draft::experiment::ordered_parallel(
-                    cfg.matches as usize,
-                    threads,
-                    |m| run_one_match(&ctx, data, mi, mu, m as u32),
-                    |r| {
-                        let o = r.map_err(std::io::Error::other)?;
-                        acts.write_all(o.actions.as_bytes())?;
-                        runners.write_all(o.runners.as_bytes())?;
-                        matches.write_all(o.line.as_bytes())?;
-                        races += o.races;
-                        wa += o.a_won as u64;
-                        wfirst += o.first_won as u64;
-                        banned += o.banned as u64;
-                        ra.add(o.na as f64);
-                        rb.add(o.nb as f64);
-                        if let Some(w) = o.decided_unequal {
-                            unequal += 1;
-                            more_w += w as u64;
-                        }
-                        Ok(())
-                    },
-                )?;
-                let n = cfg.matches as f64;
-                writeln!(
-                    summary,
-                    "{},{},{}_vs_{},{},{},{},{:.6},{:.6},{:.6},{:.6},{:.6},{},{unequal}",
-                    arm.name,
-                    format.name,
-                    mu.a,
-                    mu.b,
-                    mu.a,
-                    mu.b,
-                    cfg.matches,
-                    wa as f64 / n,
-                    wfirst as f64 / n,
-                    ra.mean(),
-                    rb.mean(),
-                    banned as f64 / n,
-                    if unequal > 0 {
-                        format!("{:.6}", more_w as f64 / unequal as f64)
-                    } else {
-                        "NA".into()
-                    }
-                )?;
+    vt.flush()?;
+    let mut tally = vec![GroupTally::default(); groups.len()];
+    let mut sources = vec![[0u64; 4]; cfg.arms.len()];
+    for (name, header) in [
+        ("draft_actions", DRAFT_ACTIONS_HEADER.to_string()),
+        (
+            "draft_runners",
+            format!("{DRAFT_RUNNERS_HEADER},{RUNNER_COLUMNS}"),
+        ),
+        ("draft_matches", DRAFT_MATCHES_HEADER.to_string()),
+    ] {
+        let mut f = open(&format!("{name}.csv"), &header)?;
+        for k in 0..n_chunks {
+            let mut r =
+                std::fs::File::open(work.join(format!("{k:04}")).join(format!("{name}.rows")))?;
+            std::io::copy(&mut r, &mut f)?;
+        }
+        f.flush()?;
+    }
+    let num = |x: &str| x.parse::<u64>().map_err(std::io::Error::other);
+    for k in 0..n_chunks {
+        let d = work.join(format!("{k:04}"));
+        for line in std::fs::read_to_string(d.join("tally.csv"))?
+            .lines()
+            .skip(1)
+        {
+            let v: Vec<u64> = line.split(',').map(num).collect::<Result<_, _>>()?;
+            let t = &mut tally[v[0] as usize];
+            t.n += v[1];
+            t.a_won += v[2];
+            t.first_won += v[3];
+            t.banned += v[4];
+            t.sum_na += v[5];
+            t.sum_nb += v[6];
+            t.more_won += v[7];
+            t.unequal += v[8];
+        }
+        for line in std::fs::read_to_string(d.join("sources.csv"))?
+            .lines()
+            .skip(1)
+        {
+            let v: Vec<u64> = line.split(',').map(num).collect::<Result<_, _>>()?;
+            for j in 0..4 {
+                sources[v[0] as usize][j] += v[j + 1];
             }
         }
     }
-    let mut src = open(
-        "value_sources.csv",
-        "arm,exact,pooled_k3plus,map_mean,default",
-    )?;
+    let mut summary = open("draft_summary.csv", DRAFT_SUMMARY_HEADER)?;
+    for ((_, ctx, _, mu), t) in groups.iter().zip(&tally) {
+        let n = t.n.max(1) as f64;
+        writeln!(
+            summary,
+            "{},{},{}_vs_{},{},{},{},{:.6},{:.6},{:.6},{:.6},{:.6},{},{}",
+            ctx.arm.name,
+            ctx.format.name,
+            mu.a,
+            mu.b,
+            mu.a,
+            mu.b,
+            t.n,
+            t.a_won as f64 / n,
+            t.first_won as f64 / n,
+            t.sum_na as f64 / n,
+            t.sum_nb as f64 / n,
+            t.banned as f64 / n,
+            if t.unequal > 0 {
+                format!("{:.6}", t.more_won as f64 / t.unequal as f64)
+            } else {
+                "NA".into()
+            },
+            t.unequal
+        )?;
+    }
+    summary.flush()?;
+    let mut src = open("value_sources.csv", SOURCES_HEADER)?;
     for (ai, arm) in cfg.arms.iter().enumerate() {
-        let c = tables[ai].source_counts();
+        let c = sources[ai];
         writeln!(src, "{},{},{},{},{}", arm.name, c[0], c[1], c[2], c[3])?;
     }
-    for f in [
-        &mut vt,
-        &mut acts,
-        &mut runners,
-        &mut matches,
-        &mut summary,
-        &mut src,
-    ] {
-        f.flush()?;
+    src.flush()?;
+    if chunks.is_none() {
+        std::fs::remove_dir_all(&work)?;
+        std::fs::remove_dir_all(&tdir)?;
     }
     Ok(races)
 }

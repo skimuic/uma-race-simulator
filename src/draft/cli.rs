@@ -17,7 +17,7 @@ pub struct Args {
     pub smoke: bool,
     pub prereg: Option<String>,
     pub data_dir: PathBuf,
-    /// `run` only: split the cells into this many chunks, each checkpointed under `<out>/chunks/`.
+    /// `run` and `draft`: split the cells into this many chunks, each checkpointed under `<out>/chunks/`.
     pub chunks: Option<usize>,
     /// `run --chunks N --resume`: continue a chunked run in an existing `--out`, skipping finished chunks.
     pub resume: bool,
@@ -82,8 +82,8 @@ pub fn parse_from(
     if a.smoke && a.prereg.is_some() {
         return Err("pass --smoke or --prereg-tag, not both".into());
     }
-    if (a.chunks.is_some() || a.resume) && a.cmd != "run" {
-        return Err("--chunks and --resume are for `run` only".into());
+    if (a.chunks.is_some() || a.resume) && a.cmd != "run" && a.cmd != "draft" {
+        return Err("--chunks and --resume are for `run` and `draft` only".into());
     }
     if a.resume && a.chunks.is_none() {
         return Err("--resume needs --chunks N (the same N as the first start)".into());
@@ -180,7 +180,8 @@ mod tests {
         assert_eq!((a.chunks, a.resume), (Some(40), true));
         assert!(q(&["run", "c.json", "--chunks", "0"]).is_err());
         assert!(q(&["run", "c.json", "--resume"]).is_err());
-        assert!(q(&["draft", "c.json", "--chunks", "4"]).is_err());
+        assert!(q(&["draft", "c.json", "--chunks", "4"]).is_ok());
+        assert!(q(&["stamina", "c.json", "--chunks", "4"]).is_err());
     }
 
     fn p(v: &[&str]) -> Result<Args, String> {

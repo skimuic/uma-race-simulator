@@ -115,7 +115,7 @@ pub fn runner_fields(r: &RunnerResult) -> String {
 }
 
 /// Running mean / variance (Welford).
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Moments {
     pub n: u64,
     mean: f64,

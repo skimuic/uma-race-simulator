@@ -289,7 +289,11 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
     }
     let design_tag = design_tag(a, planned, text)?;
     let out = a.out.clone().ok_or("--out DIR is required")?;
-    check_fresh_out(&out)?;
+    if !a.resume {
+        check_fresh_out(&out)?;
+    } else if !out.join(experiment::RUN_HEADER_FILE).exists() {
+        return Err(format!("--resume: {} holds no chunked run", out.display()));
+    }
     let (data, mut prov) = load_and_provenance(
         a,
         text,
@@ -334,7 +338,25 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     std::fs::write(out.join("config.json"), text).map_err(|e| e.to_string())?;
     let t = Instant::now();
-    let n = draftsim::run_all(&cfg, &data, &prov, &out, a.threads).map_err(|e| e.to_string())?;
+    let n = draftsim::run_draft_chunked(
+        &cfg,
+        &data,
+        &prov,
+        &out,
+        a.threads,
+        a.chunks,
+        |k, n, races, secs| {
+            println!(
+                "chunk {}/{n}: {races} races in {secs:.1}s; about {:.1} h left at this pace",
+                k + 1,
+                secs * (n - k - 1) as f64 / 3600.0
+            );
+        },
+    )
+    .map_err(|e| e.to_string())?;
+    if let Some(c) = a.chunks {
+        prov.push("chunks", c);
+    }
     println!(
         "draft: {n} races in {:.1}s -> {}",
         t.elapsed().as_secs_f64(),
