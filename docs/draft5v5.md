@@ -159,6 +159,22 @@ Data limitation (red-team R-10): the Runaway ban was on in ranked, so Runaways c
 played in Cluegi Clash. Multi-Runaway validation therefore needs Cluegi Clash logs, or custom
 casual rooms with the ban turned off. Ranked GM logs cannot supply it.
 
+## Map pool and Runaway Umas (Sean, 2026-12-15)
+
+Map pool: every map in the Drafter pool, which Sean says is every Global course.
+`configs/draft5v5/global_map_pool.json` lists 104 course sets: every course on GameTora's 14
+Global tracks (10 JRA + Ooi, Kawasaki, Funabashi, Morioka) that has at least one race in the
+2026-12-02 Global master data (69 turf, 35 dirt). Longchamp is left out (not a GameTora Global
+track). Every course in Sean's GM logs is in the list. Morioka dirt 2000 (11504) has no
+courseeventparam in the engine data, so 103 can run today. Weather, ground and season are
+placeholders.
+
+Runaway-capable Umas on Global: the Runaway skill comes from a career event, not a support
+card. Global data has cards for Silence Suzuka, Daitaku Helios, Mejiro Palmer and Twin Turbo.
+Tap Dance City and Katsuragi Ace get it in JP but have no Global card yet. GM logs give a
+Runaway build only for Helios (11 races); Suzuka has a Front build (159); Palmer and Turbo
+are absent and use the pooled Front template.
+
 ## Not yet decided (DESIGN.md)
 
 The smoke config is a placeholder: skill-less builds, motivation 3, five hand-picked courses with CM conditions.
