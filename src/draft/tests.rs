@@ -177,7 +177,7 @@ fn spot_struggle_switch_changes_entries() {
 
 fn tiny_config() -> Config {
     let mut cfg = smoke_config();
-    cfg.races = Some(RaceBlock { reps: 4 });
+    cfg.races = Some(RaceBlock { reps: 4, events: false });
     cfg.compositions = CompSel::List(vec!["R1F0P2L1E1".into(), "R0F1P2L1E1".into(), "R2F0P1L1E1".into()]);
     cfg.opponents = CompSel::List(vec!["R0F1P2L1E1".into(), "R1F0P2L1E1".into()]);
     if let Some(m) = &mut cfg.matches {
@@ -329,7 +329,7 @@ mod draft {
         for (ai, arm) in c.arms.iter().enumerate() {
             let table = draftsim::build_value_table(&c, data(), ai, 4);
             for format in &c.formats {
-            let ctx = draftsim::Ctx { cfg: &c, arm, format, table: &table };
+            let ctx = draftsim::Ctx { cfg: &c, arm, format, table: &table, map_table: &table, salt: 99 };
             for p1 in &c.policies {
                 for p2 in &c.policies {
                     for m in 0..4 {
@@ -362,8 +362,8 @@ mod draft {
                         dm.dedup();
                         assert_eq!(dm.len(), 7);
                         for side in [Side::First, Side::Second] {
-                            let p = if side == Side::First { p1 } else { p2 };
-                            let l = draftsim::choose_lineup(&ctx, p, &st, side, &maps, &mut rng);
+                            let (p, o) = if side == Side::First { (p1, p2) } else { (p2, p1) };
+                            let l = draftsim::choose_lineup(&ctx, p, o, &st, side, &maps, &mut rng);
                             assert_eq!(l.len(), 5);
                             let kept = st.kept(side);
                             assert!(l.iter().all(|v| kept.contains(&v.uma)));
@@ -444,5 +444,174 @@ mod draft {
         let f = c.roster.iter_mut().find(|u| u.builds.contains_key(&Style::Front)).unwrap();
         f.builds.get_mut(&Style::Front).unwrap().skills.push(crate::draft::config::SkillSpec { id: crate::draft::config::RUNAWAY_SKILL_ID, level: 1 });
         assert!(c.validate().is_err());
+    }
+}
+
+#[test]
+fn with_runaway_as_front_changes_slot_r_minus_1_only() {
+    for r in 1..=5u8 {
+        let a = Comp([r, 5 - r, 0, 0, 0]);
+        let f = a.with_runaway_as_front().unwrap();
+        let (sa, sf) = (a.slots(), f.slots());
+        let diff: Vec<usize> = (0..5).filter(|&i| sa[i] != sf[i]).collect();
+        assert_eq!(diff, vec![r as usize - 1], "R = {r}");
+    }
+}
+
+#[test]
+fn skill_only_counterfactual_removes_only_the_runaway_skill() {
+    use crate::draft::config::Counterfactual;
+    let cfg = smoke_config();
+    let c = &cfg.courses[2];
+    let key = run::race_key(cfg.base_seed, run::TAG_RACE, 2, 3, 0);
+    let (a, b) = (Comp([2, 0, 1, 1, 1]), Comp([1, 1, 1, 1, 1]));
+    let base = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::Base);
+    let so = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::SkillOnly);
+    assert_eq!(base.gate_of_slot, so.gate_of_slot);
+    for slot in 0..10 {
+        let g = base.gate_of_slot[slot];
+        let (x, y) = (&base.input.horses[g], &so.input.horses[g]);
+        if base.style_of_slot[slot] == Style::Runaway {
+            let mut x2 = x.clone();
+            x2.skills.retain(|s| s.skill_id != crate::draft::config::RUNAWAY_SKILL_ID);
+            assert_eq!(format!("{x2:?}"), format!("{y:?}"), "slot {slot}: only 202051 may differ");
+            assert_ne!(x.skills.len(), y.skills.len());
+        } else {
+            assert_eq!(format!("{x:?}"), format!("{y:?}"));
+        }
+    }
+    let res = run::run_race(data(), &cfg.rules, &so);
+    assert!(res.iter().all(|r| !r.engine_oonige), "no Oonige once 202051 is gone");
+}
+
+#[test]
+fn per_horse_rng_keeps_other_horses_draws_when_one_horse_changes() {
+    use crate::draft::config::Counterfactual;
+    let cfg = smoke_config();
+    let c = &cfg.courses[2];
+    let (a, b) = (Comp([1, 1, 1, 1, 1]), Comp([0, 2, 1, 1, 1]));
+    let mut shared_shifted = 0;
+    for rep in 0..10 {
+        let key = run::race_key(cfg.base_seed, run::TAG_RACE, 2, rep, 0);
+        let delays = |kind, per_horse: bool| {
+            let mut s = run::build_counterfactual(&cfg, c, a, b, key, kind);
+            if per_horse {
+                s = s.per_horse_rng();
+            }
+            run::run_race(data(), &cfg.rules, &s).iter().map(|r| (r.style, r.start_delay)).collect::<Vec<_>>()
+        };
+        let (pb, ps) = (delays(Counterfactual::Base, true), delays(Counterfactual::SkillOnly, true));
+        for i in 1..10 {
+            assert_eq!(pb[i].1.to_bits(), ps[i].1.to_bits(), "rep {rep} slot {i}: per-horse start delay moved");
+        }
+        let (sb, ss) = (delays(Counterfactual::Base, false), delays(Counterfactual::SkillOnly, false));
+        shared_shifted += (1..10).any(|i| sb[i].1.to_bits() != ss[i].1.to_bits()) as u32;
+    }
+    // The game's shared RNG shifts other horses' draws (A5-02); report, do not require.
+    eprintln!("shared RNG: other horses' start delays shifted in {shared_shifted}/10 races");
+}
+
+#[test]
+fn rng_interventions_resalt_only_runaways() {
+    let mut cfg = smoke_config();
+    cfg.courses.truncate(1);
+    cfg.arms.retain(|a| !a.runaway_ban);
+    cfg.compositions = CompSel::List(vec!["R1F0P2L1E1".into()]);
+    cfg.opponents = CompSel::List(vec!["R0F1P2L1E1".into()]);
+    cfg.races = None;
+    cfg.matches = None;
+    cfg.stamina_solver = None;
+    cfg.rng_interventions = Some(crate::draft::config::RngInterventionBlock { reps: 3, variants: 2 });
+    let out = tmp("rngint");
+    experiment::run(&cfg, data(), &Provenance::default(), &out, 2).unwrap();
+    let rows = read_csv(&out.join("rng_intervention_runners.csv"));
+    assert_eq!(rows.len(), 3 * 3 * 10);
+}
+
+#[test]
+fn per_horse_rng_attributes_every_draw_to_a_horse() {
+    let cfg = smoke_config();
+    for (ci, c) in cfg.courses.iter().enumerate() {
+        let key = run::race_key(cfg.base_seed, run::TAG_RACE, ci as u64, 0, 0);
+        let s = run::build_race(&cfg, c, Comp([2, 0, 1, 1, 1]), Comp([1, 1, 1, 1, 1]), key).per_horse_rng();
+        let mut race = crate::sim::race::init_per_horse_rng(&s.input, data(), s.rng_salts.as_ref().unwrap());
+        crate::sim::tick::run(&mut race);
+        let ph = race.rng.per_horse.as_ref().unwrap();
+        assert!(race.rng.draws() > 0);
+        assert_eq!(ph.unowned_draws, 0, "{}: draws made outside any horse's update", c.name);
+        assert_eq!(race.rng.random.draws, 0, "{}: shared stream used", c.name);
+    }
+}
+
+mod draft_rules {
+    use super::*;
+    use crate::draft::draftsim::{self, DraftConfig};
+
+    fn cfg() -> DraftConfig {
+        let s = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/configs/draft5v5/draft_smoke.json")).unwrap();
+        let mut c = DraftConfig::from_json(&s).unwrap();
+        c.matches = 6;
+        c.value_table.races_per_map = 30;
+        c
+    }
+
+    #[test]
+    fn arabian_rules_raise_the_right_limits() {
+        use draftsim::{ArabianRule, DraftState, Goddess};
+        let mut c = cfg();
+        let classes = vec![(2usize, false), (1usize, true)];
+        let st = |tb| DraftState { goddess: Some(Goddess::Arabian), tiebreaker: tb, ..Default::default() };
+        let cases = [
+            (ArabianRule::DistanceOnly, 0, (3, [2, 2, 3, 2])),
+            (ArabianRule::DistanceOnly, 1, (3, [2, 3, 2, 2])),
+            (ArabianRule::DistanceAndDirt, 0, (3, [2, 2, 3, 2])),
+            (ArabianRule::DistanceAndDirt, 1, (4, [2, 3, 2, 2])),
+            (ArabianRule::DirtInsteadOfDistance, 0, (3, [2, 2, 3, 2])),
+            (ArabianRule::DirtInsteadOfDistance, 1, (4, [2, 2, 2, 2])),
+        ];
+        for (rule, tb, want) in cases {
+            c.map_rules.arabian = rule;
+            assert_eq!(draftsim::map_limits(&c, &classes, &st(tb)), want, "{rule:?} tiebreaker {tb}");
+        }
+        let none = DraftState { goddess: Some(Goddess::Barb), tiebreaker: 1, ..Default::default() };
+        assert_eq!(draftsim::map_limits(&c, &classes, &none), (3, [2, 2, 2, 2]));
+    }
+
+    #[test]
+    fn coin_flip_and_common_map_reference_pair_across_arms() {
+        let mut c = cfg();
+        c.matches = 16;
+        c.value_table.races_per_map = 20;
+        let d = tmp("coinflip");
+        draftsim::run_all(&c, data(), &Provenance::default(), &d, 4).unwrap();
+        let ms = read_csv(&d.join("draft_matches.csv"));
+        // The coin flip gives both first sides, and it is the same per (matchup, match) in every arm and format.
+        let mut first: BTreeMap<(String, String), String> = BTreeMap::new();
+        let mut seen = std::collections::BTreeSet::new();
+        for m in &ms {
+            seen.insert(m["first_side"].clone());
+            let k = (m["matchup"].clone(), m["match"].clone());
+            let f = first.entry(k).or_insert_with(|| m["first_side"].clone());
+            assert_eq!(*f, m["first_side"]);
+        }
+        assert_eq!(seen.len(), 2, "both sides pick first sometimes");
+        // Strategic map policies read the same reference table in both arms, so with the same draws the map picks
+        // match across arms whenever the matchup uses map preferences only (A5-05).
+        let acts = read_csv(&d.join("draft_actions.csv"));
+        let maps_of = |arm: &str, fmt: &str, mu: &str, m: &str| -> Vec<String> {
+            acts.iter()
+                .filter(|a| a["arm"] == arm && a["format"] == fmt && a["matchup"] == mu && a["match"] == m && (a["action"] == "PickMap" || a["action"] == "VetoMap"))
+                .map(|a| a["target"].clone())
+                .collect()
+        };
+        let mut compared = 0;
+        for m in ms.iter().filter(|m| m["arm"] == "open") {
+            let (o, b) = (maps_of("open", &m["format"], &m["matchup"], &m["match"]), maps_of("ban", &m["format"], &m["matchup"], &m["match"]));
+            assert_eq!(o, b, "{} {} match {}: map phase differs across arms", m["format"], m["matchup"], m["match"]);
+            compared += 1;
+        }
+        assert!(compared > 0);
+        let src = read_csv(&d.join("value_sources.csv"));
+        assert_eq!(src.len(), c.arms.len());
     }
 }

@@ -22,6 +22,9 @@ use crate::draft::run::{self, RunnerResult, SlotSpec, splitmix64};
 pub const TAG_VALUE: u64 = 0x5641_4C55; // "VALU"
 pub const TAG_DRAFT: u64 = 0x4452_4654; // "DRFT"
 pub const TAG_DRAFT_RACE: u64 = 0x4452_5243; // "DRRC"
+pub const TAG_COIN: u64 = 0x434F_494E; // "COIN"
+pub const TAG_COND: u64 = 0x434F_4E44; // "COND"
+pub const TAG_TIE: u64 = 0x5449_4542; // "TIEB"
 
 /// Small deterministic RNG for draft decisions (SplitMix64 stream).
 #[derive(Clone, Debug)]
@@ -267,6 +270,43 @@ pub struct MapRules {
     /// Race order: "F1".."F3" = the first side's surviving picks in pick order, "S1".. the second's, "TB" the
     /// tiebreaker.
     pub race_order: Vec<String>,
+    /// How Darley Arabian raises the limits (A5-11).
+    pub arabian: ArabianRule,
+}
+
+/// Darley Arabian's extra allowance. Sean (2026-12-15): it raises the max per distance. Whether a Dirt tiebreaker also
+/// (or instead) raises the Dirt max is unconfirmed, so it is a switch for a sensitivity arm.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ArabianRule {
+    /// +1 to the tiebreaker's distance category, Dirt or turf.
+    #[default]
+    DistanceOnly,
+    /// +1 to the tiebreaker's distance category, and +1 Dirt when it is Dirt.
+    DistanceAndDirt,
+    /// +1 Dirt instead when the tiebreaker is Dirt, else +1 to its distance category (the first harness reading).
+    DirtInsteadOfDistance,
+}
+
+/// Who gets first pick (A5 / Sean 2026-12-15: a coin flip at the start; Team 1 always picks first).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FirstSide {
+    /// Seeded coin flip per (matchup, match), the same in every arm and format.
+    #[default]
+    CoinFlip,
+    /// Policies alternate first side every match (variance reduction; not the game).
+    Alternate,
+}
+
+/// One (season, weather, ground) draw for a map in a match, with a weight.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConditionRow {
+    pub season: i32,
+    pub weather: i32,
+    pub ground_condition: i32,
+    pub weight: f64,
 }
 
 impl Default for MapRules {
@@ -275,6 +315,7 @@ impl Default for MapRules {
             max_dirt: 3,
             max_per_distance: 2,
             race_order: ["F1", "S1", "F2", "S2", "F3", "S3", "TB"].map(String::from).to_vec(),
+            arabian: ArabianRule::default(),
         }
     }
 }
@@ -358,9 +399,34 @@ pub struct DraftConfig {
     pub arms: Vec<Arm>,
     pub policies: Vec<Policy>,
     pub matchups: Vec<Matchup>,
-    /// Matches per (arm, matchup). The two policies swap first side every match.
+    /// Matches per (arm, matchup).
     pub matches: u32,
     pub value_table: ValueTableSpec,
+    #[serde(default)]
+    pub first_side: FirstSide,
+    /// Each map's (season, weather, ground) per match is drawn from these rows by weight, keyed by (match, map) so it
+    /// is the same in every arm and format. Empty: every map keeps its configured conditions.
+    #[serde(default)]
+    pub conditions: Vec<ConditionRow>,
+    /// Map preferences (pro/anti-Runaway map policies) come from one reference table for every arm (A5-05):
+    /// `common` = the first arm without the ban. `own_arm` = each arm's own table (adaptive; report apart).
+    #[serde(default)]
+    pub map_reference: MapReference,
+    /// Label written into every draft output: no player ownership model (A5-04).
+    #[serde(default = "unrestricted")]
+    pub roster_model: String,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MapReference {
+    #[default]
+    Common,
+    OwnArm,
+}
+
+fn unrestricted() -> String {
+    "unrestricted roster (every player owns every Uma and build; no ownership model)".into()
 }
 
 fn room_match() -> i32 {
@@ -417,8 +483,26 @@ impl DraftConfig {
         if distinct < bans + picks[0] + picks[1] {
             return Err(format!("roster has {distinct} distinct characters, the draft uses up to {}", bans + picks[0] + picks[1]));
         }
-        if self.maps.len() < 2 {
-            return Err("map pool needs at least 2 maps".into());
+        // Every map pick plus the tiebreaker must be distinct (A5-14).
+        let need = self.draft.map_steps.iter().filter(|x| x.action == Action::PickMap).count() + 1;
+        if self.maps.len() < need {
+            return Err(format!("map pool has {} maps, the draft needs at least {need} distinct ones", self.maps.len()));
+        }
+        for m in &self.maps {
+            crate::draft::config::check_csv_safe(&m.name)?;
+        }
+        for u in &self.roster {
+            crate::draft::config::check_csv_safe(&u.name)?;
+        }
+        for p in &self.policies {
+            crate::draft::config::check_csv_safe(&p.name)?;
+        }
+        for a in &self.arms {
+            crate::draft::config::check_csv_safe(&a.name)?;
+        }
+        crate::draft::config::check_csv_safe(&self.label)?;
+        if self.conditions.iter().any(|c| !(c.weight > 0.0)) {
+            return Err("conditions: every weight must be > 0".into());
         }
         let mut mn = std::collections::HashSet::new();
         for m in &self.maps {
@@ -483,14 +567,19 @@ pub struct Variant {
     pub style: Style,
 }
 
-/// Mean team points per race of each variant on each map, by how many *other* Runaways ran (0, 1, 2, 3+), from
-/// races between random distinct Umas in random allowed styles.
-#[derive(Clone, Debug)]
+/// Other runners in a race: Runaway counts 0..=9 are kept apart (A5-06).
+pub const K_BUCKETS: usize = 10;
+
+/// Mean team points per race of each variant on each map, by how many *other* Runaways ran (0..=9), from races between
+/// random distinct Umas in random allowed styles.
+#[derive(Debug)]
 pub struct ValueTable {
     pub variants: Vec<Variant>,
     /// [variant][map][k]
-    cells: Vec<Vec<[Moments; 4]>>,
+    cells: Vec<Vec<[Moments; K_BUCKETS]>>,
     min_cell: u64,
+    /// Lookups answered by: exact cell, pooled k >= 3 cells, the (variant, map) mean, the 0.7 default.
+    pub sources: [std::sync::atomic::AtomicU64; 4],
 }
 
 impl ValueTable {
@@ -498,29 +587,56 @@ impl ValueTable {
         self.variants.iter().position(|&x| x == v)
     }
 
-    /// Estimate for `v` on `map` with `k` other Runaways; falls back to the map mean, then to the field average.
+    /// Estimate for `v` on `map` with `k` other Runaways: the exact cell when it has `min_cell` samples; for k >= 3 the
+    /// pooled k' >= 3 cells; then the (variant, map) mean; then 0.7. Each answer's source is counted.
     pub fn value(&self, v: Variant, map: usize, k: usize) -> f64 {
-        let Some(i) = self.index(v) else { return 0.7 };
+        use std::sync::atomic::Ordering::Relaxed;
+        let Some(i) = self.index(v) else {
+            self.sources[3].fetch_add(1, Relaxed);
+            return 0.7;
+        };
         let c = &self.cells[i][map];
-        let cell = &c[k.min(3)];
-        if cell.n >= self.min_cell {
-            return cell.mean();
+        let k = k.min(K_BUCKETS - 1);
+        if c[k].n >= self.min_cell {
+            self.sources[0].fetch_add(1, Relaxed);
+            return c[k].mean();
         }
-        let (mut s, mut n) = (0.0, 0u64);
-        for m in c {
-            if m.n > 0 {
-                s += m.mean() * m.n as f64;
-                n += m.n;
+        let pool = |r: std::ops::RangeInclusive<usize>| {
+            let (mut s, mut n) = (0.0, 0u64);
+            for m in &c[r] {
+                if m.n > 0 {
+                    s += m.mean() * m.n as f64;
+                    n += m.n;
+                }
+            }
+            (s, n)
+        };
+        if k >= 3 {
+            let (s, n) = pool(3..=K_BUCKETS - 1);
+            if n >= self.min_cell {
+                self.sources[1].fetch_add(1, Relaxed);
+                return s / n as f64;
             }
         }
-        if n > 0 { s / n as f64 } else { 0.7 }
+        let (s, n) = pool(0..=K_BUCKETS - 1);
+        if n > 0 {
+            self.sources[2].fetch_add(1, Relaxed);
+            s / n as f64
+        } else {
+            self.sources[3].fetch_add(1, Relaxed);
+            0.7
+        }
+    }
+
+    pub fn source_counts(&self) -> [u64; 4] {
+        self.sources.each_ref().map(|a| a.load(std::sync::atomic::Ordering::Relaxed))
     }
 
     pub fn csv(&self, cfg: &DraftConfig, arm: &str) -> String {
         let mut s = String::new();
         for (i, v) in self.variants.iter().enumerate() {
             for (m, map) in cfg.maps.iter().enumerate() {
-                for k in 0..4 {
+                for k in 0..K_BUCKETS {
                     let c = &self.cells[i][m][k];
                     let _ = writeln!(s, "{arm},{},{},{},{},{},{:.6},{:.6}", cfg.roster[v.uma].name, v.style.name(), map.name, k, c.n, c.mean(), c.sd());
                 }
@@ -549,10 +665,10 @@ pub fn build_value_table(cfg: &DraftConfig, data: &GameData, arm_idx: usize, thr
     let variants = arm_variants(cfg, arm);
     let ts = cfg.rules.team_size;
     let max_r = arm.max_runaways(ts);
-    let mut per_map: Vec<Vec<[Moments; 4]>> = Vec::new();
+    let mut per_map: Vec<Vec<[Moments; K_BUCKETS]>> = Vec::new();
     crate::draft::experiment::ordered_parallel(cfg.maps.len(), threads, |m| {
         let map = &cfg.maps[m];
-        let mut cells = vec![[Moments::default(); 4]; variants.len()];
+        let mut cells = vec![[Moments::default(); K_BUCKETS]; variants.len()];
         for r in 0..cfg.value_table.races_per_map {
             let key = run::race_key(cfg.base_seed, TAG_VALUE, m as u64, r as u64, 0);
             let mut rng = Rng::new(key);
@@ -582,7 +698,7 @@ pub fn build_value_table(cfg: &DraftConfig, data: &GameData, arm_idx: usize, thr
                 let v = chosen[slot];
                 let k = total_r - (v.style == Style::Runaway) as usize;
                 let i = variants.iter().position(|&x| x == v).unwrap();
-                cells[i][k.min(3)].add(rr.points as f64);
+                cells[i][k.min(K_BUCKETS - 1)].add(rr.points as f64);
             }
         }
         cells
@@ -592,7 +708,7 @@ pub fn build_value_table(cfg: &DraftConfig, data: &GameData, arm_idx: usize, thr
     })
     .expect("value table workers");
     let cells = (0..variants.len()).map(|i| per_map.iter().map(|m| m[i]).collect()).collect();
-    ValueTable { variants, cells, min_cell: cfg.value_table.min_cell }
+    ValueTable { variants, cells, min_cell: cfg.value_table.min_cell, sources: Default::default() }
 }
 
 /// Runs one race between two lineups (team A first).
@@ -621,6 +737,8 @@ pub struct DraftState {
     pub vetoed: [Vec<usize>; 2],
     /// (step, side, action, target name) in order.
     pub log: Vec<(usize, Option<Side>, Action, String)>,
+    /// Greedy choices that had a tie for best, broken by the seeded tie key (A5-07).
+    pub ties: u32,
 }
 
 impl DraftState {
@@ -656,14 +774,22 @@ impl DraftState {
     }
 }
 
-/// A side's map limits: (max Dirt, max per distance category [4]). Arabian adds one to the tiebreaker's category, or
-/// one Dirt if the tiebreaker is Dirt.
+/// A side's map limits: (max Dirt, max per distance category [4]), with Darley Arabian per `MapRules::arabian`.
 pub fn map_limits(cfg: &DraftConfig, classes: &[(usize, bool)], st: &DraftState) -> (usize, [usize; 4]) {
     let mut dirt = cfg.map_rules.max_dirt;
     let mut per = [cfg.map_rules.max_per_distance; 4];
     if st.goddess == Some(Goddess::Arabian) {
         let (cat, is_dirt) = classes[st.tiebreaker];
-        if is_dirt { dirt += 1 } else { per[cat] += 1 }
+        match cfg.map_rules.arabian {
+            ArabianRule::DistanceOnly => per[cat] += 1,
+            ArabianRule::DistanceAndDirt => {
+                per[cat] += 1;
+                dirt += is_dirt as usize;
+            }
+            ArabianRule::DirtInsteadOfDistance => {
+                if is_dirt { dirt += 1 } else { per[cat] += 1 }
+            }
+        }
     }
     (dirt, per)
 }
@@ -680,41 +806,62 @@ fn legal_maps(cfg: &DraftConfig, classes: &[(usize, bool)], st: &DraftState, sid
 }
 
 /// Everything a drafter needs to evaluate.
+#[derive(Clone, Copy)]
 pub struct Ctx<'a> {
     pub cfg: &'a DraftConfig,
     pub arm: &'a Arm,
     pub format: &'a Format,
+    /// This arm's table: Uma and lineup choices.
     pub table: &'a ValueTable,
+    /// The reference table for map preferences (A5-05; the same in every arm unless `map_reference = own_arm`).
+    pub map_table: &'a ValueTable,
+    /// Seeds tie-breaks (A5-07); set per match.
+    pub salt: u64,
 }
+
+/// Seeded tie key: among equal scores the higher key wins, so no list order (roster order, Runaway-first style order)
+/// decides ties.
+fn tie_key(salt: u64, x: u64) -> u64 {
+    run::splitmix64(salt ^ x.wrapping_mul(0x9E37_79B9_7F4A_7C15))
+}
+
+const TIE_EPS: f64 = 1e-12;
 
 impl Ctx<'_> {
     /// Best allowed style of an Uma and its summed value over `maps`, given `k` Runaways among the others.
     fn best(&self, u: usize, maps: &[usize], k: usize) -> (Style, f64) {
-        let mut best = (Style::Front, f64::NEG_INFINITY);
+        let mut best: Option<(Style, f64)> = None;
         for s in self.cfg.roster[u].styles(self.arm.runaway_ban) {
             let v = Variant { uma: u, style: s };
             let x: f64 = maps.iter().map(|&m| self.table.value(v, m, k)).sum();
-            if x > best.1 {
-                best = (s, x);
+            let better = match best {
+                None => true,
+                Some((bs, bx)) => {
+                    x > bx + TIE_EPS
+                        || ((x - bx).abs() <= TIE_EPS && tie_key(self.salt, (u * 8 + s as usize) as u64) > tie_key(self.salt, (u * 8 + bs as usize) as u64))
+                }
+            };
+            if better {
+                best = Some((s, x));
             }
         }
-        best
+        best.unwrap_or((Style::Front, f64::NEG_INFINITY))
     }
 
-    /// Runaways expected among already drafted Umas (both sides), by their best style.
+    /// Runaways expected among already drafted Umas (both sides), by their best style, at most the arm's cap per side.
     fn expected_runaways(&self, st: &DraftState, maps: &[usize], except: Option<usize>) -> usize {
-        st.kept(Side::First)
-            .into_iter()
-            .chain(st.kept(Side::Second))
-            .filter(|&u| Some(u) != except && self.best(u, maps, 0).0 == Style::Runaway)
-            .count()
+        let cap = self.arm.max_runaways(self.cfg.rules.team_size);
+        [Side::First, Side::Second]
+            .iter()
+            .map(|&side| st.kept(side).into_iter().filter(|&u| Some(u) != except && self.best(u, maps, 0).0 == Style::Runaway).count().min(cap))
+            .sum()
     }
 
-    /// Runaway edge of a map: best Runaway variant minus the mean non-Runaway variant (no other Runaways).
+    /// Runaway edge of a map in the reference table: best Runaway variant minus the mean non-Runaway variant.
     fn runaway_edge(&self, m: usize) -> Option<f64> {
         let (mut best_r, mut sum, mut n) = (f64::NEG_INFINITY, 0.0, 0);
-        for &v in &self.table.variants {
-            let x = self.table.value(v, m, 0);
+        for &v in &self.map_table.variants {
+            let x = self.map_table.value(v, m, 0);
             if v.style == Style::Runaway {
                 best_r = best_r.max(x);
             } else {
@@ -726,19 +873,31 @@ impl Ctx<'_> {
     }
 }
 
-fn argmax<T: Copy>(v: &[T], f: impl Fn(T) -> f64) -> Option<T> {
-    // Ties go to the first (stable, deterministic).
-    let mut best: Option<(T, f64)> = None;
+/// The best candidate; ties broken by the seeded tie key. Returns (choice, whether there was a tie for best).
+fn argmax(v: &[usize], salt: u64, f: impl Fn(usize) -> f64) -> Option<(usize, bool)> {
+    let mut best: Option<(usize, f64)> = None;
+    let mut tie = false;
     for &x in v {
         let s = f(x);
-        if best.is_none_or(|b| s > b.1) {
-            best = Some((x, s));
+        match best {
+            None => best = Some((x, s)),
+            Some((bx, bs)) => {
+                if s > bs + TIE_EPS {
+                    best = Some((x, s));
+                    tie = false;
+                } else if (s - bs).abs() <= TIE_EPS {
+                    tie = true;
+                    if tie_key(salt, x as u64) > tie_key(salt, bx as u64) {
+                        best = Some((x, s));
+                    }
+                }
+            }
         }
     }
-    best.map(|b| b.0)
+    best.map(|b| (b.0, tie))
 }
 
-fn choose_map(ctx: &Ctx, p: &Policy, cand: &[usize], prefer_high_edge: bool, rng: &mut Rng) -> Option<usize> {
+fn choose_map(ctx: &Ctx, p: &Policy, cand: &[usize], prefer_high_edge: bool, rng: &mut Rng, ties: &mut u32) -> Option<usize> {
     let want_high = match p.map {
         MapPolicy::Random => return rng.pick(cand),
         MapPolicy::ProRunaway => prefer_high_edge,
@@ -747,10 +906,12 @@ fn choose_map(ctx: &Ctx, p: &Policy, cand: &[usize], prefer_high_edge: bool, rng
     if cand.iter().all(|&m| ctx.runaway_edge(m).is_none()) {
         return rng.pick(cand);
     }
-    argmax(cand, |m| {
+    let (m, tie) = argmax(cand, ctx.salt, |m| {
         let e = ctx.runaway_edge(m).unwrap_or(0.0);
         if want_high { e } else { -e }
-    })
+    })?;
+    *ties += tie as u32;
+    Some(m)
 }
 
 /// Runs the whole draft. `policies[side]` drafts for that side.
@@ -770,7 +931,7 @@ pub fn run_draft(ctx: &Ctx, data: &GameData, policies: [&Policy; 2], rng: &mut R
             }
         }
         st.log.push((0, None, Action::VetoMap, format!("tiebreaker_candidates:{}", cand.iter().map(|&m| cfg.maps[m].name.as_str()).collect::<Vec<_>>().join(";"))));
-        let bans: Vec<usize> = [Side::First, Side::Second].iter().map(|s| choose_map(ctx, policies[s.index()], &cand, false, rng).unwrap()).collect();
+        let bans: Vec<usize> = [Side::First, Side::Second].iter().map(|s| choose_map(ctx, policies[s.index()], &cand, false, rng, &mut st.ties).unwrap()).collect();
         for (s, &b) in [Side::First, Side::Second].iter().zip(&bans) {
             st.log.push((0, Some(*s), Action::VetoMap, format!("tiebreaker_ban:{}", cfg.maps[b].name)));
         }
@@ -785,7 +946,7 @@ pub fn run_draft(ctx: &Ctx, data: &GameData, policies: [&Policy; 2], rng: &mut R
         let target = match step.action {
             Action::PickMap => {
                 let cand = legal_maps(cfg, &classes, &st, side);
-                let m = choose_map(ctx, p, &cand, true, rng).ok_or("no legal map pick")?;
+                let m = choose_map(ctx, p, &cand, true, rng, &mut st.ties).ok_or("no legal map pick")?;
                 st.map_picks[side.index()].push(m);
                 m
             }
@@ -793,7 +954,7 @@ pub fn run_draft(ctx: &Ctx, data: &GameData, policies: [&Policy; 2], rng: &mut R
                 let o = side.other().index();
                 let cand: Vec<usize> = st.map_picks[o].iter().copied().filter(|m| !st.map_vetoed[o].contains(m)).collect();
                 // Veto the opponent's map that suits *us* least: the reverse of our own preference.
-                let m = choose_map(ctx, p, &cand, false, rng).ok_or("no map to veto")?;
+                let m = choose_map(ctx, p, &cand, false, rng, &mut st.ties).ok_or("no map to veto")?;
                 st.map_vetoed[o].push(m);
                 m
             }
@@ -813,7 +974,10 @@ pub fn run_draft(ctx: &Ctx, data: &GameData, policies: [&Policy; 2], rng: &mut R
                     UmaPolicy::Random => rng.pick(&cand),
                     UmaPolicy::Greedy => {
                         let k = ctx.expected_runaways(&st, &maps, None);
-                        argmax(&cand, |u| ctx.best(u, &maps, k).1)
+                        argmax(&cand, ctx.salt, |u| ctx.best(u, &maps, k).1).map(|(u, t)| {
+                            st.ties += t as u32;
+                            u
+                        })
                     }
                 }
                 .ok_or("no Uma left to ban or pick")?;
@@ -829,9 +993,13 @@ pub fn run_draft(ctx: &Ctx, data: &GameData, policies: [&Policy; 2], rng: &mut R
                 let cand = st.kept(o);
                 let u = match p.uma {
                     UmaPolicy::Random => rng.pick(&cand),
-                    UmaPolicy::Greedy => argmax(&cand, |u| {
+                    UmaPolicy::Greedy => argmax(&cand, ctx.salt, |u| {
                         let k = ctx.expected_runaways(&st, &maps, Some(u));
                         ctx.best(u, &maps, k).1
+                    })
+                    .map(|(u, t)| {
+                        st.ties += t as u32;
+                        u
                     }),
                 }
                 .ok_or("no Uma to veto")?;
@@ -845,72 +1013,111 @@ pub fn run_draft(ctx: &Ctx, data: &GameData, policies: [&Policy; 2], rng: &mut R
     Ok(st)
 }
 
-/// Picks `team_size` of a side's kept Umas and a style for each, for the whole match.
-pub fn choose_lineup(ctx: &Ctx, p: &Policy, st: &DraftState, side: Side, maps: &[usize], rng: &mut Rng) -> Vec<Variant> {
+/// Picks `team_size` of a side's kept Umas and a style for each, for the whole match. A greedy side predicts the
+/// opponent's Runaways from the opponent's own declared policy and bench choice (A5-08).
+pub fn choose_lineup(ctx: &Ctx, p: &Policy, opp: &Policy, st: &DraftState, side: Side, maps: &[usize], rng: &mut Rng) -> Vec<Variant> {
     let cfg = ctx.cfg;
     let ts = cfg.rules.team_size;
     let max_r = ctx.arm.max_runaways(ts);
     let kept = st.kept(side);
     match p.uma {
-        UmaPolicy::Random => {
-            let mut pool = kept.clone();
-            let mut out = Vec::new();
-            let mut runaways = 0;
-            while out.len() < ts {
-                let u = pool.remove(rng.below(pool.len()));
-                let mut styles = cfg.roster[u].styles(ctx.arm.runaway_ban);
-                if runaways >= max_r {
-                    styles.retain(|&s| s != Style::Runaway);
-                }
-                let s = rng.pick(&styles).unwrap_or(Style::Front);
-                runaways += (s == Style::Runaway) as usize;
-                out.push(Variant { uma: u, style: s });
-            }
-            out
-        }
+        UmaPolicy::Random => random_lineup(ctx, &kept, rng),
         UmaPolicy::Greedy => {
-            // Opponent Runaways expected from its kept Umas' best styles.
-            let opp = st.kept(side.other()).into_iter().filter(|&u| ctx.best(u, maps, 0).0 == Style::Runaway).count();
-            let mut best: Option<(Vec<Variant>, f64)> = None;
-            for bench in 0..kept.len() {
-                let umas: Vec<usize> = kept.iter().enumerate().filter(|&(i, _)| i != bench || kept.len() <= ts).map(|(_, &u)| u).take(ts).collect();
-                let options: Vec<Vec<Style>> = umas.iter().map(|&u| cfg.roster[u].styles(ctx.arm.runaway_ban)).collect();
-                let total: usize = options.iter().map(Vec::len).product();
-                for code in 0..total {
-                    let mut c = code;
-                    let lineup: Vec<Variant> = umas
+            let opp_kept = st.kept(side.other());
+            let opp_r = match opp.uma {
+                // The opponent's greedy lineup, assuming it counts our Runaway-best Umas (capped) against it.
+                UmaPolicy::Greedy => {
+                    let ours = kept.iter().filter(|&&u| ctx.best(u, maps, 0).0 == Style::Runaway).count().min(max_r);
+                    greedy_lineup(ctx, &opp_kept, maps, ours).iter().filter(|v| v.style == Style::Runaway).count()
+                }
+                // Expected Runaways of a random lineup: each kept Uma plays with probability ts / kept and picks
+                // Runaway with probability 1 / (its allowed styles); rounded, capped.
+                UmaPolicy::Random => {
+                    let e: f64 = opp_kept
                         .iter()
-                        .zip(&options)
-                        .map(|(&u, o)| {
-                            let s = o[c % o.len()];
-                            c /= o.len();
-                            Variant { uma: u, style: s }
-                        })
-                        .collect();
-                    let own_r = lineup.iter().filter(|v| v.style == Style::Runaway).count();
-                    if own_r > max_r {
-                        continue;
-                    }
-                    let score: f64 = lineup
-                        .iter()
-                        .map(|&v| {
-                            let k = own_r - (v.style == Style::Runaway) as usize + opp;
-                            maps.iter().map(|&m| ctx.table.value(v, m, k)).sum::<f64>()
+                        .map(|&u| {
+                            let st = cfg.roster[u].styles(ctx.arm.runaway_ban);
+                            let r = st.contains(&Style::Runaway) as u8 as f64 / st.len().max(1) as f64;
+                            r * ts as f64 / opp_kept.len().max(ts) as f64
                         })
                         .sum();
-                    if best.as_ref().is_none_or(|b| score > b.1) {
-                        best = Some((lineup, score));
-                    }
+                    (e.round() as usize).min(max_r)
                 }
-            }
-            best.map(|b| b.0).unwrap()
+            };
+            greedy_lineup(ctx, &kept, maps, opp_r)
         }
     }
 }
 
+fn random_lineup(ctx: &Ctx, kept: &[usize], rng: &mut Rng) -> Vec<Variant> {
+    let ts = ctx.cfg.rules.team_size;
+    let max_r = ctx.arm.max_runaways(ts);
+    let mut pool = kept.to_vec();
+    let mut out = Vec::new();
+    let mut runaways = 0;
+    while out.len() < ts {
+        let u = pool.remove(rng.below(pool.len()));
+        let mut styles = ctx.cfg.roster[u].styles(ctx.arm.runaway_ban);
+        if runaways >= max_r {
+            styles.retain(|&s| s != Style::Runaway);
+        }
+        let s = rng.pick(&styles).unwrap_or(Style::Front);
+        runaways += (s == Style::Runaway) as usize;
+        out.push(Variant { uma: u, style: s });
+    }
+    out
+}
+
+/// Best lineup by summed table value over `maps`, given `opp_r` opposing Runaways. Ties go to the higher seeded key.
+fn greedy_lineup(ctx: &Ctx, kept: &[usize], maps: &[usize], opp_r: usize) -> Vec<Variant> {
+    let cfg = ctx.cfg;
+    let ts = cfg.rules.team_size;
+    let max_r = ctx.arm.max_runaways(ts);
+    let mut best: Option<(Vec<Variant>, f64, u64)> = None;
+    for bench in 0..kept.len() {
+        let umas: Vec<usize> = kept.iter().enumerate().filter(|&(i, _)| i != bench || kept.len() <= ts).map(|(_, &u)| u).take(ts).collect();
+        let options: Vec<Vec<Style>> = umas.iter().map(|&u| cfg.roster[u].styles(ctx.arm.runaway_ban)).collect();
+        let total: usize = options.iter().map(Vec::len).product();
+        for code in 0..total {
+            let mut c = code;
+            let lineup: Vec<Variant> = umas
+                .iter()
+                .zip(&options)
+                .map(|(&u, o)| {
+                    let s = o[c % o.len()];
+                    c /= o.len();
+                    Variant { uma: u, style: s }
+                })
+                .collect();
+            let own_r = lineup.iter().filter(|v| v.style == Style::Runaway).count();
+            if own_r > max_r {
+                continue;
+            }
+            let score: f64 = lineup
+                .iter()
+                .map(|&v| {
+                    let k = own_r - (v.style == Style::Runaway) as usize + opp_r;
+                    maps.iter().map(|&m| ctx.table.value(v, m, k)).sum::<f64>()
+                })
+                .sum();
+            let mut sorted: Vec<(usize, usize)> = lineup.iter().map(|v| (v.uma, v.style as usize)).collect();
+            sorted.sort();
+            let key = sorted.iter().fold(ctx.salt, |h, &(u, s)| tie_key(h, (u * 8 + s) as u64));
+            let better = match &best {
+                None => true,
+                Some((_, bs, bk)) => score > bs + TIE_EPS || ((score - bs).abs() <= TIE_EPS && key > *bk),
+            };
+            if better {
+                best = Some((lineup, score, key));
+            }
+        }
+    }
+    best.map(|b| b.0).unwrap()
+}
+
 pub const DRAFT_ACTIONS_HEADER: &str = "arm,format,matchup,match,policy_first,policy_second,step,side,action,target";
 pub const DRAFT_RUNNERS_HEADER: &str = "arm,format,matchup,match,race_no,map,course_set_id,race_key,seed,uma,first_side";
-pub const DRAFT_MATCHES_HEADER: &str = "arm,format,matchup,match,goddess,policy_a,policy_b,first_side_policy,maps,lineup_a,lineup_b,runaways_a,runaways_b,runaway_capable_banned,races_played,points_a,points_b,winner";
+pub const DRAFT_MATCHES_HEADER: &str = "arm,format,matchup,match,goddess,policy_a,policy_b,first_side_policy,maps,lineup_a,lineup_b,runaways_a,runaways_b,runaway_capable_banned,races_played,points_a,points_b,winner,first_side,ties";
 pub const DRAFT_SUMMARY_HEADER: &str = "arm,format,matchup,policy_a,policy_b,n,p_a_wins,p_first_side_wins,mean_runaways_a,mean_runaways_b,p_runaway_capable_banned,p_more_runaways_wins,n_unequal_runaways";
 
 struct MatchOut {
@@ -926,12 +1133,33 @@ struct MatchOut {
     decided_unequal: Option<bool>,
 }
 
+/// The (season, weather, ground) of `map` in match `m`, drawn from `cfg.conditions` by weight (same in every arm).
+fn draw_conditions(cfg: &DraftConfig, m: u32, map: usize) -> Option<&ConditionRow> {
+    if cfg.conditions.is_empty() {
+        return None;
+    }
+    let total: f64 = cfg.conditions.iter().map(|c| c.weight).sum();
+    let x = (run::race_key(cfg.base_seed, TAG_COND, m as u64, map as u64, 0) >> 11) as f64 / (1u64 << 53) as f64 * total;
+    let mut acc = 0.0;
+    for c in &cfg.conditions {
+        acc += c.weight;
+        if x < acc {
+            return Some(c);
+        }
+    }
+    cfg.conditions.last()
+}
+
 fn run_one_match(ctx: &Ctx, data: &GameData, mi: usize, mu: &Matchup, m: u32) -> Result<MatchOut, String> {
     let (cfg, arm) = (ctx.cfg, ctx.arm);
+    let ctx = &Ctx { salt: run::race_key(cfg.base_seed, TAG_TIE, mi as u64, m as u64, 0), ..*ctx };
     let label = format!("{}_vs_{}", mu.a, mu.b);
     let armf = format!("{},{}", arm.name, ctx.format.name);
     let (pa, pb) = (cfg.policy(&mu.a), cfg.policy(&mu.b));
-    let a_first = m % 2 == 0;
+    let a_first = match cfg.first_side {
+        FirstSide::CoinFlip => run::race_key(cfg.base_seed, TAG_COIN, mi as u64, m as u64, 0) & 1 == 0,
+        FirstSide::Alternate => m % 2 == 0,
+    };
     let pol = if a_first { [pa, pb] } else { [pb, pa] };
     let mut rng = Rng::new(run::race_key(cfg.base_seed, TAG_DRAFT, mi as u64, m as u64, 0));
     let st = run_draft(ctx, data, pol, &mut rng)?;
@@ -942,11 +1170,16 @@ fn run_one_match(ctx: &Ctx, data: &GameData, mi: usize, mu: &Matchup, m: u32) ->
     }
     let maps = st.race_maps(&cfg.map_rules.race_order);
     let (side_a, side_b) = if a_first { (Side::First, Side::Second) } else { (Side::Second, Side::First) };
-    let la = choose_lineup(ctx, pa, &st, side_a, &maps, &mut rng);
-    let lb = choose_lineup(ctx, pb, &st, side_b, &maps, &mut rng);
+    let la = choose_lineup(ctx, pa, pb, &st, side_a, &maps, &mut rng);
+    let lb = choose_lineup(ctx, pb, pa, &st, side_b, &maps, &mut rng);
     let mut runners = String::new();
     let o = play_match(&cfg.rules, |k| {
         let mut map = cfg.maps[maps[k]].clone();
+        if let Some(c) = draw_conditions(cfg, m, maps[k]) {
+            map.season = c.season;
+            map.weather = c.weather;
+            map.ground_condition = c.ground_condition;
+        }
         if st.goddess == Some(Goddess::Barb) {
             map.weather = 1;
             map.ground_condition = 1;
@@ -977,7 +1210,7 @@ fn run_one_match(ctx: &Ctx, data: &GameData, mi: usize, mu: &Matchup, m: u32) ->
     let fmt = |l: &[Variant]| l.iter().map(|v| format!("{}:{}", cfg.roster[v.uma].name, v.style.name())).collect::<Vec<_>>().join(";");
     let map_names = maps.iter().map(|&x| cfg.maps[x].name.as_str()).collect::<Vec<_>>().join(";");
     let line = format!(
-        "{armf},{label},{m},{:?},{},{},{},{map_names},{},{},{na},{nb},{},{},{},{},{winner}\n",
+        "{armf},{label},{m},{:?},{},{},{},{map_names},{},{},{na},{nb},{},{},{},{},{winner},{},{}\n",
         st.goddess.unwrap_or(Goddess::None),
         pa.name,
         pb.name,
@@ -987,7 +1220,9 @@ fn run_one_match(ctx: &Ctx, data: &GameData, mi: usize, mu: &Matchup, m: u32) ->
         banned as u8,
         o.races_played,
         o.points[0],
-        o.points[1]
+        o.points[1],
+        if a_first { "A" } else { "B" },
+        st.ties
     );
     let a_won = o.winner == Some(Team::A);
     Ok(MatchOut {
@@ -1020,12 +1255,23 @@ pub fn run_all(cfg: &DraftConfig, data: &GameData, prov: &Provenance, out: &Path
     let mut matches = open("draft_matches.csv", DRAFT_MATCHES_HEADER)?;
     let mut summary = open("draft_summary.csv", DRAFT_SUMMARY_HEADER)?;
     let mut races = 0u64;
+    let mut tables = Vec::new();
     for (ai, arm) in cfg.arms.iter().enumerate() {
         let table = build_value_table(cfg, data, ai, threads);
         races += cfg.maps.len() as u64 * cfg.value_table.races_per_map as u64;
         vt.write_all(table.csv(cfg, &arm.name).as_bytes())?;
+        tables.push(table);
+    }
+    // A5-05: one reference table for map preferences, from the first arm without the ban.
+    let reference = cfg.arms.iter().position(|a| !a.runaway_ban);
+    for (ai, arm) in cfg.arms.iter().enumerate() {
+        let table = &tables[ai];
+        let map_table = match (cfg.map_reference, reference) {
+            (MapReference::Common, Some(r)) => &tables[r],
+            _ => table,
+        };
         for format in &cfg.formats {
-        let ctx = Ctx { cfg, arm, format, table: &table };
+        let ctx = Ctx { cfg, arm, format, table, map_table, salt: 0 };
         for (mi, mu) in cfg.matchups.iter().enumerate() {
             let (mut wa, mut wfirst, mut banned, mut more_w, mut unequal) = (0u64, 0u64, 0u64, 0u64, 0u64);
             let (mut ra, mut rb) = (Moments::default(), Moments::default());
@@ -1067,7 +1313,12 @@ pub fn run_all(cfg: &DraftConfig, data: &GameData, prov: &Provenance, out: &Path
         }
         }
     }
-    for f in [&mut vt, &mut acts, &mut runners, &mut matches, &mut summary] {
+    let mut src = open("value_sources.csv", "arm,exact,pooled_k3plus,map_mean,default")?;
+    for (ai, arm) in cfg.arms.iter().enumerate() {
+        let c = tables[ai].source_counts();
+        writeln!(src, "{},{},{},{},{}", arm.name, c[0], c[1], c[2], c[3])?;
+    }
+    for f in [&mut vt, &mut acts, &mut runners, &mut matches, &mut summary, &mut src] {
         f.flush()?;
     }
     Ok(races)

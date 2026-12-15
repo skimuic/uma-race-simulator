@@ -74,11 +74,15 @@ pub fn init(race: &mut Race) {
     update_running_style_first_and_last_order_horses(race);
     // Skill triggers draw from the RNG, then the AI's target speed calculators, each in horse order.
     for i in 0..race.horses.len() {
+        race.rng.owner = Some(i);
         skill::create_skill(race, i);
     }
+    race.rng.owner = None;
     for i in 0..race.horses.len() {
+        race.rng.owner = Some(i);
         ai::create_ai(race, i);
     }
+    race.rng.owner = None;
     race.field.standings = Standings::new(race.horses.len());
     race.field.teams = create_team_info(race);
     race.field.horse_index_by_finish_order = vec![0; n as usize];
@@ -128,32 +132,46 @@ pub fn init_before_start(race: &mut Race) {
     let n = race.horses.len();
     // Wiz lot RNG.
     for i in 0..n {
+        race.rng.owner = Some(i);
         skill::lot_activate_skill(race, i);
     }
+    race.rng.owner = None;
     // First trigger group for all horses, then the second.
     for i in 0..n {
+        race.rng.owner = Some(i);
         skill::check_skill_trigger_and_activate_first_group(race, i);
     }
+    race.rng.owner = None;
     for i in 0..n {
+        race.rng.owner = Some(i);
         skill::check_skill_trigger_and_activate_second_group(race, i);
     }
+    race.rng.owner = None;
     for i in 0..n {
+        race.rng.owner = Some(i);
         horse::use_item(race, i);
     }
+    race.rng.owner = None;
     for i in 0..n {
+        race.rng.owner = Some(i);
         conserve_power::update_activate_status(race, i);
     }
+    race.rng.owner = None;
     // Start-delay RNG.
     let max = race.data.param.startDelayMax;
     for i in 0..n {
+        race.rng.owner = Some(i);
         horse::calc_delay_time(race, i, max);
     }
+    race.rng.owner = None;
     // Base-target-speed RNG inside.
     recalc_params(race);
     // Rushed RNG.
     for i in 0..n {
+        race.rng.owner = Some(i);
         temptation::lot_temptation(race, i);
     }
+    race.rng.owner = None;
     for i in 0..n {
         horse::update_world_transform_by_distance(race, i);
     }
@@ -161,7 +179,9 @@ pub fn init_before_start(race: &mut Race) {
 
 pub fn recalc_params(race: &mut Race) {
     for i in 0..race.horses.len() {
+        let prev = race.rng.owner.replace(i);
         stats::recalc_params(race, i);
+        race.rng.owner = prev;
     }
     stats::calc_guts_order(race);
     stats::calc_wiz_order(race);

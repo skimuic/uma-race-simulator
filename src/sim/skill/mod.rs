@@ -910,7 +910,7 @@ pub fn update_random_activate_skill_id_list(race: &mut Race, i: usize) {
             .map(|(s, _)| s.id)
             .collect();
         for _ in 0..n.min(cand.len() as i32) {
-            let k = race.rng.random.next_range(0, cand.len() as i32) as usize;
+            let k = race.rng.random_int_range(0, cand.len() as i32) as usize;
             race.horses[i].skill_manager.reserved_skill_ids.push(cand.remove(k));
         }
     }

@@ -78,24 +78,32 @@ fn frame(race: &mut Race, dt: f32) -> bool {
     let n = race.horses.len();
     around::update_around_horses(race, dt);
     for i in 0..n {
+        race.rng.owner = Some(i);
         pre_update(race, i, dt);
     }
+    race.rng.owner = None;
     for i in 0..n {
         if !race.horses[i].is_finished {
+            race.rng.owner = Some(i);
             skill::update_first_group(race, i, dt);
         }
     }
+    race.rng.owner = None;
     for i in 0..n {
         if !race.horses[i].is_finished {
+            race.rng.owner = Some(i);
             skill::update_second_group(race, i, dt);
         }
     }
+    race.rng.owner = None;
     let mut all_finished = true;
     ai::refresh_live(race);
     for i in 0..n {
         // Every horse is updated (no short-circuit).
+        race.rng.owner = Some(i);
         all_finished &= update_horse(race, i, dt);
     }
+    race.rng.owner = None;
     update_overlap(race);
     compete_top::update(race, dt);
     compete_fight::update(race);
@@ -103,8 +111,10 @@ fn frame(race: &mut Race, dt: f32) -> bool {
         pacemaker::update(race);
     }
     for i in 0..n {
+        race.rng.owner = Some(i);
         post_update(race, i, dt);
     }
+    race.rng.owner = None;
     debug::step(race);
     if !all_finished {
         order::calc_horse_order(race, dt);
@@ -113,8 +123,10 @@ fn frame(race: &mut Race, dt: f32) -> bool {
         field::clamp_finish_time(race);
         if !race.field.is_defeat_checked {
             for i in 0..n {
+                race.rng.owner = Some(i);
                 horse::create_defeat(race, i);
             }
+            race.rng.owner = None;
         }
         // Team scoring (team modes) is not simulated.
     }

@@ -59,7 +59,7 @@
    "pow": 1200,
    "guts": 600,
    "wiz": 1200,
-   "motivation": 3,
+   "motivation": 5,
    "proper_distance": [
     7,
     7,
@@ -86,7 +86,7 @@
    "pow": 1200,
    "guts": 600,
    "wiz": 1200,
-   "motivation": 3,
+   "motivation": 5,
    "proper_distance": [
     7,
     7,
@@ -113,7 +113,7 @@
    "pow": 1200,
    "guts": 600,
    "wiz": 1200,
-   "motivation": 3,
+   "motivation": 5,
    "proper_distance": [
     7,
     7,
@@ -140,7 +140,7 @@
    "pow": 1200,
    "guts": 600,
    "wiz": 1200,
-   "motivation": 3,
+   "motivation": 5,
    "proper_distance": [
     7,
     7,
@@ -167,7 +167,7 @@
    "pow": 1200,
    "guts": 600,
    "wiz": 1200,
-   "motivation": 3,
+   "motivation": 5,
    "proper_distance": [
     7,
     7,
@@ -208,7 +208,8 @@
   "R1F0P2L1E1"
  ],
  "races": {
-  "reps": 30
+  "reps": 30,
+  "events": true
  },
  "matches": {
   "count": 10,
@@ -230,5 +231,17 @@
   "min": 400,
   "max": 1600,
   "step": 50
+ },
+ "counterfactuals": {
+  "reps": 20,
+  "kinds": [
+   "base",
+   "skill_only",
+   "front_build"
+  ]
+ },
+ "rng_interventions": {
+  "reps": 10,
+  "variants": 4
  }
 }

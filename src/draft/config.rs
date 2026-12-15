@@ -66,8 +66,9 @@ impl Comp {
     pub fn runaways(self) -> u8 {
         self.0[0]
     }
-    /// Slot styles in slot order (Runaways first, then Front, Pace, Late, End). Turning slot 0's Runaway into a Front
-    /// (`with_runaway_as_front`) keeps every slot's index, so a paired comparison keeps every runner's gate.
+    /// Slot styles in slot order (Runaways first, then Front, Pace, Late, End). `with_runaway_as_front` turns the last
+    /// Runaway slot (index R-1) into a Front and keeps every slot's index, so a paired comparison keeps every runner's
+    /// gate (A5-15: it is slot 0 only when R = 1).
     pub fn slots(self) -> Vec<Style> {
         Style::ALL.iter().zip(self.0).flat_map(|(&s, c)| std::iter::repeat_n(s, c as usize)).collect()
     }
@@ -228,6 +229,57 @@ impl Build {
     }
 }
 
+/// P1 skill-only counterfactual (A5-03): the same engine input with exactly the Runaway skill removed. The engine then
+/// runs the horse as a plain Front Runner (Nige without ability type 6); every other field is unchanged.
+pub fn without_runaway_skill(input: &HorseInput) -> HorseInput {
+    let mut out = input.clone();
+    out.skills.retain(|s| s.skill_id != RUNAWAY_SKILL_ID);
+    out
+}
+
+/// The P1 counterfactuals run in the composition experiment (A5-03, DESIGN P1). The third P1 counterfactual, the best
+/// legal non-Runaway alternative, is a character-level choice and comes from the draft sim.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Counterfactual {
+    /// The race as configured (Runaway slots run the Runaway build).
+    Base,
+    /// Each Runaway slot keeps its exact input minus skill 202051.
+    SkillOnly,
+    /// Each Runaway slot gets the configured Front build instead.
+    FrontBuild,
+}
+
+/// Paired P1 counterfactual races: every open-arm cell with at least one Runaway, `reps` seeds, each seed run once per
+/// kind with the same key (gates, popularity, seed).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CounterfactualBlock {
+    pub reps: u32,
+    pub kinds: Vec<Counterfactual>,
+}
+
+/// RNG engine mode. `shared` is the game (bit-exact with replays). `per_horse` gives every horse its own stream so a
+/// change to one horse does not shift other horses' draws (A5-02); it is not the game and is reported as a sensitivity.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RngMode {
+    #[default]
+    Shared,
+    PerHorse,
+}
+
+/// P2 controlled RNG interventions (A5-02, DESIGN P2): every open-arm cell with at least one Runaway, `reps` seeds; each
+/// race is run in per-horse RNG mode once as is (variant 0) and `variants` more times with only the Runaway horses'
+/// streams re-salted (variant j = salt j). Other horses keep their streams, so outcome changes come from Runaway draws
+/// and their knock-on effects.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RngInterventionBlock {
+    pub reps: u32,
+    pub variants: u32,
+}
+
 /// Builds per style.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -295,6 +347,9 @@ impl Arm {
 #[serde(deny_unknown_fields)]
 pub struct RaceBlock {
     pub reps: u32,
+    /// Also write `race_events.csv`: every runner's mode spans (pace up, spot struggle, ...) and skill effects (A5-13).
+    #[serde(default)]
+    pub events: bool,
 }
 
 /// Matches: every (arm, comp A, comp B) cell, `count` matches each, races on `course_order` until decided.
@@ -385,6 +440,13 @@ pub struct Config {
     pub matches: Option<MatchBlock>,
     #[serde(default)]
     pub stamina_solver: Option<StaminaSolver>,
+    /// Engine RNG for `races` and `matches` (default: the game's shared RNG).
+    #[serde(default)]
+    pub rng_mode: RngMode,
+    #[serde(default)]
+    pub counterfactuals: Option<CounterfactualBlock>,
+    #[serde(default)]
+    pub rng_interventions: Option<RngInterventionBlock>,
 }
 
 fn room_match() -> i32 {
@@ -434,8 +496,35 @@ impl Config {
                 }
             }
         }
-        if self.races.is_none() && self.matches.is_none() && self.stamina_solver.is_none() {
-            return Err("nothing to run: set races, matches or stamina_solver".into());
+        if let Some(sv) = &self.stamina_solver {
+            if sv.reps == 0 || !(sv.target_share > 0.0 && sv.target_share <= 1.0) {
+                return Err("stamina_solver: reps must be > 0 and 0 < target_share <= 1".into());
+            }
+        }
+        if let Some(cf) = &self.counterfactuals {
+            if cf.reps == 0 || cf.kinds.is_empty() {
+                return Err("counterfactuals: reps and kinds must be non-empty".into());
+            }
+        }
+        if let Some(ri) = &self.rng_interventions {
+            if ri.reps == 0 || ri.variants == 0 {
+                return Err("rng_interventions: reps and variants must be > 0".into());
+            }
+        }
+        for c in &self.courses {
+            check_csv_safe(&c.name)?;
+        }
+        for a in &self.arms {
+            check_csv_safe(&a.name)?;
+        }
+        check_csv_safe(&self.label)?;
+        if self.races.is_none()
+            && self.matches.is_none()
+            && self.stamina_solver.is_none()
+            && self.counterfactuals.is_none()
+            && self.rng_interventions.is_none()
+        {
+            return Err("nothing to run: set races, matches, stamina_solver, counterfactuals or rng_interventions".into());
         }
         Ok(())
     }
@@ -443,6 +532,14 @@ impl Config {
     pub fn course(&self, name: &str) -> Option<(usize, &CourseSpec)> {
         self.courses.iter().enumerate().find(|(_, c)| c.name == name)
     }
+}
+
+/// Names go into CSV cells unescaped: reject commas, quotes and line breaks (A5-17).
+pub fn check_csv_safe(name: &str) -> Result<(), String> {
+    if name.is_empty() || name.contains([',', '"', '\n', '\r']) {
+        return Err(format!("name {name:?} must be non-empty and hold no comma, quote or line break"));
+    }
+    Ok(())
 }
 
 #[cfg(test)]

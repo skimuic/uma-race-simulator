@@ -2,7 +2,7 @@
 
 use crate::api::{HorseInput, RaceInput, span_kind};
 use crate::data::GameData;
-use crate::draft::config::{Builds, Comp, Config, CourseSpec, SpotStruggleEntry, Style};
+use crate::draft::config::{Builds, Comp, Config, Counterfactual, CourseSpec, SpotStruggleEntry, Style};
 use crate::draft::rules::{Rules, Team};
 use crate::sim::defs::RunningStyleEx;
 
@@ -18,6 +18,7 @@ pub fn splitmix64(x: u64) -> u64 {
 pub const TAG_RACE: u64 = 0x5241_4345; // "RACE"
 pub const TAG_MATCH: u64 = 0x4D41_5443; // "MATC"
 pub const TAG_STAMINA: u64 = 0x5354_414D; // "STAM"
+pub const TAG_POPULARITY: u64 = 0x504F_5055; // "POPU"
 
 /// A 64-bit race key from the base seed and up to three indices. It does not depend on the comps or the arm, so every
 /// cell sees the same races: comparisons between comps are seed-paired.
@@ -55,10 +56,52 @@ pub struct RaceSetup {
     pub team_of_slot: Vec<Team>,
     pub style_of_slot: Vec<Style>,
     pub gate_of_slot: Vec<usize>,
+    /// None: the game's shared RNG. Some(salts by gate): per-horse RNG streams (analysis mode, A5-02).
+    pub rng_salts: Option<Vec<u64>>,
+}
+
+impl RaceSetup {
+    /// Switch to per-horse RNG streams, salt 0 for every horse.
+    pub fn per_horse_rng(mut self) -> RaceSetup {
+        self.rng_salts = Some(vec![0; self.input.horses.len()]);
+        self
+    }
 }
 
 pub fn build_race(cfg: &Config, course: &CourseSpec, a: Comp, b: Comp, key: u64) -> RaceSetup {
-    build_race_with(&cfg.builds, cfg.race_type, course, a, b, key, |_, _| None)
+    let s = build_race_with(&cfg.builds, cfg.race_type, course, a, b, key, |_, _| None);
+    match cfg.rng_mode {
+        crate::draft::config::RngMode::Shared => s,
+        crate::draft::config::RngMode::PerHorse => s.per_horse_rng(),
+    }
+}
+
+/// A P1 counterfactual of `build_race` (A5-03): same key, slots, gates and popularity; only the Runaway slots change.
+/// `SkillOnly` removes exactly skill 202051 from each Runaway slot's input (asserted: nothing else differs).
+pub fn build_counterfactual(cfg: &Config, course: &CourseSpec, a: Comp, b: Comp, key: u64, kind: Counterfactual) -> RaceSetup {
+    let mut s = build_race(cfg, course, a, b, key);
+    for slot in 0..s.style_of_slot.len() {
+        if s.style_of_slot[slot] != Style::Runaway {
+            continue;
+        }
+        let g = s.gate_of_slot[slot];
+        let old = s.input.horses[g].clone();
+        let new = match kind {
+            Counterfactual::Base => continue,
+            Counterfactual::SkillOnly => {
+                let n = crate::draft::config::without_runaway_skill(&old);
+                debug_assert_eq!(n.skills.len() + 1, old.skills.len());
+                n
+            }
+            Counterfactual::FrontBuild => cfg.builds.get(Style::Front).horse_input(Style::Front, &course.name),
+        };
+        let h = &mut s.input.horses[g];
+        let (pop, frame) = (h.popularity, h.frame_order);
+        *h = new;
+        h.popularity = pop;
+        h.frame_order = frame;
+    }
+    s
 }
 
 /// `stamina(team, style)` overrides a slot's stamina (the stamina solver).
@@ -96,6 +139,7 @@ pub struct SlotSpec {
 pub fn build_race_slots(race_type: i32, course: &CourseSpec, slots: Vec<SlotSpec>, key: u64) -> RaceSetup {
     let n = slots.len();
     let gates = gate_of_slot(key, n);
+    let pops = gate_of_slot(splitmix64(key ^ TAG_POPULARITY), n);
     let mut horses = vec![HorseInput::default(); n];
     let mut team_of_slot = Vec::with_capacity(n);
     let mut style_of_slot = Vec::with_capacity(n);
@@ -104,8 +148,8 @@ pub fn build_race_slots(race_type: i32, course: &CourseSpec, slots: Vec<SlotSpec
         style_of_slot.push(sp.style);
         let g = gates[slot];
         let mut h = sp.input;
-        // Popularity = gate (1-based): no favourite.
-        h.popularity = g as i32 + 1;
+        // Popularity: an independent seeded permutation (A5-16), so popularity-conditioned skills do not follow the gate.
+        h.popularity = pops[slot] as i32 + 1;
         h.frame_order = g as i32 + 1;
         horses[g] = h;
     }
@@ -120,7 +164,7 @@ pub fn build_race_slots(race_type: i32, course: &CourseSpec, slots: Vec<SlotSpec
         horses,
         race_instance_id: course.race_instance_id,
     };
-    RaceSetup { input, key, team_of_slot, style_of_slot, gate_of_slot: gates }
+    RaceSetup { input, key, team_of_slot, style_of_slot, gate_of_slot: gates, rng_salts: None }
 }
 
 /// One runner's result in one race.
@@ -163,8 +207,30 @@ pub fn apply_spot_struggle(data: &mut GameData, entry: SpotStruggleEntry) -> f32
 }
 
 /// Runs the race; results in slot order.
+/// A timed event of one runner (A5-13): a mode span (`span_kind` name) or a skill effect (`skill`, with its id).
+#[derive(Clone, Debug, PartialEq)]
+pub struct RaceEvent {
+    pub slot: usize,
+    pub kind: &'static str,
+    pub skill_id: i32,
+    pub start: f32,
+    /// None: still running at the end of the race.
+    pub end: Option<f32>,
+}
+
+const SPAN_NAMES: [&str; span_kind::COUNT] =
+    ["duel", "spot_struggle", "rushed", "blocked", "conserve_power", "downhill", "speed_up", "overtake", "pace_up", "pace_down", "pace_up_ex"];
+
 pub fn run_race(data: &GameData, rules: &Rules, setup: &RaceSetup) -> Vec<RunnerResult> {
-    let mut race = crate::sim::race::init(&setup.input, data);
+    run_race_full(data, rules, setup, false).0
+}
+
+/// `run_race`, plus every runner's mode spans and skill effects when `events` is set.
+pub fn run_race_full(data: &GameData, rules: &Rules, setup: &RaceSetup, events: bool) -> (Vec<RunnerResult>, Vec<RaceEvent>) {
+    let mut race = match &setup.rng_salts {
+        None => crate::sim::race::init(&setup.input, data),
+        Some(salts) => crate::sim::race::init_per_horse_rng(&setup.input, data, salts),
+    };
     crate::sim::tick::run(&mut race);
     let n = setup.style_of_slot.len();
     let mut spot = vec![0f32; n];
@@ -178,7 +244,21 @@ pub fn run_race(data: &GameData, rules: &Rules, setup: &RaceSetup) -> Vec<Runner
         }
     }
     let places: Vec<i32> = (0..n).map(|slot| race.horses[setup.gate_of_slot[slot]].finish_order + 1).collect();
-    (0..n)
+    let mut ev = Vec::new();
+    if events {
+        let mut slot_of_gate = vec![0; n];
+        for (slot, &g) in setup.gate_of_slot.iter().enumerate() {
+            slot_of_gate[g] = slot;
+        }
+        for s in &race.recorder.spans {
+            ev.push(RaceEvent { slot: slot_of_gate[s.horse], kind: SPAN_NAMES[s.kind as usize], skill_id: 0, start: s.start, end: Some(s.end) });
+        }
+        for s in &race.recorder.skill_spans {
+            ev.push(RaceEvent { slot: slot_of_gate[s.horse], kind: "skill", skill_id: s.skill_id, start: s.start, end: s.end });
+        }
+        ev.sort_by(|a, b| a.slot.cmp(&b.slot).then(a.start.total_cmp(&b.start)).then(a.kind.cmp(b.kind)).then(a.skill_id.cmp(&b.skill_id)));
+    }
+    let res = (0..n)
         .map(|slot| {
             let g = setup.gate_of_slot[slot];
             let h = &race.horses[g];
@@ -202,7 +282,8 @@ pub fn run_race(data: &GameData, rules: &Rules, setup: &RaceSetup) -> Vec<Runner
                 start_delay: r.start_delay_time,
             }
         })
-        .collect()
+        .collect();
+    (res, ev)
 }
 
 /// Team points of a race from its runner results.

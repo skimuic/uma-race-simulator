@@ -13,55 +13,62 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use uma_race_sim::data::{DataEra, GameData};
+use uma_race_sim::draft::cli::{Args, SMOKE_CAP, check_fresh_out, check_prereg, parse_from};
 use uma_race_sim::draft::config::{Config, SpotStruggleEntry};
 use uma_race_sim::draft::experiment::{self, Provenance, fnv1a64};
 use uma_race_sim::draft::run;
 
-const SMOKE_CAP: u64 = 50_000;
-
-struct Args {
-    cmd: String,
-    config: PathBuf,
-    out: Option<PathBuf>,
-    threads: usize,
-    spot: Option<SpotStruggleEntry>,
-    smoke: bool,
-    prereg: Option<String>,
-    data_dir: PathBuf,
+fn parse() -> Result<Args, String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    parse_from(&args, threads, Path::new(uma_race_sim::data::DATA_DIR))
 }
 
-fn parse() -> Result<Args, String> {
-    let mut it = std::env::args().skip(1);
-    let cmd = it.next().ok_or("usage: draft5v5 plan|run|stamina <config.json> [options]")?;
-    let config = PathBuf::from(it.next().ok_or("missing config path")?);
-    let mut a = Args {
-        cmd,
-        config,
-        out: None,
-        threads: std::thread::available_parallelism().map_or(1, |n| n.get()),
-        spot: None,
-        smoke: false,
-        prereg: None,
-        data_dir: PathBuf::from(uma_race_sim::data::DATA_DIR),
-    };
-    while let Some(f) = it.next() {
-        let mut val = || it.next().ok_or(format!("{f} needs a value"));
-        match f.as_str() {
-            "--out" => a.out = Some(PathBuf::from(val()?)),
-            "--threads" => a.threads = val()?.parse().map_err(|e| format!("--threads: {e}"))?,
-            "--spot-entry" => a.spot = Some(SpotStruggleEntry::parse(&val()?)?),
-            "--smoke" => a.smoke = true,
-            "--prereg-tag" => a.prereg = Some(val()?),
-            "--data-dir" => a.data_dir = PathBuf::from(val()?),
-            _ => return Err(format!("unknown option {f}")),
+/// Resolves the run's design tag: `--smoke` (capped) or a `--prereg-tag` checked against `prereg/<tag>.json`.
+fn design_tag(a: &Args, planned: u64, config_text: &str) -> Result<String, String> {
+    match (a.smoke, &a.prereg) {
+        (true, Some(_)) => Err("pass --smoke or --prereg-tag, not both".into()),
+        (true, None) if planned > SMOKE_CAP => Err(format!("smoke run plans up to {planned} races, cap is {SMOKE_CAP}")),
+        (true, None) => Ok("UNFROZEN-smoke (not for the paper)".to_string()),
+        (false, Some(t)) => {
+            let h = format!("{:016x}", fnv1a64(config_text.as_bytes()));
+            let m = check_prereg(t, &h, &Path::new(env!("CARGO_MANIFEST_DIR")).join("prereg"))?;
+            Ok(format!("{t} (design {}@{})", m.design_repo, m.design_commit))
         }
+        (false, None) => Err("refusing to run without --smoke or --prereg-tag TAG (DESIGN.md must be frozen before main runs)".into()),
     }
-    Ok(a)
 }
 
 fn git(args: &[&str]) -> Option<String> {
     let o = std::process::Command::new("git").arg("-C").arg(env!("CARGO_MANIFEST_DIR")).args(args).output().ok()?;
     o.status.success().then(|| String::from_utf8_lossy(&o.stdout).trim().to_string())
+}
+
+/// Hash over every file under `dir` (sorted relative paths and contents): course paths, course events, skill history,
+/// names and the master database together (A5-12).
+fn dir_manifest_hash(dir: &Path) -> String {
+    fn walk(base: &Path, d: &Path, out: &mut Vec<(String, PathBuf)>) {
+        let Ok(rd) = std::fs::read_dir(d) else { return };
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                walk(base, &p, out);
+            } else {
+                out.push((p.strip_prefix(base).unwrap_or(&p).to_string_lossy().replace('\\', "/"), p));
+            }
+        }
+    }
+    let mut files = Vec::new();
+    walk(dir, dir, &mut files);
+    files.sort();
+    let mut acc = Vec::new();
+    for (rel, p) in &files {
+        acc.extend_from_slice(rel.as_bytes());
+        acc.push(0);
+        acc.extend_from_slice(file_hash(p).as_bytes());
+        acc.push(b'\n');
+    }
+    format!("{:016x} ({} files)", fnv1a64(&acc), files.len())
 }
 
 fn file_hash(p: &Path) -> String {
@@ -89,23 +96,20 @@ fn real_main() -> Result<(), String> {
     if a.cmd == "plan" {
         println!("race cells {}, races {}", plan.race_cells, plan.race_races);
         println!("match cells {}, races at most {}", plan.match_cells, plan.match_races_max);
-        println!("total races at most {}", plan.total_max());
+        println!("counterfactual races {}, rng intervention races {}", plan.counterfactual_races, plan.rng_intervention_races);
+        println!("total races at most {} (stamina solver at most {})", plan.total_max(), plan.stamina_races_max);
         return Ok(());
     }
     let out = a.out.clone().ok_or("--out DIR is required")?;
-    let design_tag = match (&a.cmd[..], a.smoke, &a.prereg) {
-        ("stamina", _, t) => t.clone().unwrap_or_else(|| "UNFROZEN (stamina calibration)".into()),
-        (_, _, _) if a.cmd != "run" => return Err(format!("unknown command {}", a.cmd)),
-        ("run", true, Some(_)) => return Err("pass --smoke or --prereg-tag, not both".into()),
-        ("run", true, None) => {
-            if plan.total_max() > SMOKE_CAP {
-                return Err(format!("smoke run plans up to {} races, cap is {SMOKE_CAP}", plan.total_max()));
-            }
-            "UNFROZEN-smoke (not for the paper)".to_string()
-        }
-        ("run", false, Some(t)) => t.clone(),
-        _ => return Err("refusing to run without --smoke or --prereg-tag TAG (DESIGN.md must be frozen before main runs)".into()),
+    let design_tag = match &a.cmd[..] {
+        "stamina" => match &a.prereg {
+            Some(_) => design_tag(&a, 0, &text)?,
+            None => "UNFROZEN (stamina calibration)".into(),
+        },
+        "run" => design_tag(&a, plan.total_max(), &text)?,
+        c => return Err(format!("unknown command {c}")),
     };
+    check_fresh_out(&out)?;
 
     let (data, mut prov) = load_and_provenance(&a, &text, &design_tag, &cfg.label, &cfg.data_label, cfg.era_date.as_deref(), cfg.spot_struggle_entry)?;
     prov.push("rules", format!("points={:?} target={} max_races={} team_size={}", cfg.rules.points, cfg.rules.target, cfg.rules.max_races, cfg.rules.team_size));
@@ -146,8 +150,11 @@ fn load_and_provenance(a: &Args, text: &str, design_tag: &str, label: &str, data
     prov.push("label", label);
     prov.push("command", &a.cmd);
     prov.push("design_tag", design_tag);
-    prov.push("engine_commit", git(&["rev-parse", "HEAD"]).unwrap_or("unknown".into()));
-    prov.push("engine_dirty", git(&["status", "--porcelain", "--", "src", "data", "Cargo.toml", "Cargo.lock"]).map_or("unknown".into(), |s| (!s.is_empty()).to_string()));
+    prov.push("engine_commit", env!("UMA_BUILD_COMMIT"));
+    prov.push("engine_dirty", env!("UMA_BUILD_DIRTY"));
+    prov.push("checkout_commit_at_run", git(&["rev-parse", "HEAD"]).unwrap_or("unknown".into()));
+    prov.push("executable_fnv64", std::env::current_exe().map_or("unknown".into(), |p| file_hash(&p)));
+    prov.push("data_dir_manifest_fnv64", dir_manifest_hash(&a.data_dir));
     prov.push("data_label", data_label);
     prov.push("data_master_sim_db_fnv64", file_hash(&a.data_dir.join("master_sim.db")));
     prov.push("data_paramdefine_fnv64", file_hash(&a.data_dir.join("race_paramdefine.json")));
@@ -173,17 +180,17 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
         println!("races at most {planned}");
         return Ok(());
     }
-    let design_tag = match (a.smoke, &a.prereg) {
-        (true, Some(_)) => return Err("pass --smoke or --prereg-tag, not both".into()),
-        (true, None) if planned > SMOKE_CAP => return Err(format!("smoke run plans up to {planned} races, cap is {SMOKE_CAP}")),
-        (true, None) => "UNFROZEN-smoke (not for the paper)".to_string(),
-        (false, Some(t)) => t.clone(),
-        (false, None) => return Err("refusing to run without --smoke or --prereg-tag TAG".into()),
-    };
+    let design_tag = design_tag(a, planned, text)?;
     let out = a.out.clone().ok_or("--out DIR is required")?;
+    check_fresh_out(&out)?;
     let (data, mut prov) = load_and_provenance(a, text, &design_tag, &cfg.label, &cfg.data_label, cfg.era_date.as_deref(), cfg.spot_struggle_entry)?;
     prov.push("rules", format!("points={:?} target={} max_races={} team_size={}", cfg.rules.points, cfg.rules.target, cfg.rules.max_races, cfg.rules.team_size));
     prov.push("motivation", cfg.motivation);
+    prov.push("roster_model", &cfg.roster_model);
+    prov.push("first_side", format!("{:?}", cfg.first_side));
+    prov.push("arabian_rule", format!("{:?}", cfg.map_rules.arabian));
+    prov.push("map_reference", format!("{:?}", cfg.map_reference));
+    prov.push("conditions", if cfg.conditions.is_empty() { "fixed per map".to_string() } else { format!("{} weighted rows, drawn per (match, map)", cfg.conditions.len()) });
     prov.push("race_type", cfg.race_type);
     prov.push("base_seed", cfg.base_seed);
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;

@@ -3,6 +3,7 @@
 //! data it touches is the spot struggle entry gap (`SpotStruggleEntry`), when a run asks for a non-default value.
 //! See docs/draft5v5.md.
 
+pub mod cli;
 pub mod config;
 pub mod draftsim;
 pub mod experiment;

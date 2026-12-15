@@ -31,8 +31,32 @@ example config: `configs/draft5v5/smoke.json`.
 The engine seed is `(key >> 33) & 0x7fffffff`. The gate draw (which slot gets which gate) is a Fisher-Yates
 shuffle driven by SplitMix64 from the same key. Neither depends on the comps or the arm, so every comp pair sees the
 same seeds and gate draws: differences between cells are paired. `Comp::slots` orders Runaways first, so the
-Runaway-to-Front counterfactual (`with_runaway_as_front`) changes slot 0's style and nothing else, gate included.
-Popularity is set to the gate number (no favourite).
+Runaway-to-Front counterfactual (`with_runaway_as_front`) changes the last Runaway slot (index R-1) and nothing else,
+gate included (slot 0 only when R = 1). Popularity is an independent seeded permutation (tag `POPU`), not the gate.
+
+**Event-level pairing (A5-02).** The game draws every random event from one shared stream, so a change to one runner
+(for example removing its Runaway skill) shifts which draw every later event gets, for every runner. Paired seeds
+therefore pair races, not events. Two analysis tools, neither of them the game:
+
+- `rng_mode: per_horse` runs any `races`/`matches` block with one stream per horse (seeded from the race seed, the
+  horse and a salt). Every draw happens inside some horse's update (tested: zero draws outside one); a change to one
+  horse leaves the other horses' streams alone. Default is `shared` (the game, bit-exact with replays).
+- `rng_interventions {reps, variants}` (DESIGN P2): per-horse mode, each race run as is (variant 0) and `variants`
+  more times with only the Runaway horses' streams re-salted. Output `rng_intervention_runners.csv`
+  (`...,rep,variant,...`): winner flips across variants come from Runaway draws and their knock-on effects.
+
+An independent-seed sensitivity rerun is a second run with another `base_seed`.
+
+**Events (A5-13).** `races: {reps, events: true}` also writes `race_events.csv`
+(`arm,course,comp_a,comp_b,rep,race_key,team,slot,style,kind,skill_id,start,end`): every runner's mode spans
+(`pace_up`, `pace_down`, `pace_up_ex`, `speed_up`, `overtake`, `spot_struggle`, `duel`, `rushed`, `blocked`,
+`downhill`, `conserve_power`) and skill effects (`skill` with its id). RNG draw indices are not exported.
+
+**P1 counterfactuals (A5-03).** `counterfactuals {reps, kinds}` runs every open-arm race cell holding a Runaway once per
+kind with the same key: `base`; `skill_only` = each Runaway slot's exact input minus skill 202051 (tested: nothing else
+differs; the engine then runs it as a plain Front Runner); `front_build` = the configured Front build in the slot.
+Output `counterfactual_runners.csv`. The third P1 counterfactual (best legal non-Runaway alternative) is a
+character-level choice and comes from the draft sim.
 
 Output is byte-identical for any `--threads` (tested).
 
@@ -112,15 +136,17 @@ Rules, with source:
 | Duplicates | none: a character banned, picked or vetoed is gone for both teams | author ("Allow duplicates" off) |
 | Runaway | only Umas with a `runaway` build can run it; ban arm runs them as Fronts without the skill | author |
 | Pre-bans | format arms: `2ban` = 2 each, 2-1-2-1 (ranked default); `3ban` = 3 each, 2-1-1-2-2-1 | author + screenshot |
-| Picks | snake 1-2-2-1-1-2-2-1-1-2, then one veto each (1 then 2), then 2 final picks each | uma.guide; final-pick order 2-1-1-2 is an **assumption** |
-| Map picks / vetoes | 4 picks each alternating from Team 1, then one veto each (1 then 2) of the other's picks | counts: screenshot; order is an **assumption** |
-| Map limits | max 3 Dirt and max 2 per distance category, per team over its own picks | screenshot; "per team" is an **assumption** |
-| Goddess | one per match, uniform over Barb / Arabian / Turk | blessing on in ranked; uniform draw is an **assumption** |
+| Picks | snake 1-2-2-1-1-2-2-1-1-2, then one veto each (1 then 2), then final picks 2-1-1-2 | uma.guide; final order: author 2026-12-15 |
+| Map picks / vetoes | 4 picks each alternating from Team 1, then Team 1 vetoes one of Team 2's picks, then Team 2 one of Team 1's | author's draft-review screenshot 2026-12-15 |
+| Map limits | max 3 Dirt and max 2 per distance category, per team over its own picks | author 2026-12-15 (screenshot shows a team with 3 middles under Arabian) |
+| Goddess | one per match, drawn once at the start, equal odds Barb / Arabian / Turk | author 2026-12-15 |
 | Barb | every race Sunny and Firm | uma.guide |
-| Arabian | +1 to the tiebreaker's distance limit (+1 Dirt if it is Dirt), both teams | uma.guide |
+| Arabian | `map_rules.arabian`: default `distance_only` = +1 to the tiebreaker's distance category for both teams; `distance_and_dirt` and `dirt_instead_of_distance` are sensitivity switches for a Dirt tiebreaker (A5-11) | author: it raises the distance max; Dirt case unconfirmed |
 | Turk | three tiebreaker candidates, each team bans one blind, tiebreaker drawn from the rest | uma.guide |
-| Race order | T1 pick 1, T2 pick 1, T1 pick 2, ... tiebreaker last | tiebreaker last: uma.guide; the rest is an **assumption** |
-| Team 1 | the two policies alternate Team 1 every match (balanced; same as a random draw on average) | author didn't say: **assumption** |
+| Race order | T1 pick 1, T2 pick 1, T1 pick 2, ... tiebreaker last | author 2026-12-15 |
+| Team 1 | `first_side: coin_flip` (default): seeded coin flip per (matchup, match), the same in every arm and format; Team 1 always picks first. `alternate` is a variance-reduction option | author 2026-12-15 |
+| Conditions | `conditions`: each map's season, weather and ground per match drawn from weighted rows (same in every arm); empty = fixed per map. `draft_global.json` uses the joint frequencies of the 464 GM log races | author's screenshot shows per-map conditions; the draw rule is an **assumption** |
+| Roster | `roster_model` label in provenance: every player owns every Uma and build (no ownership model, A5-04) | **assumption** |
 
 All of these are config (`formats`, `goddesses`, `draft`, `map_rules`).
 
@@ -128,7 +154,13 @@ Drafters (`policies`): `uma: random` picks uniformly among legal moves (the no-s
 values each Uma by its best allowed style summed over the match's maps, from a calibration table
 (`value_table.csv`: mean points per race of each Uma-style on each map, split by how many other Runaways ran, from
 `races_per_map` races of random distinct Umas). Greedy bans and picks the highest-valued available Uma, vetoes the
-opponent's highest-valued pick and chooses the lineup (bench and styles) that maximises summed value. `map: random`,
+opponent's highest-valued pick and chooses the lineup (bench and styles) that maximises summed value, counting the
+opponent's Runaways from the opponent's own predicted lineup under its declared policy (A5-08). Ties go to a seeded
+tie key, never to list order (Runaway sorts first in style order, A5-07); `draft_matches.csv` counts ties per match.
+The table keeps other-Runaway counts 0..9 apart; a sparse cell falls back to the pooled 3+ cells (for k >= 3), then
+the (variant, map) mean, then 0.7, and `value_sources.csv` counts each source (A5-06). Map preferences for
+`pro_runaway`/`anti_runaway` come from one reference table, the first arm without the ban, in every arm
+(`map_reference: common`, A5-05); `own_arm` makes them adaptive per arm, to be reported apart. `map: random`,
 `pro_runaway` (pick maps where the best Runaway gains most over the average non-Runaway, veto the reverse) or
 `anti_runaway`. Greedy is a heuristic, not an equilibrium: it shows whether Runaway gets picked or banned under a
 plain value rule, and the composition grid stays the tool for equilibrium questions.
@@ -175,9 +207,26 @@ Tap Dance City and Katsuragi Ace get it in JP but have no Global card yet. GM lo
 Runaway build only for Helios (11 races); Suzuka has a Front build (159); Palmer and Turbo
 are absent and use the pooled Front template.
 
+## Running a main grid (pre-registration guard, A5-01)
+
+`--prereg-tag prereg-v<N>` needs `prereg/prereg-v<N>.json` in this repository: `{tag, design_repo, design_commit (40
+hex), configs: {file: fnv1a64 hex}}`. The run refuses unless the config's hash is listed. An option value may not
+start with `-` (so `--prereg-tag --smoke` fails), `--smoke` and `--prereg-tag` exclude each other, and `--out` must be
+new or empty. Provenance records the commit and dirty flag the binary was built from (`build.rs`), the commit checked
+out at run time, the executable hash and a hash over every file in the data directory.
+
+## Global configs
+
+- `configs/draft5v5/global_roster.json` (`tools/build_roster.py`): 75 Umas, 152 builds. GM templates where an Uma and
+  style rest on 3+ logged builds, else the pooled GM template for styles with base aptitude B or better. Runaway
+  (Suzuka, Helios, Palmer, Turbo) = the Uma's Front build plus skill 202051.
+- `configs/draft5v5/draft_global.json`: 103 runnable maps, that roster, GM-log conditions, both arms and formats,
+  three matchups, 2,000 matches and 2,000 value-table races per map (580k races; sizes are placeholders until the
+  pre-registration fixes them). `draft_global_smoke.json` is the same at smoke size.
+
 ## Not yet decided (DESIGN.md)
 
-The smoke config is a placeholder: skill-less builds, motivation 3, five hand-picked courses with CM conditions.
-Before main runs, DESIGN.md needs: the Drafter map pool and conditions, role skill kits, motivation, whether the
-full-spurt criterion is right for Runaways (in the smoke solver, skill-less Runaways never reach it on 2400 m+ even
-at 1600 stamina), and a grid that fits the budget (see the PR notes).
+Before main runs, DESIGN.md needs: sample sizes; the stamina estimand and the handling of infeasible Runaway builds
+(A5-09/10: runner-level share with race-clustered uncertainty, or race-level); whether builds get per-distance stamina
+(the roster uses one build per Uma and style on every map); the skill-kit rule (GM-log skills held by half the
+builds, or Hakuraku); and the multi-Runaway replay gate.

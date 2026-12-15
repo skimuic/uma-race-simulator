@@ -154,6 +154,16 @@ pub fn lookup_race_track(data: &GameData, race_track_id: i32) -> RaceTrack {
 
 /// In the game's init order. View, sound and commentary steps are omitted.
 pub fn init<'a>(input: &'a RaceInput, data: &'a GameData) -> Race<'a> {
+    init_with(input, data, None)
+}
+
+/// Not game behaviour (analysis mode): `init` with one RNG stream per horse (`RaceRandom::new_per_horse`), salted per
+/// horse. Changing one horse's salt redraws only that horse's random events.
+pub fn init_per_horse_rng<'a>(input: &'a RaceInput, data: &'a GameData, salts: &[u64]) -> Race<'a> {
+    init_with(input, data, Some(salts))
+}
+
+fn init_with<'a>(input: &'a RaceInput, data: &'a GameData, salts: Option<&[u64]>) -> Race<'a> {
     let cs = lookup_course_set(data, input.course_set_id);
     let track = lookup_race_track(data, cs.race_track_id);
     let info = RaceInfo::new(input, cs, track);
@@ -163,7 +173,10 @@ pub fn init<'a>(input: &'a RaceInput, data: &'a GameData) -> Race<'a> {
         input,
         info,
         // The game seeds it a few steps later; nothing draws before then.
-        rng: RaceRandom::new(seed),
+        rng: match salts {
+            None => RaceRandom::new(seed),
+            Some(s) => RaceRandom::new_per_horse(seed, s),
+        },
         horses: Vec::new(),
         field: Field::default(),
         course: CourseState::default(),

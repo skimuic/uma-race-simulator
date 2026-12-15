@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 
 use crate::data::GameData;
-use crate::draft::config::{Comp, Config, Style};
+use crate::draft::config::{Comp, Config, Counterfactual, Style};
 use crate::draft::rules::{Team, play_match};
 use crate::draft::run::{self, RunnerResult, TAG_MATCH, TAG_RACE, TAG_STAMINA};
 
@@ -126,6 +126,7 @@ impl Moments {
 /// What one cell produced: raw rows and its summary row.
 struct CellOut {
     rows: String,
+    events: String,
     extra: String,
     summary: String,
     races: u64,
@@ -137,17 +138,36 @@ pub const MATCH_RUNNERS_HEADER: &str = "arm,comp_a,comp_b,match,race_no,course,c
 pub const MATCHES_HEADER: &str = "arm,comp_a,comp_b,match,races_played,points_a,points_b,winner,reached_target";
 pub const MATCH_SUMMARY_HEADER: &str = "arm,comp_a,comp_b,n,p_a_wins,p_b_wins,p_draw,mean_races,mean_points_a,mean_points_b";
 
-fn run_race_cell(cfg: &Config, data: &GameData, cell: &Cell, reps: u32) -> CellOut {
+pub const RACE_EVENTS_HEADER: &str = "arm,course,comp_a,comp_b,rep,race_key,team,slot,style,kind,skill_id,start,end";
+
+fn run_race_cell(cfg: &Config, data: &GameData, cell: &Cell, reps: u32, want_events: bool) -> CellOut {
     let ci = cell.course.unwrap();
     let course = &cfg.courses[ci];
     let arm = &cfg.arms[cell.arm].name;
     let (mut pa, mut pb, mut diff) = (Moments::default(), Moments::default(), Moments::default());
     let (mut first_a, mut runaway_first, mut spot_races) = (0u64, 0u64, 0u64);
     let mut rows = String::new();
+    let mut events = String::new();
     for rep in 0..reps {
         let key = run::race_key(cfg.base_seed, TAG_RACE, ci as u64, rep as u64, 0);
         let setup = run::build_race(cfg, course, cell.a, cell.b, key);
-        let res = run::run_race(data, &cfg.rules, &setup);
+        let (res, ev) = run::run_race_full(data, &cfg.rules, &setup, want_events);
+        for e in &ev {
+            let _ = writeln!(
+                events,
+                "{arm},{},{},{},{rep},{key},{},{},{},{},{},{:.4},{}",
+                course.name,
+                cell.a,
+                cell.b,
+                setup.team_of_slot[e.slot].label(),
+                e.slot,
+                setup.style_of_slot[e.slot].name(),
+                e.kind,
+                e.skill_id,
+                e.start,
+                e.end.map_or("NA".into(), |t| format!("{t:.4}"))
+            );
+        }
         let p = run::team_points(&res);
         pa.add(p[0] as f64);
         pb.add(p[1] as f64);
@@ -186,7 +206,88 @@ fn run_race_cell(cfg: &Config, data: &GameData, cell: &Cell, reps: u32) -> CellO
         runaway_first as f64 / n,
         spot_races
     );
-    CellOut { rows, extra: String::new(), summary, races: reps as u64 }
+    CellOut { rows, events, extra: String::new(), summary, races: reps as u64 }
+}
+
+pub const COUNTERFACTUAL_HEADER: &str = "arm,course,course_set_id,comp_a,comp_b,rep,kind,race_key,seed";
+pub const RNG_INTERVENTION_HEADER: &str = "arm,course,course_set_id,comp_a,comp_b,rep,variant,race_key,seed";
+
+/// Open-arm race cells whose comps hold at least one Runaway.
+fn runaway_cells(cfg: &Config) -> Result<Vec<Cell>, String> {
+    Ok(cells(cfg, true)?
+        .into_iter()
+        .filter(|c| !cfg.arms[c.arm].runaway_ban && (c.a.0[Style::Runaway as usize] + c.b.0[Style::Runaway as usize]) > 0)
+        .collect())
+}
+
+/// P1 counterfactuals (A5-03): each seed once per kind, same key. Seeds share `TAG_RACE` keys with `races`, so `base`
+/// rows equal the `races` rows of the same cell and rep.
+fn run_counterfactual_cell(cfg: &Config, data: &GameData, cell: &Cell, reps: u32, kinds: &[Counterfactual]) -> CellOut {
+    let ci = cell.course.unwrap();
+    let course = &cfg.courses[ci];
+    let arm = &cfg.arms[cell.arm].name;
+    let mut rows = String::new();
+    let mut races = 0;
+    for rep in 0..reps {
+        let key = run::race_key(cfg.base_seed, TAG_RACE, ci as u64, rep as u64, 0);
+        for &kind in kinds {
+            let setup = run::build_counterfactual(cfg, course, cell.a, cell.b, key, kind);
+            let res = run::run_race(data, &cfg.rules, &setup);
+            races += 1;
+            let kname = serde_json::to_value(kind).unwrap();
+            for r in &res {
+                let _ = writeln!(
+                    rows,
+                    "{arm},{},{},{},{},{rep},{},{key},{},{}",
+                    course.name,
+                    course.course_set_id,
+                    cell.a,
+                    cell.b,
+                    kname.as_str().unwrap(),
+                    setup.input.random_seed,
+                    runner_fields(r)
+                );
+            }
+        }
+    }
+    CellOut { rows, events: String::new(), extra: String::new(), summary: String::new(), races }
+}
+
+/// P2 controlled RNG interventions (A5-02): per-horse RNG; variant 0 as is, variant j re-salts only the Runaway horses.
+fn run_rng_intervention_cell(cfg: &Config, data: &GameData, cell: &Cell, reps: u32, variants: u32) -> CellOut {
+    let ci = cell.course.unwrap();
+    let course = &cfg.courses[ci];
+    let arm = &cfg.arms[cell.arm].name;
+    let mut rows = String::new();
+    let mut races = 0;
+    for rep in 0..reps {
+        let key = run::race_key(cfg.base_seed, TAG_RACE, ci as u64, rep as u64, 0);
+        let base = run::build_race_with(&cfg.builds, cfg.race_type, course, cell.a, cell.b, key, |_, _| None).per_horse_rng();
+        for v in 0..=variants {
+            let mut setup = base.clone();
+            let salts = setup.rng_salts.as_mut().unwrap();
+            for slot in 0..setup.style_of_slot.len() {
+                if setup.style_of_slot[slot] == Style::Runaway {
+                    salts[setup.gate_of_slot[slot]] = v as u64;
+                }
+            }
+            let res = run::run_race(data, &cfg.rules, &setup);
+            races += 1;
+            for r in &res {
+                let _ = writeln!(
+                    rows,
+                    "{arm},{},{},{},{},{rep},{v},{key},{},{}",
+                    course.name,
+                    course.course_set_id,
+                    cell.a,
+                    cell.b,
+                    setup.input.random_seed,
+                    runner_fields(r)
+                );
+            }
+        }
+    }
+    CellOut { rows, events: String::new(), extra: String::new(), summary: String::new(), races }
 }
 
 fn run_match_cell(cfg: &Config, data: &GameData, cell: &Cell, count: u32, order: &[usize]) -> CellOut {
@@ -248,7 +349,7 @@ fn run_match_cell(cfg: &Config, data: &GameData, cell: &Cell, count: u32, order:
         pa.mean(),
         pb.mean()
     );
-    CellOut { rows, extra, summary, races }
+    CellOut { rows, events: String::new(), extra, summary, races }
 }
 
 /// Runs `work(i)` for i in 0..n on `threads` threads and hands results to `sink` in index order (deterministic
@@ -301,11 +402,15 @@ pub struct Plan {
     pub match_cells: usize,
     /// Upper bound (every match goes to `max_races`).
     pub match_races_max: u64,
+    pub counterfactual_races: u64,
+    pub rng_intervention_races: u64,
+    /// Stamina solver upper bound (not part of `run`).
+    pub stamina_races_max: u64,
 }
 
 impl Plan {
     pub fn total_max(&self) -> u64 {
-        self.race_races + self.match_races_max
+        self.race_races + self.match_races_max + self.counterfactual_races + self.rng_intervention_races
     }
 }
 
@@ -319,6 +424,16 @@ pub fn plan(cfg: &Config) -> Result<Plan, String> {
         p.match_cells = cells(cfg, false)?.len();
         p.match_races_max = p.match_cells as u64 * m.count as u64 * cfg.rules.max_races as u64;
     }
+    if let Some(c) = &cfg.counterfactuals {
+        p.counterfactual_races = runaway_cells(cfg)?.len() as u64 * c.reps as u64 * c.kinds.len() as u64;
+    }
+    if let Some(r) = &cfg.rng_interventions {
+        p.rng_intervention_races = runaway_cells(cfg)?.len() as u64 * r.reps as u64 * (r.variants as u64 + 1);
+    }
+    if let Some(sv) = &cfg.stamina_solver {
+        let candidates = ((sv.max - sv.min) / sv.step.max(1) + 1).max(0) as u64;
+        p.stamina_races_max = cfg.courses.len() as u64 * 5 * candidates * sv.reps as u64;
+    }
     Ok(p)
 }
 
@@ -330,13 +445,20 @@ pub fn run(cfg: &Config, data: &GameData, prov: &Provenance, out: &Path, threads
         let cs = cells(cfg, true).map_err(std::io::Error::other)?;
         let mut raw = create(out, "race_runners.csv", prov, &format!("{RACE_RUNNERS_HEADER},{RUNNER_COLUMNS}"))?;
         let mut sum = create(out, "race_summary.csv", prov, RACE_SUMMARY_HEADER)?;
-        ordered_parallel(cs.len(), threads, |i| run_race_cell(cfg, data, &cs[i], rb.reps), |o| {
+        let mut evf = if rb.events { Some(create(out, "race_events.csv", prov, RACE_EVENTS_HEADER)?) } else { None };
+        ordered_parallel(cs.len(), threads, |i| run_race_cell(cfg, data, &cs[i], rb.reps, rb.events), |o| {
             total += o.races;
             raw.write_all(o.rows.as_bytes())?;
+            if let Some(f) = evf.as_mut() {
+                f.write_all(o.events.as_bytes())?;
+            }
             sum.write_all(o.summary.as_bytes())
         })?;
         raw.flush()?;
         sum.flush()?;
+        if let Some(f) = evf.as_mut() {
+            f.flush()?;
+        }
     }
     if let Some(mb) = &cfg.matches {
         let cs = cells(cfg, false).map_err(std::io::Error::other)?;
@@ -353,6 +475,24 @@ pub fn run(cfg: &Config, data: &GameData, prov: &Provenance, out: &Path, threads
         raw.flush()?;
         ms.flush()?;
         sum.flush()?;
+    }
+    if let Some(cf) = &cfg.counterfactuals {
+        let cs = runaway_cells(cfg).map_err(std::io::Error::other)?;
+        let mut raw = create(out, "counterfactual_runners.csv", prov, &format!("{COUNTERFACTUAL_HEADER},{RUNNER_COLUMNS}"))?;
+        ordered_parallel(cs.len(), threads, |i| run_counterfactual_cell(cfg, data, &cs[i], cf.reps, &cf.kinds), |o| {
+            total += o.races;
+            raw.write_all(o.rows.as_bytes())
+        })?;
+        raw.flush()?;
+    }
+    if let Some(ri) = &cfg.rng_interventions {
+        let cs = runaway_cells(cfg).map_err(std::io::Error::other)?;
+        let mut raw = create(out, "rng_intervention_runners.csv", prov, &format!("{RNG_INTERVENTION_HEADER},{RUNNER_COLUMNS}"))?;
+        ordered_parallel(cs.len(), threads, |i| run_rng_intervention_cell(cfg, data, &cs[i], ri.reps, ri.variants), |o| {
+            total += o.races;
+            raw.write_all(o.rows.as_bytes())
+        })?;
+        raw.flush()?;
     }
     Ok(total)
 }
