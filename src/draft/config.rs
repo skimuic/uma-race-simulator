@@ -491,6 +491,10 @@ pub struct Config {
     #[serde(default = "room_match")]
     pub race_type: i32,
     pub base_seed: u64,
+    /// First engine-seed index of this config (A6b S-29). Stages that must not share seeds (screen, confirmation,
+    /// value tables, ...) get disjoint ranges; `draft5v5 seeds` checks them.
+    #[serde(default)]
+    pub seed_offset: u64,
     #[serde(default)]
     pub spot_struggle_entry: SpotStruggleEntry,
     pub courses: Vec<CourseSpec>,
@@ -532,9 +536,17 @@ impl Config {
             return Err("no courses".into());
         }
         let mut names = std::collections::HashSet::new();
+        let mut ids = std::collections::HashSet::new();
         for c in &self.courses {
             if !names.insert(&c.name) {
                 return Err(format!("duplicate course name {:?}", c.name));
+            }
+            // Seeds are keyed by course_set_id (stable across config order, A6b S-29), so it must be unique.
+            if !ids.insert(c.course_set_id) {
+                return Err(format!(
+                    "duplicate course_set_id {} ({:?})",
+                    c.course_set_id, c.name
+                ));
             }
         }
         if self.arms.is_empty() {

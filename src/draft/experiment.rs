@@ -10,7 +10,7 @@ use std::sync::mpsc;
 use crate::data::GameData;
 use crate::draft::config::{Comp, Config, Counterfactual, Style};
 use crate::draft::rules::{Team, play_match};
-use crate::draft::run::{self, RunnerResult, TAG_MATCH, TAG_RACE, TAG_STAMINA};
+use crate::draft::run::{self, RunnerResult};
 
 /// The header block every output file starts with (lines start with `# `).
 #[derive(Clone, Debug, Default)]
@@ -41,6 +41,103 @@ pub fn fnv1a64(bytes: &[u8]) -> u64 {
         h = h.wrapping_mul(0x0100_0000_01b3);
     }
     h
+}
+
+/// Reps that share the (course, rep) race keys: races, counterfactuals and RNG interventions.
+fn race_reps(cfg: &Config) -> u64 {
+    let r = cfg.races.as_ref().map_or(0, |r| r.reps);
+    let c = cfg.counterfactuals.as_ref().map_or(0, |c| c.reps);
+    let i = cfg.rng_interventions.as_ref().map_or(0, |c| c.reps);
+    r.max(c).max(i) as u64
+}
+
+/// Seed-index ranges of a run config (A6b S-29), from `seed_offset`: races (course rank x rep, shared on purpose by
+/// every comp, counterfactual and RNG intervention of a course), matches (match x race, shared by every match cell),
+/// stamina (course rank x rep). Course rank is the order of course_set_id, so config order does not matter.
+pub fn seed_domains(cfg: &Config) -> Vec<(String, u64, u64)> {
+    let nc = cfg.courses.len() as u64;
+    let m = cfg
+        .matches
+        .as_ref()
+        .map_or(0, |m| m.count as u64 * cfg.rules.max_races as u64);
+    let st = cfg
+        .stamina_solver
+        .as_ref()
+        .map_or(0, |s| s.reps as u64 * nc);
+    run::seed_ranges(
+        cfg.seed_offset,
+        &[
+            ("races", nc * race_reps(cfg)),
+            ("matches", m),
+            ("stamina", st),
+        ],
+    )
+}
+
+fn course_rank(cfg: &Config, ci: usize) -> u64 {
+    let id = cfg.courses[ci].course_set_id;
+    cfg.courses.iter().filter(|c| c.course_set_id < id).count() as u64
+}
+
+fn domain_start(cfg: &Config, name: &str) -> u64 {
+    seed_domains(cfg)
+        .into_iter()
+        .find(|d| d.0 == name)
+        .map(|d| d.1)
+        .unwrap()
+}
+
+/// Key of race `rep` on course `ci` (races, counterfactuals, RNG interventions).
+pub fn race_seed_key(cfg: &Config, ci: usize, rep: u32) -> u64 {
+    run::alloc_key(
+        cfg.base_seed,
+        domain_start(cfg, "races") + course_rank(cfg, ci) * race_reps(cfg) + rep as u64,
+    )
+}
+
+/// Key of race `k` of match `m` (match cells).
+pub fn match_seed_key(cfg: &Config, m: u32, k: usize) -> u64 {
+    run::alloc_key(
+        cfg.base_seed,
+        domain_start(cfg, "matches") + m as u64 * cfg.rules.max_races as u64 + k as u64,
+    )
+}
+
+/// Key of stamina-solver race `rep` on course `ci`.
+pub fn stamina_seed_key(cfg: &Config, ci: usize, rep: u32) -> u64 {
+    let reps = cfg.stamina_solver.as_ref().map_or(0, |s| s.reps) as u64;
+    run::alloc_key(
+        cfg.base_seed,
+        domain_start(cfg, "stamina") + course_rank(cfg, ci) * reps + rep as u64,
+    )
+}
+
+/// Seed audit (A6b S-29) over the index ranges of one or more configs (stages): every range must fit below 2^31 and
+/// no two ranges may overlap. Engine seeds are a bijection of the index, so disjoint ranges mean disjoint seeds.
+/// Returns the report and the number of problems.
+pub fn seed_audit(ranges: &[(String, u64, u64)]) -> (String, u64) {
+    let mut report = String::from("domain,first_index,size\n");
+    let mut bad = 0u64;
+    for (d, s, n) in ranges {
+        let _ = writeln!(report, "{d},{s},{n}");
+        if s + n > 1 << 31 {
+            bad += 1;
+            let _ = writeln!(report, "  ERROR {d}: past 2^31");
+        }
+    }
+    for (i, (d1, s1, n1)) in ranges.iter().enumerate() {
+        for (d2, s2, n2) in &ranges[i + 1..] {
+            if *n1 > 0 && *n2 > 0 && s1 < &(s2 + n2) && s2 < &(s1 + n1) {
+                bad += 1;
+                let _ = writeln!(
+                    report,
+                    "  ERROR {d1} and {d2} overlap; give one stage another seed_offset"
+                );
+            }
+        }
+    }
+    let _ = writeln!(report, "problems,{bad}");
+    (report, bad)
 }
 
 /// A unit of work, also one summary row: an (arm, comp A, comp B[, course]) cell.
@@ -178,7 +275,7 @@ fn run_race_cell(
     let mut rows = String::new();
     let mut events = String::new();
     for rep in 0..reps {
-        let key = run::race_key(cfg.base_seed, TAG_RACE, ci as u64, rep as u64, 0);
+        let key = race_seed_key(cfg, ci, rep);
         let setup = run::build_race(cfg, course, cell.a, cell.b, key);
         let (res, ev) = run::run_race_full(data, &cfg.rules, &setup, want_events);
         for e in &ev {
@@ -275,7 +372,7 @@ fn run_counterfactual_cell(
     let mut rows = String::new();
     let mut races = 0;
     for rep in 0..reps {
-        let key = run::race_key(cfg.base_seed, TAG_RACE, ci as u64, rep as u64, 0);
+        let key = race_seed_key(cfg, ci, rep);
         for &kind in kinds {
             let base = run::build_race(cfg, course, cell.a, cell.b, key);
             // Single-slot kinds: one race per Runaway slot (slot order); others: one race, target "all"/"none".
@@ -336,7 +433,7 @@ fn run_rng_intervention_cell(
     let mut rows = String::new();
     let mut races = 0;
     for rep in 0..reps {
-        let key = run::race_key(cfg.base_seed, TAG_RACE, ci as u64, rep as u64, 0);
+        let key = race_seed_key(cfg, ci, rep);
         let base = run::build_race_with(
             &cfg.builds,
             cfg.race_type,
@@ -395,7 +492,7 @@ fn run_match_cell(
         let o = play_match(&cfg.rules, |k| {
             let ci = order[k];
             let course = &cfg.courses[ci];
-            let key = run::race_key(cfg.base_seed, TAG_MATCH, m as u64, k as u64, 0);
+            let key = match_seed_key(cfg, m, k);
             let setup = run::build_race(cfg, course, cell.a, cell.b, key);
             let res = run::run_race(data, &cfg.rules, &setup);
             for r in &res {
@@ -711,7 +808,8 @@ pub const RUN_HEADER_FILE: &str = "run_header.txt";
 /// Runs `cfg` in `n` chunks under `out/chunks/NNNN`, skipping chunks already done (a chunk is done once its
 /// directory exists: it is written to `NNNN.tmp` and renamed at the end, so an interrupted chunk is redone from
 /// scratch). The run header (provenance plus chunk count) must match the one saved at the first start, so a resume
-/// can't mix binaries, data or configs. Then merges the chunks into `out`. `progress(k, n, races, secs)` is called
+/// can't mix binaries, data or configs. `only = (a, b)` runs chunks a..b alone (to split a run over machines: copy
+/// the finished `chunks/NNNN` folders together, then `--resume` merges). Merges once every chunk is done. `progress(k, n, races, secs)` is called
 /// after each chunk run now. Returns races simulated in this call.
 pub fn run_chunked(
     cfg: &Config,
@@ -720,6 +818,7 @@ pub fn run_chunked(
     out: &Path,
     threads: usize,
     n: usize,
+    only: Option<(usize, usize)>,
     mut progress: impl FnMut(usize, usize, u64, f64),
 ) -> std::io::Result<u64> {
     if n == 0 {
@@ -740,6 +839,9 @@ pub fn run_chunked(
     }
     let mut total = 0;
     for k in 0..n {
+        if only.is_some_and(|(a, b)| k < a || k >= b) {
+            continue;
+        }
         let done = out.join("chunks").join(format!("{k:04}"));
         if done.is_dir() {
             continue;
@@ -754,8 +856,17 @@ pub fn run_chunked(
         total += races;
         progress(k, n, races, t.elapsed().as_secs_f64());
     }
-    merge_chunks(out, n)?;
+    if missing_chunks(&out.join("chunks"), n) == 0 {
+        merge_chunks(out, n)?;
+    }
     Ok(total)
+}
+
+/// How many of chunks 0..n are not finished in `dir` (a run split over machines merges once this is 0).
+pub fn missing_chunks(dir: &Path, n: usize) -> usize {
+    (0..n)
+        .filter(|k| !dir.join(format!("{k:04}")).is_dir())
+        .count()
 }
 
 /// Concatenates `out/chunks/0000..` into `out`: each CSV keeps chunk 0's metadata and column lines, then every chunk's
@@ -838,7 +949,7 @@ pub fn solve_stamina(
             while s <= sv.max {
                 let (mut ok, mut n) = (0u64, 0u64);
                 for rep in 0..sv.reps {
-                    let key = run::race_key(cfg.base_seed, TAG_STAMINA, ci as u64, rep as u64, 0);
+                    let key = stamina_seed_key(cfg, ci, rep);
                     let setup = run::build_race_with(
                         &cfg.builds,
                         cfg.race_type,

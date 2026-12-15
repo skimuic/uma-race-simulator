@@ -102,6 +102,9 @@ fn real_main() -> Result<(), String> {
     if a.cmd == "draft" || a.cmd == "draft-plan" {
         return draft_main(&a, &text);
     }
+    if a.cmd == "seeds" {
+        return seeds_main(&a);
+    }
     let mut cfg = Config::from_json(&text)?;
     if let Some(s) = a.spot {
         cfg.spot_struggle_entry = s;
@@ -190,7 +193,7 @@ fn real_main() -> Result<(), String> {
                 a.threads
             );
         }
-        let n = experiment::run_chunked(&cfg, &data, &prov, &out, a.threads, chunks, |k, n, races, secs| {
+        let n = experiment::run_chunked(&cfg, &data, &prov, &out, a.threads, chunks, a.only, |k, n, races, secs| {
             let done = std::fs::read_dir(out.join("chunks")).map_or(0, |d| d.filter_map(|e| e.ok()).filter(|e| !e.file_name().to_string_lossy().ends_with(".tmp")).count());
             println!(
                 "chunk {}/{n}: {races} races in {secs:.1}s ({:.3} ms/race wall); {done}/{n} chunks done, about {:.1} h left at this pace",
@@ -207,6 +210,7 @@ fn real_main() -> Result<(), String> {
             out.display()
         );
         prov.push("chunks", chunks);
+        report_missing(&out, chunks);
     } else {
         let n = experiment::run(&cfg, &data, &prov, &out, a.threads).map_err(|e| e.to_string())?;
         let secs = t.elapsed().as_secs_f64();
@@ -270,10 +274,50 @@ fn load_and_provenance(
         "spot_struggle_exit_gap_m",
         data.param.CompeteTop.DistanceGap2,
     );
-    prov.push("seed_scheme", "splitmix64 race_key(base_seed, tag, i, j, 0); engine seed = key>>33 & 0x7fffffff; see docs/draft5v5.md");
+    prov.push("seed_scheme", "race key = alloc_key(base_seed, seed index): engine seed = permute31(index) (Feistel, fixed key), low 33 bits = splitmix64 of (base_seed, index) for gates and popularity; index ranges per domain from seed_offset; see docs/draft5v5.md");
     prov.push("config_fnv64", format!("{:016x}", fnv1a64(text.as_bytes())));
     prov.push("config_file", a.config.display());
     Ok((data, prov))
+}
+
+/// `seeds <cfg> [--against other.json]...`: audits the seed-index ranges of one or more configs (stages) together
+/// (A6b S-29). Fails when ranges overlap or pass 2^31.
+fn seeds_main(a: &Args) -> Result<(), String> {
+    use uma_race_sim::draft::draftsim::{self, DraftConfig};
+    let mut domains = Vec::new();
+    for p in std::iter::once(&a.config).chain(&a.against) {
+        let text = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
+        let name = p
+            .file_stem()
+            .map_or("config".into(), |s| s.to_string_lossy().into_owned());
+        let ds = match DraftConfig::from_json(&text) {
+            Ok(c) => draftsim::seed_domains(&c),
+            Err(_) => experiment::seed_domains(&Config::from_json(&text)?),
+        };
+        domains.extend(
+            ds.into_iter()
+                .map(|(d, s, n)| (format!("{name}:{d}"), s, n)),
+        );
+    }
+    let (report, bad) = experiment::seed_audit(&domains);
+    print!("{report}");
+    if bad > 0 {
+        return Err(format!(
+            "{bad} seed-range problems; give overlapping stages disjoint seed_offset ranges"
+        ));
+    }
+    Ok(())
+}
+
+/// After a partial (`--only`) run: says which chunks are still missing before the merge can happen.
+fn report_missing(out: &Path, n: usize) {
+    let missing = experiment::missing_chunks(&out.join("chunks"), n);
+    if missing > 0 {
+        println!(
+            "{missing} of {n} chunks are not here yet. Copy the other machine's chunks/NNNN folders into {} and run again with --resume to merge.",
+            out.join("chunks").display()
+        );
+    }
 }
 
 fn draft_main(a: &Args, text: &str) -> Result<(), String> {
@@ -346,6 +390,7 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
         &out,
         a.threads,
         a.chunks,
+        a.only,
         |k, n, races, secs| {
             println!(
                 "chunk {}/{n}: {races} races in {secs:.1}s; about {:.1} h left at this pace",
@@ -357,6 +402,7 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
     .map_err(|e| e.to_string())?;
     if let Some(c) = a.chunks {
         prov.push("chunks", c);
+        report_missing(&out, c);
     }
     println!(
         "draft: {n} races in {:.1}s -> {}",

@@ -19,6 +19,10 @@ pub struct Args {
     pub data_dir: PathBuf,
     /// `run` and `draft`: split the cells into this many chunks, each checkpointed under `<out>/chunks/`.
     pub chunks: Option<usize>,
+    /// `--only A..B`: run chunks A..B (0-based, B exclusive) of a chunked run, to split it over machines.
+    pub only: Option<(usize, usize)>,
+    /// `seeds`: more configs (other stages) whose seed domains are audited together with this one.
+    pub against: Vec<PathBuf>,
     /// `run --chunks N --resume`: continue a chunked run in an existing `--out`, skipping finished chunks.
     pub resume: bool,
 }
@@ -33,7 +37,7 @@ pub fn parse_from(
     let mut it = args.iter();
     let cmd = it
         .next()
-        .ok_or("usage: draft5v5 plan|run|stamina|draft|draft-plan <config.json> [options]")?
+        .ok_or("usage: draft5v5 plan|run|stamina|draft|draft-plan|seeds <config.json> [options]")?
         .clone();
     let config = PathBuf::from(it.next().ok_or("missing config path")?);
     let mut a = Args {
@@ -47,6 +51,8 @@ pub fn parse_from(
         data_dir: default_data_dir.to_path_buf(),
         chunks: None,
         resume: false,
+        against: Vec::new(),
+        only: None,
     };
     while let Some(f) = it.next() {
         let mut val = || -> Result<String, String> {
@@ -76,6 +82,19 @@ pub fn parse_from(
                 a.chunks = Some(n)
             }
             "--resume" => a.resume = true,
+            "--only" => {
+                let v = val()?;
+                let (x, y) = v.split_once("..").ok_or("--only wants A..B, e.g. 0..20")?;
+                let (x, y): (usize, usize) = (
+                    x.parse().map_err(|e| format!("--only: {e}"))?,
+                    y.parse().map_err(|e| format!("--only: {e}"))?,
+                );
+                if x >= y {
+                    return Err("--only A..B needs A < B".into());
+                }
+                a.only = Some((x, y))
+            }
+            "--against" => a.against.push(PathBuf::from(val()?)),
             _ => return Err(format!("unknown option {f}")),
         }
     }
@@ -84,6 +103,9 @@ pub fn parse_from(
     }
     if (a.chunks.is_some() || a.resume) && a.cmd != "run" && a.cmd != "draft" {
         return Err("--chunks and --resume are for `run` and `draft` only".into());
+    }
+    if a.only.is_some_and(|(_, b)| a.chunks.is_none_or(|n| b > n)) {
+        return Err("--only A..B needs --chunks N with B <= N".into());
     }
     if a.resume && a.chunks.is_none() {
         return Err("--resume needs --chunks N (the same N as the first start)".into());
@@ -182,6 +204,14 @@ mod tests {
         assert!(q(&["run", "c.json", "--resume"]).is_err());
         assert!(q(&["draft", "c.json", "--chunks", "4"]).is_ok());
         assert!(q(&["stamina", "c.json", "--chunks", "4"]).is_err());
+        assert_eq!(
+            q(&["run", "c.json", "--chunks", "40", "--only", "0..20"])
+                .unwrap()
+                .only,
+            Some((0, 20))
+        );
+        assert!(q(&["run", "c.json", "--chunks", "40", "--only", "20..41"]).is_err());
+        assert!(q(&["run", "c.json", "--only", "0..2"]).is_err());
     }
 
     fn p(v: &[&str]) -> Result<Args, String> {

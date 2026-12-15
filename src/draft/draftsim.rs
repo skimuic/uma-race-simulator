@@ -493,6 +493,9 @@ pub struct DraftConfig {
     #[serde(default = "room_match")]
     pub race_type: i32,
     pub base_seed: u64,
+    /// First engine-seed index (A6b S-29); see `Config::seed_offset`.
+    #[serde(default)]
+    pub seed_offset: u64,
     #[serde(default)]
     pub spot_struggle_entry: SpotStruggleEntry,
     /// 1 (worst) ..= 5 (Great). Author: Great.
@@ -655,6 +658,15 @@ impl DraftConfig {
             return Err(format!(
                 "tiebreaker_weights.dirt_weight must be finite and >= 0, got {tw}"
             ));
+        }
+        let mut ids = std::collections::HashSet::new();
+        for m in &self.maps {
+            if !ids.insert(m.course_set_id) {
+                return Err(format!(
+                    "duplicate map course_set_id {} ({:?})",
+                    m.course_set_id, m.name
+                ));
+            }
         }
         // Every map pick plus the tiebreaker must be distinct (A5-14).
         let need = self
@@ -873,7 +885,7 @@ pub fn build_value_table(
             let map = &cfg.maps[m];
             let mut cells = vec![[Moments::default(); K_BUCKETS]; variants.len()];
             for r in 0..cfg.value_table.races_per_map {
-                let key = run::race_key(cfg.base_seed, TAG_VALUE, m as u64, r as u64, 0);
+                let key = value_seed_key(cfg, m, r);
                 let mut rng = Rng::new(key);
                 let mut used = std::collections::HashSet::new();
                 let mut chosen: Vec<Variant> = Vec::new();
@@ -1514,7 +1526,13 @@ fn draw_conditions(cfg: &DraftConfig, m: u32, map: usize) -> Option<&ConditionRo
         return None;
     }
     let total: f64 = cfg.conditions.iter().map(|c| c.weight).sum();
-    let x = (run::race_key(cfg.base_seed, TAG_COND, m as u64, map as u64, 0) >> 11) as f64
+    let x = (run::race_key(
+        cfg.base_seed,
+        TAG_COND,
+        m as u64,
+        cfg.maps[map].course_set_id as u64,
+        0,
+    ) >> 11) as f64
         / (1u64 << 53) as f64
         * total;
     let mut acc = 0.0;
@@ -1587,7 +1605,7 @@ fn run_one_match(
             map.ground_condition = 1;
         }
         let map = &map;
-        let key = run::race_key(cfg.base_seed, TAG_DRAFT_RACE, m as u64, k as u64, 0);
+        let key = draft_seed_key(cfg, m, k);
         let res = run_lineups(cfg, data, arm, map, &la, &lb, key);
         for r in &res {
             let v = if r.team == Team::A {
@@ -1663,7 +1681,7 @@ pub fn run_all(
     out: &Path,
     threads: usize,
 ) -> std::io::Result<u64> {
-    run_draft_chunked(cfg, data, prov, out, threads, None, |_, _, _, _| {})
+    run_draft_chunked(cfg, data, prov, out, threads, None, None, |_, _, _, _| {})
 }
 
 /// Per (arm, format, matchup) group: integer tallies over its matches (summed across chunks).
@@ -1694,6 +1712,7 @@ pub fn run_draft_chunked(
     out: &Path,
     threads: usize,
     chunks: Option<usize>,
+    only: Option<(usize, usize)>,
     mut progress: impl FnMut(usize, usize, u64, f64),
 ) -> std::io::Result<u64> {
     use crate::draft::experiment::RUN_HEADER_FILE;
@@ -1780,6 +1799,9 @@ pub fn run_draft_chunked(
     let per = cfg.matches as usize;
     let total = groups.len() * per;
     for k in 0..n_chunks {
+        if only.is_some_and(|(a, b)| k < a || k >= b) {
+            continue;
+        }
         let done = work.join(format!("{k:04}"));
         if done.is_dir() {
             continue;
@@ -1852,7 +1874,10 @@ pub fn run_draft_chunked(
         races += chunk_races;
         progress(k, n_chunks, chunk_races, t.elapsed().as_secs_f64());
     }
-    // Merge.
+    // Merge, once every chunk is done (a run split over machines merges on the machine that holds them all).
+    if crate::draft::experiment::missing_chunks(&work, n_chunks) > 0 {
+        return Ok(races);
+    }
     let open = |n: &str, h: &str| -> std::io::Result<std::io::BufWriter<std::fs::File>> {
         let mut f = std::io::BufWriter::new(std::fs::File::create(out.join(n))?);
         f.write_all(prov.header().as_bytes())?;
@@ -1948,6 +1973,36 @@ pub fn run_draft_chunked(
         std::fs::remove_dir_all(&tdir)?;
     }
     Ok(races)
+}
+
+/// Seed-index ranges of a draft config (A6b S-29), from `seed_offset`: value-table races (map rank x race) and draft
+/// races (match x race; shared on purpose by every arm, format and matchup). Map rank is the order of course_set_id.
+pub fn seed_domains(cfg: &DraftConfig) -> Vec<(String, u64, u64)> {
+    let v = cfg.maps.len() as u64 * cfg.value_table.races_per_map as u64;
+    let d = cfg.matches as u64 * cfg.rules.max_races as u64;
+    run::seed_ranges(cfg.seed_offset, &[("value_table", v), ("draft_races", d)])
+}
+
+fn map_rank(cfg: &DraftConfig, m: usize) -> u64 {
+    let id = cfg.maps[m].course_set_id;
+    cfg.maps.iter().filter(|c| c.course_set_id < id).count() as u64
+}
+
+/// Key of value-table race `r` on map `m`.
+pub fn value_seed_key(cfg: &DraftConfig, m: usize, r: u32) -> u64 {
+    run::alloc_key(
+        cfg.base_seed,
+        cfg.seed_offset + map_rank(cfg, m) * cfg.value_table.races_per_map as u64 + r as u64,
+    )
+}
+
+/// Key of race `k` of match `m` (draft races).
+pub fn draft_seed_key(cfg: &DraftConfig, m: u32, k: usize) -> u64 {
+    let start = cfg.seed_offset + cfg.maps.len() as u64 * cfg.value_table.races_per_map as u64;
+    run::alloc_key(
+        cfg.base_seed,
+        start + m as u64 * cfg.rules.max_races as u64 + k as u64,
+    )
 }
 
 /// Races a run simulates at most.

@@ -669,11 +669,17 @@ mod draft {
         let n_whole = draftsim::run_all(&c, data(), &prov, &whole, 3).unwrap();
         // First session stops after 2 of 7 chunks (simulated by a panic-free early return: run, then delete the rest).
         let mut seen = Vec::new();
-        let n_first =
-            draftsim::run_draft_chunked(&c, data(), &prov, &parts, 2, Some(7), |k, _, _, _| {
-                seen.push(k)
-            })
-            .unwrap();
+        let n_first = draftsim::run_draft_chunked(
+            &c,
+            data(),
+            &prov,
+            &parts,
+            2,
+            Some(7),
+            None,
+            |k, _, _, _| seen.push(k),
+        )
+        .unwrap();
         assert_eq!(seen, (0..7).collect::<Vec<_>>());
         for k in 2..7 {
             std::fs::remove_dir_all(parts.join("chunks").join(format!("{k:04}"))).unwrap();
@@ -683,11 +689,17 @@ mod draft {
             std::fs::remove_file(parts.join(f)).unwrap();
         }
         let mut seen = Vec::new();
-        let n_rest =
-            draftsim::run_draft_chunked(&c, data(), &prov, &parts, 2, Some(7), |k, _, _, _| {
-                seen.push(k)
-            })
-            .unwrap();
+        let n_rest = draftsim::run_draft_chunked(
+            &c,
+            data(),
+            &prov,
+            &parts,
+            2,
+            Some(7),
+            None,
+            |k, _, _, _| seen.push(k),
+        )
+        .unwrap();
         assert_eq!(
             seen,
             vec![2, 3, 4, 5, 6],
@@ -711,8 +723,17 @@ mod draft {
         assert!(!whole.join(".work").exists() && !whole.join("tables").exists());
         // Another chunk count is refused.
         assert!(
-            draftsim::run_draft_chunked(&c, data(), &prov, &parts, 2, Some(6), |_, _, _, _| {})
-                .is_err()
+            draftsim::run_draft_chunked(
+                &c,
+                data(),
+                &prov,
+                &parts,
+                2,
+                Some(6),
+                None,
+                |_, _, _, _| {}
+            )
+            .is_err()
         );
     }
 
@@ -1181,7 +1202,7 @@ fn chunked_run_resumes_and_merges_to_the_unchunked_output() {
     std::fs::write(chunked.join("chunks/0002.tmp/race_runners.csv"), "garbage").unwrap();
     // Resume: chunks 0-1 are skipped, 2 is redone, all are merged.
     let mut seen = Vec::new();
-    let rest = experiment::run_chunked(&cfg, data(), &prov, &chunked, 2, 5, |k, _, _, _| {
+    let rest = experiment::run_chunked(&cfg, data(), &prov, &chunked, 2, 5, None, |k, _, _, _| {
         seen.push(k)
     })
     .unwrap();
@@ -1201,6 +1222,105 @@ fn chunked_run_resumes_and_merges_to_the_unchunked_output() {
             "{f}"
         );
     }
+    // Split over two machines: each runs half, the chunk folders are copied together, a resume merges.
+    let (m1, m2) = (tmp("chunk_m1"), tmp("chunk_m2"));
+    experiment::run_chunked(
+        &cfg,
+        data(),
+        &prov,
+        &m1,
+        2,
+        5,
+        Some((0, 3)),
+        |_, _, _, _| {},
+    )
+    .unwrap();
+    experiment::run_chunked(
+        &cfg,
+        data(),
+        &prov,
+        &m2,
+        2,
+        5,
+        Some((3, 5)),
+        |_, _, _, _| {},
+    )
+    .unwrap();
+    assert!(
+        !m1.join("race_runners.csv").exists(),
+        "no merge before every chunk is there"
+    );
+    for k in 3..5 {
+        std::fs::rename(
+            m2.join("chunks").join(format!("{k:04}")),
+            m1.join("chunks").join(format!("{k:04}")),
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        experiment::run_chunked(&cfg, data(), &prov, &m1, 2, 5, None, |_, _, _, _| {}).unwrap(),
+        0
+    );
+    for f in &files {
+        assert_eq!(
+            std::fs::read(whole.join(f)).unwrap(),
+            std::fs::read(m1.join(f)).unwrap(),
+            "split {f}"
+        );
+    }
     // A resume with another header (changed config, binary, data or chunk count) is refused.
-    assert!(experiment::run_chunked(&cfg, data(), &prov, &chunked, 2, 4, |_, _, _, _| {}).is_err());
+    assert!(
+        experiment::run_chunked(&cfg, data(), &prov, &chunked, 2, 4, None, |_, _, _, _| {})
+            .is_err()
+    );
+}
+
+#[test]
+fn allocated_seeds_are_distinct_and_ranges_are_checked() {
+    // permute31 is a bijection of [0, 2^31): no repeats over a block, every value in range.
+    let mut seen = std::collections::HashSet::new();
+    for i in 0..200_000u64 {
+        let s = run::permute31(i);
+        assert!(s >= 0);
+        assert!(seen.insert(s), "repeat at {i}");
+    }
+    assert_eq!(
+        run::engine_seed(run::alloc_key(7, 12345)),
+        run::permute31(12345)
+    );
+    // Overlapping or oversized ranges are refused.
+    let (_, bad) = experiment::seed_audit(&[("a".into(), 0, 100), ("b".into(), 100, 50)]);
+    assert_eq!(bad, 0);
+    let (_, bad) = experiment::seed_audit(&[("a".into(), 0, 100), ("b".into(), 99, 50)]);
+    assert_eq!(bad, 1);
+    let (_, bad) = experiment::seed_audit(&[("a".into(), (1 << 31) - 10, 11)]);
+    assert_eq!(bad, 1);
+    // A config's domains are disjoint, and keys follow course_set_id, not config order.
+    let mut cfg = smoke_config();
+    let (_, bad) = experiment::seed_audit(&experiment::seed_domains(&cfg));
+    assert_eq!(bad, 0);
+    let k = |c: &Config, id: i32| {
+        let ci = c
+            .courses
+            .iter()
+            .position(|x| x.course_set_id == id)
+            .unwrap();
+        experiment::race_seed_key(c, ci, 3)
+    };
+    let id = cfg.courses[1].course_set_id;
+    let before = k(&cfg, id);
+    cfg.courses.reverse();
+    assert_eq!(k(&cfg, id), before);
+    // Two stages with the same offset overlap; a shifted offset clears it.
+    let mut stage2 = smoke_config();
+    let mut all = experiment::seed_domains(&cfg);
+    all.extend(experiment::seed_domains(&stage2));
+    assert!(experiment::seed_audit(&all).1 > 0);
+    stage2.seed_offset = 1 << 20;
+    let mut all = experiment::seed_domains(&cfg);
+    all.extend(experiment::seed_domains(&stage2));
+    assert_eq!(experiment::seed_audit(&all).1, 0);
+    let mut dup = smoke_config();
+    dup.courses[1].course_set_id = dup.courses[0].course_set_id;
+    assert!(dup.validate().unwrap_err().contains("course_set_id"));
 }

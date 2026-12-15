@@ -32,6 +32,52 @@ pub fn race_key(base: u64, tag: u64, a: u64, b: u64, c: u64) -> u64 {
     h
 }
 
+/// Fixed key of the engine-seed permutation (A6b S-29). It is the same for every config and stage, so disjoint
+/// `seed_offset` ranges give disjoint engine seeds across stages.
+pub const SEED_PERMUTATION_KEY: u64 = 0x5255_4E41_5741_5931; // "RUNAWAY1"
+
+fn feistel32(x: u32) -> u32 {
+    let (mut l, mut r) = (x >> 16, x & 0xFFFF);
+    for round in 0..4u64 {
+        let f = (splitmix64(SEED_PERMUTATION_KEY ^ (round << 32) ^ r as u64) & 0xFFFF) as u32;
+        (l, r) = (r, l ^ f);
+    }
+    (l << 16) | r
+}
+
+/// A keyed bijection of [0, 2^31): a 4-round Feistel permutation of u32, cycle-walked into the 31-bit range.
+pub fn permute31(i: u64) -> i32 {
+    assert!(i < 1 << 31, "seed index {i} is past 2^31");
+    let mut x = i as u32;
+    loop {
+        x = feistel32(x);
+        if x < 1 << 31 {
+            return x as i32;
+        }
+    }
+}
+
+/// A race key for allocated seed index `index` (A6b S-29): the top 31 bits are `permute31(index)`, so
+/// `engine_seed` of distinct indices never collide; the low 33 bits are a hash of (base, index) for gates and
+/// popularity.
+pub fn alloc_key(base: u64, index: u64) -> u64 {
+    let low = splitmix64(base ^ splitmix64(index ^ 0x4741_5445)) & ((1 << 33) - 1);
+    ((permute31(index) as u64) << 33) | low
+}
+
+/// Seed-index ranges of a config: (domain, first index, size). Ranges are laid out from `offset` in order.
+pub fn seed_ranges(offset: u64, domains: &[(&str, u64)]) -> Vec<(String, u64, u64)> {
+    let mut at = offset;
+    domains
+        .iter()
+        .map(|&(d, n)| {
+            let r = (d.to_string(), at, n);
+            at += n;
+            r
+        })
+        .collect()
+}
+
 /// The engine seed for a race key: a non-negative i32 (the game's System.Random seed).
 pub fn engine_seed(key: u64) -> i32 {
     (key >> 33) as i32 & 0x7FFF_FFFF
