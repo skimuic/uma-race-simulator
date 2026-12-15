@@ -1,0 +1,234 @@
+{
+ "label": "smoke",
+ "data_label": "2026-12-02 Global (upstream 96ee9f6)",
+ "base_seed": 20261215,
+ "spot_struggle_entry": "game_data",
+ "courses": [
+  {
+   "name": "chukyo_1200",
+   "course_set_id": 10701,
+   "race_instance_id": 600025,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 4,
+   "time": 2
+  },
+  {
+   "name": "hanshin_1600",
+   "course_set_id": 10903,
+   "race_instance_id": 600034,
+   "ground_condition": 1,
+   "weather": 2,
+   "season": 3,
+   "time": 2
+  },
+  {
+   "name": "tokyo_2400",
+   "course_set_id": 10606,
+   "race_instance_id": 600029,
+   "ground_condition": 1,
+   "weather": 1,
+   "season": 1,
+   "time": 2
+  },
+  {
+   "name": "nakayama_2500",
+   "course_set_id": 10506,
+   "race_instance_id": 600036,
+   "ground_condition": 2,
+   "weather": 2,
+   "season": 4,
+   "time": 2
+  },
+  {
+   "name": "tokyo_dirt_1600",
+   "course_set_id": 10611,
+   "race_instance_id": 600026,
+   "ground_condition": 3,
+   "weather": 4,
+   "season": 4,
+   "time": 2
+  }
+ ],
+ "builds": {
+  "runaway": {
+   "chara_id": 1002,
+   "card_id": 100201,
+   "speed": 1600,
+   "stamina": 1000,
+   "pow": 1200,
+   "guts": 600,
+   "wiz": 1200,
+   "motivation": 3,
+   "proper_distance": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "proper_running_style": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "proper_ground": [
+    7,
+    7
+   ],
+   "skills": []
+  },
+  "front": {
+   "chara_id": 1003,
+   "card_id": 100301,
+   "speed": 1600,
+   "stamina": 1000,
+   "pow": 1200,
+   "guts": 600,
+   "wiz": 1200,
+   "motivation": 3,
+   "proper_distance": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "proper_running_style": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "proper_ground": [
+    7,
+    7
+   ],
+   "skills": []
+  },
+  "pace": {
+   "chara_id": 1001,
+   "card_id": 100101,
+   "speed": 1600,
+   "stamina": 1000,
+   "pow": 1200,
+   "guts": 600,
+   "wiz": 1200,
+   "motivation": 3,
+   "proper_distance": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "proper_running_style": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "proper_ground": [
+    7,
+    7
+   ],
+   "skills": []
+  },
+  "late": {
+   "chara_id": 1006,
+   "card_id": 100601,
+   "speed": 1600,
+   "stamina": 1000,
+   "pow": 1200,
+   "guts": 600,
+   "wiz": 1200,
+   "motivation": 3,
+   "proper_distance": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "proper_running_style": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "proper_ground": [
+    7,
+    7
+   ],
+   "skills": []
+  },
+  "end": {
+   "chara_id": 1007,
+   "card_id": 100701,
+   "speed": 1600,
+   "stamina": 1000,
+   "pow": 1200,
+   "guts": 600,
+   "wiz": 1200,
+   "motivation": 3,
+   "proper_distance": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "proper_running_style": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "proper_ground": [
+    7,
+    7
+   ],
+   "skills": []
+  }
+ },
+ "arms": [
+  {
+   "name": "open",
+   "runaway_ban": false
+  },
+  {
+   "name": "ban",
+   "runaway_ban": true
+  }
+ ],
+ "compositions": [
+  "R0F1P2L1E1",
+  "R1F0P2L1E1",
+  "R2F0P1L1E1",
+  "R1F1P1L1E1"
+ ],
+ "opponents": [
+  "R0F1P2L1E1",
+  "R1F0P2L1E1"
+ ],
+ "races": {
+  "reps": 30
+ },
+ "matches": {
+  "count": 10,
+  "course_order": [
+   "tokyo_2400",
+   "hanshin_1600",
+   "chukyo_1200",
+   "nakayama_2500",
+   "tokyo_dirt_1600",
+   "hanshin_1600",
+   "tokyo_2400"
+  ]
+ },
+ "stamina_solver": {
+  "field": "R1F1P1L1E1",
+  "others_stamina": 1600,
+  "reps": 20,
+  "target_share": 0.9,
+  "min": 400,
+  "max": 1600,
+  "step": 50
+ }
+}
