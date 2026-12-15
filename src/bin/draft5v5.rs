@@ -133,7 +133,11 @@ fn real_main() -> Result<(), String> {
         "run" => design_tag(&a, plan.total_max(), &text)?,
         c => return Err(format!("unknown command {c}")),
     };
-    check_fresh_out(&out)?;
+    if !a.resume {
+        check_fresh_out(&out)?;
+    } else if !out.join(experiment::RUN_HEADER_FILE).exists() {
+        return Err(format!("--resume: {} holds no chunked run", out.display()));
+    }
 
     let (data, mut prov) = load_and_provenance(
         &a,
@@ -178,6 +182,31 @@ fn real_main() -> Result<(), String> {
             t.elapsed().as_secs_f64(),
             out.join("stamina.csv").display()
         );
+    } else if let Some(chunks) = a.chunks {
+        let cells = (plan.race_cells + plan.match_cells) as f64 / chunks as f64;
+        if cells < 4.0 * a.threads as f64 {
+            eprintln!(
+                "note: about {cells:.0} cells per chunk for {} threads; fewer chunks keep every thread busy",
+                a.threads
+            );
+        }
+        let n = experiment::run_chunked(&cfg, &data, &prov, &out, a.threads, chunks, |k, n, races, secs| {
+            let done = std::fs::read_dir(out.join("chunks")).map_or(0, |d| d.filter_map(|e| e.ok()).filter(|e| !e.file_name().to_string_lossy().ends_with(".tmp")).count());
+            println!(
+                "chunk {}/{n}: {races} races in {secs:.1}s ({:.3} ms/race wall); {done}/{n} chunks done, about {:.1} h left at this pace",
+                k + 1,
+                secs * 1e3 / races.max(1) as f64,
+                secs * (n - done) as f64 / 3600.0
+            );
+        })
+        .map_err(|e| e.to_string())?;
+        let secs = t.elapsed().as_secs_f64();
+        println!(
+            "{n} races this session in {secs:.1}s ({} threads), merged -> {}",
+            a.threads,
+            out.display()
+        );
+        prov.push("chunks", chunks);
     } else {
         let n = experiment::run(&cfg, &data, &prov, &out, a.threads).map_err(|e| e.to_string())?;
         let secs = t.elapsed().as_secs_f64();

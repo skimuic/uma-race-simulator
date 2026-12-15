@@ -549,10 +549,36 @@ pub fn run(
     out: &Path,
     threads: usize,
 ) -> std::io::Result<u64> {
+    run_part(cfg, data, prov, out, threads, None)
+}
+
+/// Chunk `k` of `n` of a list of `len` cells: a contiguous range, so the chunks in order concatenate to the whole.
+pub fn chunk_range(len: usize, part: Option<(usize, usize)>) -> std::ops::Range<usize> {
+    match part {
+        None => 0..len,
+        Some((k, n)) => len * k / n..len * (k + 1) / n,
+    }
+}
+
+fn slice<T: Clone>(v: Vec<T>, part: Option<(usize, usize)>) -> Vec<T> {
+    let r = chunk_range(v.len(), part);
+    v[r].to_vec()
+}
+
+/// Like `run`, for chunk `part = (k, n)` of every block's cells (None: all). Every cell is seeded by its own key, so
+/// the chunks' rows, concatenated in chunk order, equal an unchunked run's rows byte for byte.
+pub fn run_part(
+    cfg: &Config,
+    data: &GameData,
+    prov: &Provenance,
+    out: &Path,
+    threads: usize,
+    part: Option<(usize, usize)>,
+) -> std::io::Result<u64> {
     std::fs::create_dir_all(out)?;
     let mut total = 0;
     if let Some(rb) = &cfg.races {
-        let cs = cells(cfg, true).map_err(std::io::Error::other)?;
+        let cs = slice(cells(cfg, true).map_err(std::io::Error::other)?, part);
         let mut raw = create(
             out,
             "race_runners.csv",
@@ -585,7 +611,7 @@ pub fn run(
         }
     }
     if let Some(mb) = &cfg.matches {
-        let cs = cells(cfg, false).map_err(std::io::Error::other)?;
+        let cs = slice(cells(cfg, false).map_err(std::io::Error::other)?, part);
         let order: Vec<usize> = mb
             .course_order
             .iter()
@@ -615,7 +641,7 @@ pub fn run(
         sum.flush()?;
     }
     if let Some(cf) = &cfg.counterfactuals {
-        let cs = runaway_cells(cfg).map_err(std::io::Error::other)?;
+        let cs = slice(runaway_cells(cfg).map_err(std::io::Error::other)?, part);
         let mut raw = create(
             out,
             "counterfactual_runners.csv",
@@ -634,7 +660,7 @@ pub fn run(
         raw.flush()?;
     }
     if let Some(ri) = &cfg.rng_interventions {
-        let cs = runaway_cells(cfg).map_err(std::io::Error::other)?;
+        let cs = slice(runaway_cells(cfg).map_err(std::io::Error::other)?, part);
         let mut raw = create(
             out,
             "rng_intervention_runners.csv",
@@ -653,6 +679,90 @@ pub fn run(
         raw.flush()?;
     }
     Ok(total)
+}
+
+/// Header written to `<out>/run_header.txt` when a chunked run starts; a resume must produce the same one.
+pub const RUN_HEADER_FILE: &str = "run_header.txt";
+
+/// Runs `cfg` in `n` chunks under `out/chunks/NNNN`, skipping chunks already done (a chunk is done once its
+/// directory exists: it is written to `NNNN.tmp` and renamed at the end, so an interrupted chunk is redone from
+/// scratch). The run header (provenance plus chunk count) must match the one saved at the first start, so a resume
+/// can't mix binaries, data or configs. Then merges the chunks into `out`. `progress(k, n, races, secs)` is called
+/// after each chunk run now. Returns races simulated in this call.
+pub fn run_chunked(
+    cfg: &Config,
+    data: &GameData,
+    prov: &Provenance,
+    out: &Path,
+    threads: usize,
+    n: usize,
+    mut progress: impl FnMut(usize, usize, u64, f64),
+) -> std::io::Result<u64> {
+    if n == 0 {
+        return Err(std::io::Error::other("chunks must be >= 1"));
+    }
+    let header = format!("{}# chunks={n}\n", prov.header());
+    std::fs::create_dir_all(out.join("chunks"))?;
+    let hp = out.join(RUN_HEADER_FILE);
+    match std::fs::read_to_string(&hp) {
+        Ok(old) if old != header => {
+            return Err(std::io::Error::other(format!(
+                "{} differs from this run (binary, data, config or chunk count changed); use a new --out",
+                hp.display()
+            )));
+        }
+        Ok(_) => {}
+        Err(_) => std::fs::write(&hp, &header)?,
+    }
+    let mut total = 0;
+    for k in 0..n {
+        let done = out.join("chunks").join(format!("{k:04}"));
+        if done.is_dir() {
+            continue;
+        }
+        let tmp = out.join("chunks").join(format!("{k:04}.tmp"));
+        if tmp.exists() {
+            std::fs::remove_dir_all(&tmp)?;
+        }
+        let t = std::time::Instant::now();
+        let races = run_part(cfg, data, prov, &tmp, threads, Some((k, n)))?;
+        std::fs::rename(&tmp, &done)?;
+        total += races;
+        progress(k, n, races, t.elapsed().as_secs_f64());
+    }
+    merge_chunks(out, n)?;
+    Ok(total)
+}
+
+/// Concatenates `out/chunks/0000..` into `out`: each CSV keeps chunk 0's metadata and column lines, then every chunk's
+/// data rows in chunk order.
+pub fn merge_chunks(out: &Path, n: usize) -> std::io::Result<()> {
+    let dir = |k: usize| out.join("chunks").join(format!("{k:04}"));
+    let mut names: Vec<String> = std::fs::read_dir(dir(0))?
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|f| f.ends_with(".csv"))
+        .collect();
+    names.sort();
+    for name in names {
+        let mut f = std::io::BufWriter::new(std::fs::File::create(out.join(&name))?);
+        for k in 0..n {
+            let text = std::fs::read_to_string(dir(k).join(&name))?;
+            let mut seen_columns = false;
+            for line in text.split_inclusive('\n') {
+                let meta = !seen_columns && line.starts_with('#');
+                let columns = !seen_columns && !meta;
+                if columns {
+                    seen_columns = true;
+                }
+                if k == 0 || !(meta || columns) {
+                    f.write_all(line.as_bytes())?;
+                }
+            }
+        }
+        f.flush()?;
+    }
+    Ok(())
 }
 
 /// One stamina-solver result.

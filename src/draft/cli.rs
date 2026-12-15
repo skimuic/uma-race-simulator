@@ -17,6 +17,10 @@ pub struct Args {
     pub smoke: bool,
     pub prereg: Option<String>,
     pub data_dir: PathBuf,
+    /// `run` only: split the cells into this many chunks, each checkpointed under `<out>/chunks/`.
+    pub chunks: Option<usize>,
+    /// `run --chunks N --resume`: continue a chunked run in an existing `--out`, skipping finished chunks.
+    pub resume: bool,
 }
 
 /// Parses `args` (without the program name). An option's value may not be empty or start with `-`, so
@@ -41,6 +45,8 @@ pub fn parse_from(
         smoke: false,
         prereg: None,
         data_dir: default_data_dir.to_path_buf(),
+        chunks: None,
+        resume: false,
     };
     while let Some(f) = it.next() {
         let mut val = || -> Result<String, String> {
@@ -62,11 +68,25 @@ pub fn parse_from(
                 a.prereg = Some(val()?)
             }
             "--data-dir" => a.data_dir = PathBuf::from(val()?),
+            "--chunks" => {
+                let n: usize = val()?.parse().map_err(|e| format!("--chunks: {e}"))?;
+                if n == 0 {
+                    return Err("--chunks must be >= 1".into());
+                }
+                a.chunks = Some(n)
+            }
+            "--resume" => a.resume = true,
             _ => return Err(format!("unknown option {f}")),
         }
     }
     if a.smoke && a.prereg.is_some() {
         return Err("pass --smoke or --prereg-tag, not both".into());
+    }
+    if (a.chunks.is_some() || a.resume) && a.cmd != "run" {
+        return Err("--chunks and --resume are for `run` only".into());
+    }
+    if a.resume && a.chunks.is_none() {
+        return Err("--resume needs --chunks N (the same N as the first start)".into());
     }
     Ok(a)
 }
@@ -146,6 +166,22 @@ pub fn check_fresh_out(out: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chunk_options_are_checked() {
+        let q = |v: &[&str]| {
+            parse_from(
+                &v.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+                4,
+                Path::new("data"),
+            )
+        };
+        let a = q(&["run", "c.json", "--chunks", "40", "--resume", "--smoke"]).unwrap();
+        assert_eq!((a.chunks, a.resume), (Some(40), true));
+        assert!(q(&["run", "c.json", "--chunks", "0"]).is_err());
+        assert!(q(&["run", "c.json", "--resume"]).is_err());
+        assert!(q(&["draft", "c.json", "--chunks", "4"]).is_err());
+    }
 
     fn p(v: &[&str]) -> Result<Args, String> {
         let v: Vec<String> = v.iter().map(|s| s.to_string()).collect();

@@ -1024,3 +1024,60 @@ mod draft_rules {
         assert_eq!(src.len(), c.arms.len());
     }
 }
+
+#[test]
+fn chunked_run_resumes_and_merges_to_the_unchunked_output() {
+    let mut cfg = smoke_config();
+    cfg.races.as_mut().unwrap().reps = 2;
+    if let Some(m) = &mut cfg.matches {
+        m.count = 2;
+    }
+    if let Some(c) = &mut cfg.counterfactuals {
+        c.reps = 2;
+    }
+    if let Some(r) = &mut cfg.rng_interventions {
+        r.reps = 2;
+    }
+    let mut prov = Provenance::default();
+    prov.push("label", "chunk-test");
+    let (whole, chunked) = (tmp("chunk_whole"), tmp("chunk_parts"));
+    let n_whole = experiment::run(&cfg, data(), &prov, &whole, 3).unwrap();
+    // First session: stop after chunk 2 of 5 by running parts by hand, then leave a half-written chunk 3.
+    std::fs::create_dir_all(chunked.join("chunks")).unwrap();
+    std::fs::write(
+        chunked.join(experiment::RUN_HEADER_FILE),
+        format!("{}# chunks=5\n", prov.header()),
+    )
+    .unwrap();
+    let mut first = 0;
+    for k in 0..2 {
+        let d = chunked.join("chunks").join(format!("{k:04}"));
+        first += experiment::run_part(&cfg, data(), &prov, &d, 2, Some((k, 5))).unwrap();
+    }
+    std::fs::create_dir_all(chunked.join("chunks/0002.tmp")).unwrap();
+    std::fs::write(chunked.join("chunks/0002.tmp/race_runners.csv"), "garbage").unwrap();
+    // Resume: chunks 0-1 are skipped, 2 is redone, all are merged.
+    let mut seen = Vec::new();
+    let rest = experiment::run_chunked(&cfg, data(), &prov, &chunked, 2, 5, |k, _, _, _| {
+        seen.push(k)
+    })
+    .unwrap();
+    assert_eq!(seen, vec![2, 3, 4]);
+    assert_eq!(first + rest, n_whole);
+    let mut files: Vec<String> = std::fs::read_dir(&whole)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|f| f.ends_with(".csv"))
+        .collect();
+    files.sort();
+    assert!(files.len() >= 5, "{files:?}");
+    for f in &files {
+        assert_eq!(
+            std::fs::read(whole.join(f)).unwrap(),
+            std::fs::read(chunked.join(f)).unwrap(),
+            "{f}"
+        );
+    }
+    // A resume with another header (changed config, binary, data or chunk count) is refused.
+    assert!(experiment::run_chunked(&cfg, data(), &prov, &chunked, 2, 4, |_, _, _, _| {}).is_err());
+}
