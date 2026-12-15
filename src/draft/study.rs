@@ -119,6 +119,8 @@ impl StudySpec {
             v.push((format!("{d}.p2"), s.p2_matches as u64 * mr));
             v.push((format!("{d}.p4"), s.p4_matches as u64 * mr));
         }
+        // P3 draft keys (draft RNG and tie salt), so they move with seed_offset and are audited (Codex, PR 10).
+        v.push(("MAIN.p3".into(), self.p3_drafts as u64));
         v
     }
 
@@ -929,11 +931,11 @@ impl<'a> Study<'a> {
         exclude: &HashSet<i32>,
         threads: usize,
         w: &mut impl std::io::Write,
-    ) -> std::io::Result<Vec<Vec<(Moments, Moments)>>> {
+    ) -> std::io::Result<Vec<Vec<(Moments, Moments, Moments)>>> {
         let n = self.spec.sizes(domain).p4_matches as usize;
-        let mut acc: Vec<Vec<(Moments, Moments)>> = policies
+        let mut acc: Vec<Vec<(Moments, Moments, Moments)>> = policies
             .iter()
-            .map(|p| vec![(Moments::default(), Moments::default()); p.len()])
+            .map(|p| vec![(Moments::default(), Moments::default(), Moments::default()); p.len()])
             .collect();
         let mr = self.cfg.rules.max_races as f64;
         ordered_parallel(
@@ -949,6 +951,7 @@ impl<'a> Study<'a> {
                     let (pf, pa): (f64, f64) = (c[8].parse().unwrap(), c[9].parse().unwrap());
                     acc[ui][pi].0.add((pf - pa) / mr);
                     acc[ui][pi].1.add(pf / mr);
+                    acc[ui][pi].2.add(c[5].parse::<f64>().unwrap());
                 }
                 w.write_all(s.as_bytes())
             },
@@ -986,10 +989,10 @@ impl<'a> Study<'a> {
                     format,
                     table: p3_table,
                     map_table: p3_table,
-                    salt: run::race_key(self.cfg.base_seed, TAG_P3, d as u64, 1, 0),
+                    salt: splitmix64(self.key("MAIN.p3", d as u64) ^ TAG_P3),
                     ablate: groups,
                 };
-                let mut rng = Rng::new(run::race_key(self.cfg.base_seed, TAG_P3, d as u64, 0, 0));
+                let mut rng = Rng::new(self.key("MAIN.p3", d as u64));
                 let st = draftsim::run_draft(&ctx, self.data, [pol, pol], &mut rng)?;
                 let mut out = String::new();
                 for (step, u, alts) in &st.p3 {
@@ -1336,7 +1339,7 @@ fn select(
         }
     }
     // Counter selection on CAL_SELECT (D1 S-12): every policy for every group; c* = argmin residual, ties by lower
-    // focal points, then fewer modified decisions (none first), then menu order.
+    // focal points, then fewer modified blocks (share of blocks the policy changed), then menu order.
     let gv: Vec<Vec<Variant>> = groups
         .iter()
         .map(|g| s.group_variants(g))
@@ -1361,6 +1364,7 @@ fn select(
                     .mean()
                     .total_cmp(&a[y].0.mean())
                     .then(a[x].1.mean().total_cmp(&a[y].1.mean()))
+                    .then(a[x].2.mean().total_cmp(&a[y].2.mean()))
                     .then(x.cmp(&y))
             })
             .unwrap_or(0);

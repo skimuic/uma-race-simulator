@@ -1598,7 +1598,8 @@ mod study {
             &names[..3],
             &["value_table", "draft_races", "CAL_SELECT.p1"]
         );
-        assert_eq!(names.len(), 2 + 9);
+        assert_eq!(names.len(), 2 + 9 + 1);
+        assert_eq!(*names.last().unwrap(), "MAIN.p3");
         let (_, bad) = experiment::seed_audit(&ds);
         assert_eq!(bad, 0);
         assert_eq!(ds[2].2, c.maps.len() as u64 * 2);

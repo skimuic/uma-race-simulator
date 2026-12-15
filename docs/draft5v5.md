@@ -350,7 +350,7 @@ outfits), `shortlist_factor` (3), `course_weights` (course_set_id -> weight; emp
 
 Seed domains (`seeds` / `study-plan` audit them): `value_table` (replicate 0 = VALUE_1, replicate 1 = VALUE_2),
 `draft_races`, then `CAL_SELECT.p1/.p2/.p4`, `CAL_CONFIRM.*`, `MAIN.*`, laid out in that order from `seed_offset`.
-P3 drafts and field draws use draft RNG keys (no engine seeds).
+P3 drafts take their RNG and tie salt from `MAIN.p3` (one index per draft; no engine seeds).
 
 Registered procedures (my implementation of D1; review welcome):
 - **Opportunity:** one focal slot in team A (random position); the other 9 runners (P4: 11, with the opponent's
@@ -371,7 +371,7 @@ Registered procedures (my implementation of D1; review welcome):
   `alt_veto` (re-veto knowing the focal role), `bench_swap`, `role_swap` (the one swap that most raises the
   opponent's value over the schedule, k = 1 if the focal role is a Runaway; none if nothing improves). The same
   action applies to the focal and replacement trajectories. c* = argmin CAL_SELECT residual (ties: lower focal
-  points, none first, menu order). All 7 scheduled races run; the residual is per scheduled race.
+  points, fewer modified blocks, menu order). All 7 scheduled races run; the residual is per scheduled race.
 
 Not modelled in P2/P4 contexts: the goddess (no Barb conditions or Arabian limits), Turk tiebreaker bans.
 
