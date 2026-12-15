@@ -402,15 +402,23 @@ can only be recomputed for P1 (which runs every course) unless the run is repeat
 
 | Stage | Sizes | Races at most (Now / Then) |
 |---|---|---|
-| value | 2 replicates x 103 maps, 512 per (role, map, k) stratum, cap 30,000/map; plus the open-arm table for P3 | 9.27M |
+| value | 2 replicates x 103 maps, 2,048 per (role, map, k) stratum (DESIGN §3), cap 120,000/map; plus the open-arm table for P3 | 37.1M |
 | select | P1 1,024 blocks/course for every shortlisted role; P4 4,096 matches x 4 counters | 14.9M / 11.5M |
 | confirm | P1 2,048 blocks/course; P2 4,096; P4 4,096 | 4.9M |
 | main | P1 8,192 blocks/course; P2 32,768 baselines x 4 reruns (also the 32,768-match P1 companion); P4 16,384; P3 32,768 drafts | 26.6M |
 
-At the measured 0.6 ms per race (8 threads, Sean's PC) that is at most about 9.3 h per meta. These are upper bounds
-(`study-plan`): P1 runs each distinct role once per block, so real counts are lower. The unrestricted multi-Runaway
-draft companion (32,768 matches per matchup, arm and format) and the composition grids (A6b) come on top and still
-need their final configs with the new rosters.
+At the measured 0.6 ms per race (8 threads, Sean's PC) that is at most about 14 h per meta. These are upper bounds
+(`study-plan`): the value table stops once every stratum has 2,048 appearances, and P1 runs each distinct role once
+per block, so real counts are lower.
+
+The unrestricted multi-Runaway draft companion is `draft_now_v1.json` / `draft_then_v1.json`: the same representative
+rosters, maps, conditions and policies, arms open and ban (no per-race Runaway cap beyond the roster), 32,768 matches
+per matchup x arm x format (2 and 3 pre-bans), value tables at 2,048 per stratum with a replicate. Seeds: Now from
+100,000,000, Then from 300,000,000. At most 52.2M races per meta (~8.7 h). `draft5v5 seeds` over the four configs
+and the pilot finds no overlap.
+
+The composition stress tests (DESIGN §3, 126 x 126 screen, 16 x 16 confirmation, 32 contrasts) are mechanical only
+and are frozen in a follow-up tag before they run.
 
 ## Decided in DESIGN.md §3 (A6b) and still open
 

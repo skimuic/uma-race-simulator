@@ -21813,9 +21813,9 @@
  ],
  "matches": 0,
  "value_table": {
-  "races_per_map": 30000,
+  "races_per_map": 120000,
   "min_cell": 8,
-  "focal_per_stratum": 512,
+  "focal_per_stratum": 2048,
   "replicates": 2,
   "policy_replicate": 0
  },
