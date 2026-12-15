@@ -132,7 +132,7 @@ pub struct PreregManifest {
     pub engine_commit: String,
     /// `data_dir_manifest_fnv64` the data directory must have.
     pub data_manifest_fnv64: String,
-    /// Command-line overrides allowed under this tag, e.g. "spot_entry=five_m" (default: none).
+    /// Command-line overrides allowed under this tag, e.g. "spot_entry=m5" (serde names) (default: none).
     #[serde(default)]
     pub allowed_overrides: Vec<String>,
     /// The paper-repo commit of the analysis code (recorded in provenance).
