@@ -250,6 +250,16 @@ Tap Dance City and Katsuragi Ace get it in JP but have no Global card yet. GM lo
 Runaway build only for Helios (11 races); Suzuka has a Front build (159); Palmer and Turbo
 are absent and use the pooled Front template.
 
+## Pilot runs (before prereg-v1)
+
+`--pilot` allows an uncapped run before the freeze, for the precision calibration DESIGN.md §3 asks for, and to test
+the run package on the run machines. Every seed range of the config must start at or after `PILOT_SEED_BASE` = 2^30
+(the top half of the index space; main stages are laid out below it), so pilot races never share seeds with main runs.
+Outputs carry `design_tag=PILOT-calibration (pre-registration pilot, not paper results)`. Pilot results inform
+precision only (standard errors, races needed); Runaway effect estimates from a pilot are not reported or used to
+choose design settings. `configs/draft5v5/pilot_now.json`: the Global draft config at the A6b draft size (32,768
+matches) with a targeted value table (256 focal appearances per stratum, 2 replicates).
+
 ## Running a main grid (pre-registration guard, A5-01)
 
 `--prereg-tag prereg-v<N>` needs `prereg-v<N>.json`, looked up in `--prereg-dir`, then `./prereg`, then beside the

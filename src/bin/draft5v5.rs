@@ -1,9 +1,9 @@
 //! Uma Drafter 5v5 harness for the Runaway paper. See docs/draft5v5.md.
 //!
 //!   draft5v5 plan    <config.json>
-//!   draft5v5 run     <config.json> --out DIR (--smoke | --prereg-tag TAG) [--threads N] [--spot-entry game_data|3.75|5] [--data-dir D]
+//!   draft5v5 run     <config.json> --out DIR (--smoke | --pilot | --prereg-tag TAG) [--threads N] [--spot-entry game_data|3.75|5] [--data-dir D]
 //!   draft5v5 stamina <config.json> --out DIR [--threads N] [--spot-entry ...] [--data-dir D]
-//!   draft5v5 draft   <draft_config.json> --out DIR (--smoke | --prereg-tag TAG) [--spot-entry ...] [--data-dir D]
+//!   draft5v5 draft   <draft_config.json> --out DIR (--smoke | --pilot | --prereg-tag TAG) [--spot-entry ...] [--data-dir D]
 //!   draft5v5 draft-plan <draft_config.json>
 //!
 //! `run` refuses without `--smoke` (capped at SMOKE_CAP races) or `--prereg-tag` (the frozen design tag, recorded in
@@ -14,7 +14,7 @@ use std::time::Instant;
 
 use uma_race_sim::data::{DataEra, GameData};
 use uma_race_sim::draft::cli::{
-    Args, RuntimeFacts, SMOKE_CAP, check_fresh_out, check_prereg, parse_from, prereg_dir,
+    Args, PILOT_SEED_BASE, RuntimeFacts, SMOKE_CAP, check_fresh_out, check_prereg, parse_from, prereg_dir,
     verify_runtime,
 };
 use uma_race_sim::draft::config::{Config, SpotStruggleEntry, Style};
@@ -29,6 +29,23 @@ fn parse() -> Result<Args, String> {
 
 /// Resolves the run's design tag: `--smoke` (capped) or a `--prereg-tag` checked against `prereg/<tag>.json`.
 fn design_tag(a: &Args, planned: u64, config_text: &str) -> Result<String, String> {
+    if a.pilot {
+        // Pilot: uncapped, but only on the reserved pilot seed range, and labelled so it can't pass as a paper run.
+        let ds = match uma_race_sim::draft::draftsim::DraftConfig::from_json(config_text) {
+            Ok(c) => uma_race_sim::draft::draftsim::seed_domains(&c),
+            Err(_) => experiment::seed_domains(&Config::from_json(config_text)?),
+        };
+        if let Some((d, s, _)) = ds.iter().find(|(_, s, _)| *s < PILOT_SEED_BASE) {
+            return Err(format!(
+                "--pilot needs seed_offset >= {PILOT_SEED_BASE} (domain {d} starts at {s}); pilot seeds must stay apart from main runs"
+            ));
+        }
+        let (report, bad) = experiment::seed_audit(&ds);
+        if bad > 0 {
+            return Err(format!("pilot config fails the seed audit:\n{report}"));
+        }
+        return Ok("PILOT-calibration (pre-registration pilot, not paper results)".to_string());
+    }
     match (a.smoke, &a.prereg) {
         (true, Some(_)) => Err("pass --smoke or --prereg-tag, not both".into()),
         (true, None) if planned > SMOKE_CAP => Err(format!("smoke run plans up to {planned} races, cap is {SMOKE_CAP}")),
@@ -72,7 +89,7 @@ fn design_tag(a: &Args, planned: u64, config_text: &str) -> Result<String, Strin
                 m.design_repo, m.design_commit, m.engine_commit, m.analysis_commit
             ))
         }
-        (false, None) => Err("refusing to run without --smoke or --prereg-tag TAG (DESIGN.md must be frozen before main runs)".into()),
+        (false, None) => Err("refusing to run without --smoke, --pilot or --prereg-tag TAG (DESIGN.md must be frozen before main runs)".into()),
     }
 }
 
