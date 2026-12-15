@@ -138,6 +138,23 @@ Outputs: `value_table.csv`, `draft_actions.csv` (every draft step), `draft_runne
 use `race_key(base_seed, 0x44524654, matchup, match)`, races `race_key(base_seed, 0x44525243, match, race-1)`, value
 table `race_key(base_seed, 0x56414C55, map, rep)`; all independent of arm and format, so arms are paired.
 
+## GM build templates from race logs (D6)
+
+`python3 -I tools/gm_templates.py <logs_dir> <out_dir>` reads saved-race JSON logs (the files
+`compare` reads), drops re-saved duplicates and 18-runner races, leaves out empty-slot fillers
+(card 0, all stats 1000), and writes `gm_races.csv`, `gm_builds.csv` (no trainer names),
+`gm_roster.json` (draft-sim roster entries: median stats, modal aptitudes, skills held by at
+least half the builds, per Uma and style, with `_n` = builds behind it) and
+`gm_style_templates.json` (pooled per style and distance band). `_n` must be removed, and Umas
+with thin logs filled from the pooled templates, before the roster goes into a config.
+
+First run (Sean's GM Races folder, Dec 1-14 2026): 474 files, 466 unique races (464 with 10
+runners), 4,616 real runner builds, 64 Umas, 90 Uma-style builds. Only 11 races hold a
+Runaway (one each, all Daitaku Helios, Dec 4-5); none hold 2 or more. 246 races have 3+ Front
+Runners. `compare --corpus` on all 466: 447 bit-exact; 4 panic on course 11504 (no
+courseeventparam in the data); 15 diverge, 14 of them saved on Dec 14 (from frame 1, which
+points at a game change that day) and 1 by one HP point late in the race.
+
 ## Not yet decided (DESIGN.md)
 
 The smoke config is a placeholder: skill-less builds, motivation 3, five hand-picked courses with CM conditions.
