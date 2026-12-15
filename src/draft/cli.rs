@@ -7,6 +7,10 @@ use crate::draft::config::SpotStruggleEntry;
 /// Races a `--smoke` run may plan at most.
 pub const SMOKE_CAP: u64 = 50_000;
 
+/// A `--pilot` run's seed ranges must start at or after this index (top half of the 31-bit index space), so pilot
+/// races never share seeds with any main-run domain, which are all laid out below it.
+pub const PILOT_SEED_BASE: u64 = 1 << 30;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Args {
     pub cmd: String,
@@ -15,6 +19,8 @@ pub struct Args {
     pub threads: usize,
     pub spot: Option<SpotStruggleEntry>,
     pub smoke: bool,
+    /// `--pilot`: uncapped pre-registration calibration run on the reserved pilot seed range (never paper results).
+    pub pilot: bool,
     pub prereg: Option<String>,
     pub data_dir: PathBuf,
     /// `run` and `draft`: split the cells into this many chunks, each checkpointed under `<out>/chunks/`.
@@ -49,6 +55,7 @@ pub fn parse_from(
         threads: default_threads,
         spot: None,
         smoke: false,
+        pilot: false,
         prereg: None,
         data_dir: default_data_dir.to_path_buf(),
         chunks: None,
@@ -70,6 +77,7 @@ pub fn parse_from(
             "--threads" => a.threads = val()?.parse().map_err(|e| format!("--threads: {e}"))?,
             "--spot-entry" => a.spot = Some(SpotStruggleEntry::parse(&val()?)?),
             "--smoke" => a.smoke = true,
+            "--pilot" => a.pilot = true,
             "--prereg-tag" => {
                 if a.prereg.is_some() {
                     return Err("--prereg-tag given twice".into());
@@ -102,8 +110,8 @@ pub fn parse_from(
             _ => return Err(format!("unknown option {f}")),
         }
     }
-    if a.smoke && a.prereg.is_some() {
-        return Err("pass --smoke or --prereg-tag, not both".into());
+    if (a.smoke as u8 + a.pilot as u8 + a.prereg.is_some() as u8) > 1 {
+        return Err("pass only one of --smoke, --pilot, --prereg-tag".into());
     }
     if (a.chunks.is_some() || a.resume) && a.cmd != "run" && a.cmd != "draft" {
         return Err("--chunks and --resume are for `run` and `draft` only".into());
@@ -311,6 +319,9 @@ mod tests {
     fn prereg_tag_cannot_swallow_another_option() {
         assert!(p(&["run", "c.json", "--prereg-tag", "--smoke"]).is_err());
         assert!(p(&["run", "c.json", "--smoke", "--prereg-tag", "prereg-v1"]).is_err());
+        assert!(p(&["run", "c.json", "--pilot", "--smoke"]).is_err());
+        assert!(p(&["draft", "c.json", "--pilot", "--prereg-tag", "prereg-v1"]).is_err());
+        assert!(p(&["draft", "c.json", "--pilot", "--out", "o"]).unwrap().pilot);
         assert!(p(&["run", "c.json", "--prereg-tag", ""]).is_err());
         assert!(p(&["run", "c.json", "--prereg-tag"]).is_err());
         assert!(p(&["run", "c.json", "--out", "--smoke"]).is_err());
