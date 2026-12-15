@@ -271,9 +271,11 @@ fn ban_arm_has_no_runaways_and_open_arm_allows_five() {
     let mut cfg = smoke_config();
     cfg.compositions = CompSel::Keyword("all".into());
     cfg.opponents = CompSel::Keyword("all".into());
-    let cells = experiment::cells(&cfg, false).unwrap();
     let open = cfg.arms.iter().position(|a| !a.runaway_ban).unwrap();
     let ban = cfg.arms.iter().position(|a| a.runaway_ban).unwrap();
+    // Without a per-race cap: up to 5 Runaways a team.
+    cfg.arms[open].max_runaways_per_race = None;
+    let cells = experiment::cells(&cfg, false).unwrap();
     assert_eq!(cells.iter().filter(|c| c.arm == open).count(), 126 * 126);
     assert_eq!(cells.iter().filter(|c| c.arm == ban).count(), 56 * 56);
     assert!(
@@ -287,6 +289,23 @@ fn ban_arm_has_no_runaways_and_open_arm_allows_five() {
             .iter()
             .any(|c| c.arm == open && c.a.runaways() == 5 && c.b.runaways() == 5)
     );
+    // With the Drafter cap of 4 per race (one costume per Runaway Uma), only pairs with 4 or fewer remain.
+    cfg.arms[open].max_runaways_per_race = Some(4);
+    let capped = experiment::cells(&cfg, false).unwrap();
+    let all = Comp::enumerate(5, 5);
+    let want = all
+        .iter()
+        .flat_map(|a| all.iter().map(move |b| (a, b)))
+        .filter(|(a, b)| a.runaways() + b.runaways() <= 4)
+        .count();
+    assert_eq!(capped.iter().filter(|c| c.arm == open).count(), want);
+    assert!(
+        capped
+            .iter()
+            .filter(|c| c.arm == open)
+            .all(|c| c.a.runaways() + c.b.runaways() <= 4)
+    );
+    assert_eq!(capped.iter().filter(|c| c.arm == ban).count(), 56 * 56);
 }
 
 /// Recomputes the summaries and match outcomes from the raw runner rows, the way an independent reviewer would.
