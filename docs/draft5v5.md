@@ -394,8 +394,8 @@ trimmed to `summary` and `trackEntries`) and outputs are in `configs/draft5v5/ma
 | Then | Season 2 (Grand Concert) | 2,152 | 12,912 | 7 | 0.0012 |
 
 `*_picks.json` (rankedPicks) is the primary basis and is copied into `study.course_weights`; `*_races.json`
-(rankedRaces, races actually run including tiebreakers) is a sensitivity. The Then meta = Drafter Season 2 is an
-assumption to confirm. Pass the matching `missing_weight` to `tools/analyze_study.py --missing-weight`.
+(rankedRaces, races actually run including tiebreakers) is a sensitivity. Sean confirmed (2026-12-15) that the
+Then meta = Drafter Season 2. Pass the matching `missing_weight` to `tools/analyze_study.py --missing-weight`.
 Courses with weight 0 are never drawn for P2/P4 and add nothing to the shortlist, so the equal-weight sensitivity
 can only be recomputed for P1 (which runs every course) unless the run is repeated with equal weights.
 
