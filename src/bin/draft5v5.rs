@@ -40,7 +40,7 @@ fn design_tag(a: &Args, planned: u64, config_text: &str) -> Result<String, Strin
             let facts = RuntimeFacts {
                 engine_commit: env!("UMA_BUILD_COMMIT").into(),
                 engine_dirty: env!("UMA_BUILD_DIRTY").into(),
-                data_manifest_fnv64: dir_manifest_hash(&a.data_dir),
+                data_manifest_fnv64: dir_manifest_hash(&a.data_dir).split_whitespace().next().unwrap_or("").to_string(),
                 overrides: a
                     .spot
                     .map(|s| format!("spot_entry={}", serde_json::to_value(s).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or(format!("{s:?}"))))
