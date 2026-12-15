@@ -579,12 +579,17 @@ impl DraftConfig {
                 }
             }
         }
-        let mut charas = std::collections::HashSet::new();
-        let distinct = self
-            .roster
-            .iter()
-            .filter(|u| charas.insert(u.chara_id))
-            .count();
+        // Uniqueness is per outfit (card_id): the Drafter treats each outfit as its own Uma (author 2026-12-15).
+        let mut cards = std::collections::HashSet::new();
+        for u in &self.roster {
+            if !cards.insert(u.card_id) {
+                return Err(format!(
+                    "{}: card_id {} appears twice in the roster",
+                    u.name, u.card_id
+                ));
+            }
+        }
+        let distinct = cards.len();
         let picks: [usize; 2] = [Side::First, Side::Second].map(|s| {
             self.draft
                 .uma_steps
@@ -627,7 +632,7 @@ impl DraftConfig {
         }
         if distinct < bans + picks[0] + picks[1] {
             return Err(format!(
-                "roster has {distinct} distinct characters, the draft uses up to {}",
+                "roster has {distinct} outfits, the draft uses up to {}",
                 bans + picks[0] + picks[1]
             ));
         }
@@ -834,7 +839,7 @@ fn arm_variants(cfg: &DraftConfig, arm: &Arm) -> Vec<Variant> {
 }
 
 /// Calibrates the value table of an arm: per map, `races_per_map` races of 2 x team_size random distinct
-/// characters, each in a random allowed style (at most `max_runaways_per_team` Runaways per side).
+/// outfits, each in a random allowed style (at most `max_runaways_per_team` Runaways per side).
 pub fn build_value_table(
     cfg: &DraftConfig,
     data: &GameData,
@@ -862,7 +867,7 @@ pub fn build_value_table(
                 while chosen.len() < 2 * ts && guard < 10_000 {
                     guard += 1;
                     let u = rng.below(cfg.roster.len());
-                    if used.contains(&cfg.roster[u].chara_id) {
+                    if used.contains(&cfg.roster[u].card_id) {
                         continue;
                     }
                     let side = chosen.len() / ts;
@@ -871,7 +876,7 @@ pub fn build_value_table(
                         styles.retain(|&s| s != Style::Runaway);
                     }
                     let Some(s) = rng.pick(&styles) else { continue };
-                    used.insert(cfg.roster[u].chara_id);
+                    used.insert(cfg.roster[u].card_id);
                     runaways[side] += (s == Style::Runaway) as usize;
                     chosen.push(Variant { uma: u, style: s });
                 }
@@ -946,17 +951,18 @@ pub struct DraftState {
 }
 
 impl DraftState {
-    fn used_charas(&self, cfg: &DraftConfig) -> std::collections::HashSet<i32> {
+    /// Outfits (card_id) banned or picked: gone for both teams.
+    fn used_cards(&self, cfg: &DraftConfig) -> std::collections::HashSet<i32> {
         self.banned
             .iter()
             .chain(self.picks.iter().flatten())
-            .map(|&u| cfg.roster[u].chara_id)
+            .map(|&u| cfg.roster[u].card_id)
             .collect()
     }
     pub fn available_umas(&self, cfg: &DraftConfig) -> Vec<usize> {
-        let used = self.used_charas(cfg);
+        let used = self.used_cards(cfg);
         (0..cfg.roster.len())
-            .filter(|&u| !used.contains(&cfg.roster[u].chara_id))
+            .filter(|&u| !used.contains(&cfg.roster[u].card_id))
             .collect()
     }
     /// A side's Umas after the other side's vetoes.

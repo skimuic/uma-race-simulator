@@ -136,7 +136,7 @@ Rules, with source:
 | Rule | Setting | Source |
 |---|---|---|
 | Umas per team / players | 6 / 5, one benched for the whole match | author; Drafter settings screenshot |
-| Duplicates | none: a character banned, picked or vetoed is gone for both teams | author ("Allow duplicates" off) |
+| Duplicates | none: an outfit banned, picked or vetoed is gone for both teams; other outfits of the same character stay draftable | author ("Allow duplicates" off; outfits are different Umas, 2026-12-15) |
 | Runaway | only Umas with a `runaway` build can run it; ban arm runs them as Fronts without the skill | author |
 | Pre-bans | format arms: `2ban` = 2 each, 2-1-2-1 (ranked default, S3 API `preBanOrder`); `3ban` = 3 each, 2-1-1-2-2-1 snake. The snake is a **deliberate design choice** (author, 2026-12-15): the Nov 22-24 three-ban test recorded in the Drafter API used 2-1-2-1-2-1 | author + screenshot; Drafter API audit 2026-12-15 |
 | Picks | snake 1-2-2-1-1-2-2-1-1-2, then one veto each (1 then 2), then final picks 2-1-1-2 | uma.guide; final order: author 2026-12-15 |
@@ -150,7 +150,7 @@ Rules, with source:
 | Race order | T1 pick 1, T2 pick 1, T1 pick 2, ... tiebreaker last | author 2026-12-15 |
 | Team 1 | `first_side: coin_flip` (default): seeded coin flip per (matchup, match), the same in every arm and format; Team 1 always picks first. `alternate` is a variance-reduction option | author 2026-12-15 |
 | Conditions | `conditions`: each map's season, weather and ground per match drawn from weighted rows (same in every arm); empty = fixed per map. The Global configs use the client's draw: season uniform; weather given season (Spring 40/20/40/0, Summer 60/20/20/0, Fall 40/40/20/0, Winter 20/20/0/60 for Sunny/Cloudy/Rainy/Snowy); ground given weather (Sunny and Cloudy 50 Firm/50 Good, Rainy 50 Soft/50 Heavy, Snowy 50 Good/50 Soft), as 24 joint rows. Barb then sets Sunny and Firm and keeps the season. Engine ground codes 1-4 = Firm/Good/Soft/Heavy (checked against `_groundModifierParamTurf/Dirt`) | Drafter client code (audit); 18 non-Barb sampled S3 matches match it within 2 points |
-| Roster | `roster_model` label in provenance: every player owns every Uma and build (no ownership model, A5-04). Builds are per character (75); the Drafter roster is per costume ID (119), and two costumes of one character can both be drafted. The harness treats a character as one draftable unit, which slightly shrinks the pool; Runaway counts are unaffected (one costume each) | ownership: **assumption**, not checkable from the API; per-costume: audit |
+| Roster | `roster_model` label in provenance: every player owns every Uma and build (no ownership model, A5-04). The roster is per outfit (card_id, 119 Drafter IDs): each outfit is its own Uma, so two outfits of one character can both be drafted, and bans, picks and value-table fields are unique per outfit. Each Runaway Uma has one outfit, so a match holds at most 4 Runaways | ownership: **assumption**, not checkable from the API; per-outfit: author 2026-12-15 + audit |
 
 All of these are config (`formats`, `goddesses`, `draft`, `map_rules`).
 
@@ -222,9 +222,12 @@ out at run time, the executable hash and a hash over every file in the data dire
 
 ## Global configs
 
-- `configs/draft5v5/global_roster.json` (`tools/build_roster.py`): 75 Umas, 152 builds. GM templates where an Uma and
-  style rest on 3+ logged builds, else the pooled GM template for styles with base aptitude B or better. Runaway
-  (Suzuka, Helios, Palmer, Turbo) = the Uma's Front build plus skill 202051.
+- `configs/draft5v5/global_roster.json` (`tools/build_roster.py`): 119 outfits (75 characters), 247 builds, from the
+  Drafter outfit list `configs/draft5v5/drafter_umas.json` (Codex API audit). Per outfit and style: the GM template of
+  that outfit (3+ logged builds), else of the character, else the pooled GM template when the outfit's base aptitude
+  is B or better. Skills are made the outfit's own (its unique skill, no other outfit's unique or outfit-bound
+  skills). Runaway (Suzuka, Helios, Palmer, Turbo) = the outfit's Front build plus skill 202051. Daiichi Ruby
+  (108501) is newer than the engine data: its unique skill 100851 is unknown to the engine and is dropped.
 - `configs/draft5v5/draft_global.json`: 103 runnable maps, that roster, the client's condition draw, both arms and formats,
   three matchups, 2,000 matches and 2,000 value-table races per map (580k races; sizes are placeholders until the
   pre-registration fixes them). `draft_global_smoke.json` is the same at smoke size.

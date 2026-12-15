@@ -519,12 +519,12 @@ mod draft {
                         for m in 0..4 {
                             let mut rng = Rng::new(run::race_key(7, 1, m, 0, 0));
                             let st = draftsim::run_draft(&ctx, data(), [p1, p2], &mut rng).unwrap();
-                            // No character twice anywhere.
+                            // No outfit twice anywhere.
                             let all: Vec<i32> = st
                                 .banned
                                 .iter()
                                 .chain(st.picks.iter().flatten())
-                                .map(|&u| c.roster[u].chara_id)
+                                .map(|&u| c.roster[u].card_id)
                                 .collect();
                             let mut d = all.clone();
                             d.sort();
@@ -691,11 +691,69 @@ mod draft {
     }
 
     #[test]
+    fn outfits_of_one_character_are_separate_umas() {
+        let mut c = cfg();
+        let mut alt = c.roster[0].clone();
+        alt.card_id += 1;
+        alt.name.push_str(" (alt)");
+        c.roster.push(alt);
+        c.validate().unwrap();
+        let alt_i = c.roster.len() - 1;
+        let st = draftsim::DraftState {
+            banned: vec![0],
+            ..Default::default()
+        };
+        let avail = st.available_umas(&c);
+        assert!(!avail.contains(&0));
+        assert!(avail.contains(&alt_i), "the other outfit stays draftable");
+    }
+
+    #[test]
+    fn global_roster_is_per_outfit_with_four_runaways() {
+        let text = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("configs/draft5v5/draft_global_smoke.json"),
+        )
+        .unwrap();
+        let c: DraftConfig = serde_json::from_str(&text).unwrap();
+        c.validate().unwrap();
+        assert_eq!(c.roster.len(), 119);
+        let mut cards: Vec<i32> = c.roster.iter().map(|u| u.card_id).collect();
+        cards.sort();
+        cards.dedup();
+        assert_eq!(cards.len(), 119);
+        // One outfit per Runaway Uma, so a match holds at most 4 Runaways.
+        let rw: Vec<i32> = c
+            .roster
+            .iter()
+            .filter(|u| u.runaway_capable())
+            .map(|u| u.card_id)
+            .collect();
+        assert_eq!(rw, vec![100201, 106401, 106501, 106601]);
+        // Every outfit's builds carry its own unique skill and no other outfit's.
+        for u in &c.roster {
+            for b in u.builds.values() {
+                let own = b
+                    .skills
+                    .iter()
+                    .filter(|s| s.id >= 100_000_000)
+                    .all(|s| s.id / 1000 == u.card_id);
+                assert!(own, "{}: another outfit's skill", u.name);
+            }
+        }
+    }
+
+    #[test]
     fn config_rejects_small_rosters_and_runaway_skill_on_fronts() {
         let mut c = cfg();
-        // 3-ban format: 6 bans + 14 picks = 20 characters.
+        // 3-ban format: 6 bans + 14 picks = 20 outfits.
         c.roster.truncate(19);
-        assert!(c.validate().unwrap_err().contains("distinct characters"));
+        assert!(c.validate().unwrap_err().contains("outfits"));
+        let mut c = cfg();
+        let mut dup = c.roster[0].clone();
+        dup.name.push_str(" (copy)");
+        c.roster.push(dup);
+        let e = c.validate().unwrap_err();
+        assert!(e.contains("appears twice"), "{e}");
         let mut c = cfg();
         let f = c
             .roster
