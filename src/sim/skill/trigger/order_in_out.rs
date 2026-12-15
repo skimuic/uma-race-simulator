@@ -69,7 +69,11 @@ mod tests {
     fn order_in_out_table() {
         for n in -1..40 {
             for k in 0..ORDER_IN_OUT_TYPE_COUNT {
-                assert_eq!(order_in_out_th(k, n), rescale_rate(ORDER_IN_OUT_PER[k], n), "n {n} k {k}");
+                assert_eq!(
+                    order_in_out_th(k, n),
+                    rescale_rate(ORDER_IN_OUT_PER[k], n),
+                    "n {n} k {k}"
+                );
             }
         }
     }

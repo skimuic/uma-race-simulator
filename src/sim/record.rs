@@ -1,9 +1,11 @@
 //! Race recording: frames, events and results → `api::SimOutput`.
 
+use crate::api::{
+    Event, Frame, HorseFrame, HorseResult, SimOutput, SkillSpan, Span, event_kind, span_kind,
+};
+use crate::sim::ai::{self, temptation};
 use crate::sim::defs::{PositionKeepMode, SkillModifierParam};
 use crate::sim::race::Race;
-use crate::sim::ai::{self, temptation};
-use crate::api::{event_kind, span_kind, Event, Frame, HorseFrame, HorseResult, SimOutput, SkillSpan, Span};
 use crate::sim::skill::SkillDetailRef;
 
 /// Recorded race data, un-quantized.
@@ -32,7 +34,14 @@ pub fn open_skill_span(race: &mut Race, r: SkillDetailRef, skill_id: i32, infini
     let horse = race.horses[r.horse].horse_data.horse_index as usize;
     let rec = &mut race.recorder;
     rec.open_skills.push((r, rec.skill_spans.len()));
-    rec.skill_spans.push(SkillSpan { horse, skill_id, detail: r.detail as i32, start: t, end: None, infinite });
+    rec.skill_spans.push(SkillSpan {
+        horse,
+        skill_id,
+        detail: r.detail as i32,
+        start: t,
+        end: None,
+        infinite,
+    });
 }
 
 /// Ends the open `skill_spans` entry of skill detail `r` now (its effect stopped); nothing when none is open.
@@ -81,7 +90,12 @@ pub fn record_spans(race: &mut Race) {
             changed &= changed - 1;
             match rec.open_spans[i][kind].take() {
                 None => rec.open_spans[i][kind] = Some(t),
-                Some(start) => rec.spans.push(Span { horse: i, kind: kind as u8, start, end: t }),
+                Some(start) => rec.spans.push(Span {
+                    horse: i,
+                    kind: kind as u8,
+                    start,
+                    end: t,
+                }),
             }
         }
     }
@@ -99,12 +113,16 @@ pub fn record(race: &mut Race) {
                 hp: h.hp,
                 temptation_mode: temptation::temptation_mode(h) as i8,
                 block_front_horse_index: ai::around::block_horse_front(h).map_or(-1, |j| j as i8),
-                skill_speed: m.apply_modifier(SkillModifierParam::TargetSpeed, 0.0) + m.apply_modifier(SkillModifierParam::CurrentSpeed, 0.0),
+                skill_speed: m.apply_modifier(SkillModifierParam::TargetSpeed, 0.0)
+                    + m.apply_modifier(SkillModifierParam::CurrentSpeed, 0.0),
                 skill_accel: m.apply_modifier(SkillModifierParam::Accel, 0.0),
             }
         })
         .collect();
-    race.recorder.frames.push(Frame { time: race.recorder.cur_time, horses });
+    race.recorder.frames.push(Frame {
+        time: race.recorder.cur_time,
+        horses,
+    });
 }
 
 pub fn record_race_result(race: &mut Race) {
@@ -129,18 +147,42 @@ pub fn record_race_result(race: &mut Race) {
 }
 
 /// Skill activation event, params `[horseIndex, skillId, continueTimeInt, detailIndex, targetFlags, activateType]`.
-pub fn add_skill_event(race: &mut Race, horse_index: usize, skill_id: i32, detail_index: i32, target_flags: i32, cur_time: f32, continue_time_int: i32, activate_type: i32) {
-    let mut params = vec![horse_index as i32, skill_id, continue_time_int, detail_index, target_flags, activate_type];
+pub fn add_skill_event(
+    race: &mut Race,
+    horse_index: usize,
+    skill_id: i32,
+    detail_index: i32,
+    target_flags: i32,
+    cur_time: f32,
+    continue_time_int: i32,
+    activate_type: i32,
+) {
+    let mut params = vec![
+        horse_index as i32,
+        skill_id,
+        continue_time_int,
+        detail_index,
+        target_flags,
+        activate_type,
+    ];
     // Before the July 2026 update, skill events carry no activateType.
     if race.data.era.pre_2026_07_courses {
         params.pop();
     }
-    race.recorder.events.push(Event { time: cur_time, kind: event_kind::SKILL, params });
+    race.recorder.events.push(Event {
+        time: cur_time,
+        kind: event_kind::SKILL,
+        params,
+    });
 }
 
 /// Spot struggle, dueling or conserve-power release event, params `[horseIndex]`.
 pub fn add_horse_event(race: &mut Race, kind: u8, horse_index: usize, cur_time: f32) {
-    race.recorder.events.push(Event { time: cur_time, kind, params: vec![horse_index as i32] });
+    race.recorder.events.push(Event {
+        time: cur_time,
+        kind,
+        params: vec![horse_index as i32],
+    });
 }
 
 pub fn into_output(race: Race) -> SimOutput {

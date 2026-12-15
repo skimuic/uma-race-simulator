@@ -150,24 +150,55 @@ pub struct Master {
     pub skill_data: HashMap<i32, SkillData>,
 }
 
-fn query<T>(c: &Connection, sql: &str, f: impl Fn(&Row) -> rusqlite::Result<T>) -> Result<Vec<T>, String> {
+fn query<T>(
+    c: &Connection,
+    sql: &str,
+    f: impl Fn(&Row) -> rusqlite::Result<T>,
+) -> Result<Vec<T>, String> {
     let mut st = c.prepare(sql).map_err(|e| format!("{sql}: {e}"))?;
-    let rows = st.query_map([], |r| f(r)).map_err(|e| format!("{sql}: {e}"))?;
-    rows.collect::<rusqlite::Result<Vec<T>>>().map_err(|e| format!("{sql}: {e}"))
+    let rows = st
+        .query_map([], |r| f(r))
+        .map_err(|e| format!("{sql}: {e}"))?;
+    rows.collect::<rusqlite::Result<Vec<T>>>()
+        .map_err(|e| format!("{sql}: {e}"))
 }
 
 /// `skill_data` columns in the order `skill_row` reads them (positional reads: a by-name `Row::get` scans all ~100
 /// columns per lookup, which made this query ~25 ms).
 fn skill_columns() -> String {
-    let mut c: Vec<String> = ["id", "rarity", "group_id", "group_rate", "skill_category", "tag_id", "activate_lot", "priority", "is_general_skill"]
-        .map(String::from)
-        .into();
+    let mut c: Vec<String> = [
+        "id",
+        "rarity",
+        "group_id",
+        "group_rate",
+        "skill_category",
+        "tag_id",
+        "activate_lot",
+        "priority",
+        "is_general_skill",
+    ]
+    .map(String::from)
+    .into();
     for n in 1..=2 {
-        for f in ["precondition", "condition", "float_ability_time", "ability_time_usage", "float_cooldown_time"] {
+        for f in [
+            "precondition",
+            "condition",
+            "float_ability_time",
+            "ability_time_usage",
+            "float_cooldown_time",
+        ] {
             c.push(format!("{f}_{n}"));
         }
         for m in 1..=3 {
-            for f in ["ability_type", "ability_value_usage", "additional_activate_type", "ability_value_level_usage", "float_ability_value", "target_type", "target_value"] {
+            for f in [
+                "ability_type",
+                "ability_value_usage",
+                "additional_activate_type",
+                "ability_value_level_usage",
+                "float_ability_value",
+                "target_type",
+                "target_value",
+            ] {
                 c.push(format!("{f}_{n}_{m}"));
             }
         }
@@ -219,22 +250,50 @@ fn skill_row(r: &Row) -> rusqlite::Result<SkillData> {
 /// The master.mdb tables and columns the sim reads. `extract` copies exactly these into `data/master_sim.db` (the
 /// game's full master.mdb is not distributed).
 const TABLES: [(&str, &str); 12] = [
-    ("race_course_set", "id, race_track_id, distance, ground, inout, turn, fence_set, float_lane_max, course_set_status_id, finish_time_min, finish_time_min_random_range, finish_time_max, finish_time_max_random_range"),
-    ("race_track", "id, initial_lane_type, enable_half_gate, horse_num_gate_variation, turf_vision_type, board_condition_type"),
-    ("race", "id, \"group\", grade, course_set, goal_gate, goal_flower, entry_num, is_dirtgrade"),
-    ("race_instance", "id, race_id, npc_group_id, date, time, clock_time, race_number"),
-    ("race_proper_distance_rate", "id, proper_rate_speed, proper_rate_power"),
+    (
+        "race_course_set",
+        "id, race_track_id, distance, ground, inout, turn, fence_set, float_lane_max, course_set_status_id, finish_time_min, finish_time_min_random_range, finish_time_max, finish_time_max_random_range",
+    ),
+    (
+        "race_track",
+        "id, initial_lane_type, enable_half_gate, horse_num_gate_variation, turf_vision_type, board_condition_type",
+    ),
+    (
+        "race",
+        "id, \"group\", grade, course_set, goal_gate, goal_flower, entry_num, is_dirtgrade",
+    ),
+    (
+        "race_instance",
+        "id, race_id, npc_group_id, date, time, clock_time, race_number",
+    ),
+    (
+        "race_proper_distance_rate",
+        "id, proper_rate_speed, proper_rate_power",
+    ),
     ("race_proper_runningstyle_rate", "id, proper_rate"),
     ("race_proper_ground_rate", "id, proper_rate"),
     ("race_motivation_rate", "id, motivation_rate"),
-    ("race_course_set_status", "course_set_status_id, target_status_1, target_status_2"),
-    ("race_single_mode_team_status", "id, team_rank_threshold, add_status"),
-    ("skill_level_value", "id, ability_type, level, float_ability_value_coef"),
+    (
+        "race_course_set_status",
+        "course_set_status_id, target_status_1, target_status_2",
+    ),
+    (
+        "race_single_mode_team_status",
+        "id, team_rank_threshold, add_status",
+    ),
+    (
+        "skill_level_value",
+        "id, ability_type, level, float_ability_value_coef",
+    ),
     ("skill_data", ""), // skill_columns()
 ];
 
 fn cols(table: &str) -> String {
-    if table == "skill_data" { skill_columns() } else { TABLES.iter().find(|t| t.0 == table).unwrap().1.to_string() }
+    if table == "skill_data" {
+        skill_columns()
+    } else {
+        TABLES.iter().find(|t| t.0 == table).unwrap().1.to_string()
+    }
 }
 
 fn select(table: &str) -> String {
@@ -246,9 +305,14 @@ pub fn extract(src: &Path, dst: &Path) -> Result<(), String> {
     let err = |e: rusqlite::Error| e.to_string();
     let _ = std::fs::remove_file(dst);
     let c = Connection::open(dst).map_err(err)?;
-    c.execute("ATTACH DATABASE ?1 AS src", [src.to_string_lossy()]).map_err(err)?;
+    c.execute("ATTACH DATABASE ?1 AS src", [src.to_string_lossy()])
+        .map_err(err)?;
     for (t, _) in TABLES {
-        c.execute_batch(&format!("CREATE TABLE {t} AS SELECT {} FROM src.{t}", cols(t))).map_err(err)?;
+        c.execute_batch(&format!(
+            "CREATE TABLE {t} AS SELECT {} FROM src.{t}",
+            cols(t)
+        ))
+        .map_err(err)?;
     }
     c.execute_batch("DETACH DATABASE src; VACUUM;").map_err(err)
 }
@@ -262,46 +326,126 @@ impl Master {
         Ok(Master {
             race_course_set: query(&c, &select("race_course_set"), |r| {
                 Ok(RaceCourseSet {
-                    id: r.get(0)?, race_track_id: r.get(1)?, distance: r.get(2)?, ground: r.get(3)?, inout: r.get(4)?,
-                    turn: r.get(5)?, fence_set: r.get(6)?, float_lane_max: r.get(7)?, course_set_status_id: r.get(8)?,
-                    finish_time_min: r.get(9)?, finish_time_min_random_range: r.get(10)?, finish_time_max: r.get(11)?,
+                    id: r.get(0)?,
+                    race_track_id: r.get(1)?,
+                    distance: r.get(2)?,
+                    ground: r.get(3)?,
+                    inout: r.get(4)?,
+                    turn: r.get(5)?,
+                    fence_set: r.get(6)?,
+                    float_lane_max: r.get(7)?,
+                    course_set_status_id: r.get(8)?,
+                    finish_time_min: r.get(9)?,
+                    finish_time_min_random_range: r.get(10)?,
+                    finish_time_max: r.get(11)?,
                     finish_time_max_random_range: r.get(12)?,
                 })
-            })?.into_iter().map(|x| (x.id, x)).collect(),
+            })?
+            .into_iter()
+            .map(|x| (x.id, x))
+            .collect(),
             race_track: query(&c, &select("race_track"), |r| {
                 Ok(RaceTrack {
-                    id: r.get(0)?, initial_lane_type: r.get(1)?, enable_half_gate: r.get(2)?,
-                    horse_num_gate_variation: r.get(3)?, turf_vision_type: r.get(4)?, board_condition_type: r.get(5)?,
+                    id: r.get(0)?,
+                    initial_lane_type: r.get(1)?,
+                    enable_half_gate: r.get(2)?,
+                    horse_num_gate_variation: r.get(3)?,
+                    turf_vision_type: r.get(4)?,
+                    board_condition_type: r.get(5)?,
                 })
-            })?.into_iter().map(|x| (x.id, x)).collect(),
+            })?
+            .into_iter()
+            .map(|x| (x.id, x))
+            .collect(),
             race: query(&c, &select("race"), |r| {
                 Ok(Race {
-                    id: r.get(0)?, group: r.get(1)?, grade: r.get(2)?, course_set: r.get(3)?, goal_gate: r.get(4)?,
-                    goal_flower: r.get(5)?, entry_num: r.get(6)?, is_dirtgrade: r.get(7)?,
+                    id: r.get(0)?,
+                    group: r.get(1)?,
+                    grade: r.get(2)?,
+                    course_set: r.get(3)?,
+                    goal_gate: r.get(4)?,
+                    goal_flower: r.get(5)?,
+                    entry_num: r.get(6)?,
+                    is_dirtgrade: r.get(7)?,
                 })
-            })?.into_iter().map(|x| (x.id, x)).collect(),
+            })?
+            .into_iter()
+            .map(|x| (x.id, x))
+            .collect(),
             race_instance: query(&c, &select("race_instance"), |r| {
                 Ok(RaceInstance {
-                    id: r.get(0)?, race_id: r.get(1)?, npc_group_id: r.get(2)?, date: r.get(3)?, time: r.get(4)?,
-                    clock_time: r.get(5)?, race_number: r.get(6)?,
+                    id: r.get(0)?,
+                    race_id: r.get(1)?,
+                    npc_group_id: r.get(2)?,
+                    date: r.get(3)?,
+                    time: r.get(4)?,
+                    clock_time: r.get(5)?,
+                    race_number: r.get(6)?,
                 })
-            })?.into_iter().map(|x| (x.id, x)).collect(),
+            })?
+            .into_iter()
+            .map(|x| (x.id, x))
+            .collect(),
             race_proper_distance_rate: query(&c, &select("race_proper_distance_rate"), |r| {
-                Ok((r.get(0)?, ProperDistanceRate { proper_rate_speed: r.get(1)?, proper_rate_power: r.get(2)? }))
-            })?.into_iter().collect(),
-            race_proper_runningstyle_rate: map(query(&c, &select("race_proper_runningstyle_rate"), |r| Ok((r.get(0)?, r.get(1)?)))?),
-            race_proper_ground_rate: map(query(&c, &select("race_proper_ground_rate"), |r| Ok((r.get(0)?, r.get(1)?)))?),
-            race_motivation_rate: map(query(&c, &select("race_motivation_rate"), |r| Ok((r.get(0)?, r.get(1)?)))?),
+                Ok((
+                    r.get(0)?,
+                    ProperDistanceRate {
+                        proper_rate_speed: r.get(1)?,
+                        proper_rate_power: r.get(2)?,
+                    },
+                ))
+            })?
+            .into_iter()
+            .collect(),
+            race_proper_runningstyle_rate: map(query(
+                &c,
+                &select("race_proper_runningstyle_rate"),
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?),
+            race_proper_ground_rate: map(query(&c, &select("race_proper_ground_rate"), |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })?),
+            race_motivation_rate: map(query(&c, &select("race_motivation_rate"), |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })?),
             race_course_set_status: query(&c, &select("race_course_set_status"), |r| {
-                Ok((r.get(0)?, CourseSetStatus { target_status_1: r.get(1)?, target_status_2: r.get(2)? }))
-            })?.into_iter().collect(),
-            race_single_mode_team_status: query(&c, &format!("{} ORDER BY id", select("race_single_mode_team_status")), |r| {
-                Ok(TeamStatus { id: r.get(0)?, team_rank_threshold: r.get(1)?, add_status: r.get(2)? })
-            })?,
-            skill_level_value: query(&c, &format!("{} ORDER BY id", select("skill_level_value")), |r| {
-                Ok(SkillLevelValue { id: r.get(0)?, ability_type: r.get(1)?, level: r.get(2)?, float_ability_value_coef: r.get(3)? })
-            })?,
-            skill_data: query(&c, &select("skill_data"), skill_row)?.into_iter().map(|x| (x.id, x)).collect(),
+                Ok((
+                    r.get(0)?,
+                    CourseSetStatus {
+                        target_status_1: r.get(1)?,
+                        target_status_2: r.get(2)?,
+                    },
+                ))
+            })?
+            .into_iter()
+            .collect(),
+            race_single_mode_team_status: query(
+                &c,
+                &format!("{} ORDER BY id", select("race_single_mode_team_status")),
+                |r| {
+                    Ok(TeamStatus {
+                        id: r.get(0)?,
+                        team_rank_threshold: r.get(1)?,
+                        add_status: r.get(2)?,
+                    })
+                },
+            )?,
+            skill_level_value: query(
+                &c,
+                &format!("{} ORDER BY id", select("skill_level_value")),
+                |r| {
+                    Ok(SkillLevelValue {
+                        id: r.get(0)?,
+                        ability_type: r.get(1)?,
+                        level: r.get(2)?,
+                        float_ability_value_coef: r.get(3)?,
+                    })
+                },
+            )?,
+            skill_data: query(&c, &select("skill_data"), skill_row)?
+                .into_iter()
+                .map(|x| (x.id, x))
+                .collect(),
         })
     }
 }

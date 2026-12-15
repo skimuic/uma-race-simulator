@@ -1,0 +1,240 @@
+# draft5v5: Uma Drafter 5v5 harness (Runaway paper)
+
+Harness for the Runaway paper (skimuic/runaway-paper, DESIGN.md). It builds 10-runner races, runs the engine
+unchanged, and writes raw per-runner CSVs plus summaries. Code: `src/draft/`, CLI: `src/bin/draft5v5.rs`,
+example config: `configs/draft5v5/smoke.json`.
+
+## Rules modelled
+
+- 10 runners per race, 5 per team (team A = slots 0-4, team B = slots 5-9). Engine `team_id` is 0 for everyone
+  (room match: no team-stadium team skills).
+- Points 4 / 2 / 1 for 1st / 2nd / 3rd, 7 per race. A match plays races in `course_order` until a team reaches 25,
+  at most 7 races. With 7 points a race, a team always reaches 25 by race 7 and never both in the same race (tested).
+- A Runaway is a Front Runner (Nige) holding the Runaway skill (202051). The harness appends that skill to the
+  Runaway build; a Front build may not hold it. Tests check the engine runs exactly the Runaways as Oonige.
+- Arms: without the ban there is no Runaway limit (0-5 per team, `max_runaways_per_team` can lower it); the ban arm
+  (`runaway_ban: true`) allows none. Arms only filter comps: a comp pair present in both arms runs the same races.
+  `max_runaways_per_race` caps both teams together: Drafter uniqueness is per costume ID and each Global Runaway Uma
+  has one costume, so a match holds at most 4 Runaways now (3 in the Nov 22-24 pool; Codex Drafter API audit,
+  2026-12-15). `smoke.json` sets 4 on the open arm.
+- Spot struggle entry gap is a switch: `spot_struggle_entry` in the config or `--spot-entry` on the command line.
+  `game_data` (default) uses `race_paramdefine.json` (`CompeteTop.DistanceGap1` = 3.75 m; exit gap
+  `DistanceGap2` = 5 m), `3.75` or `5` force the entry gap. Nothing else in the engine changes.
+- Lineups are fixed for a whole match (one build per style, same comp every race). Real players may swap the
+  sixth drafted Uma in; not modelled.
+
+## Seeds and pairing
+
+`race_key(base_seed, tag, i, j, 0)` is a SplitMix64 chain (`src/draft/run.rs`):
+
+- race mode: `tag = 0x52414345`, `i` = course index in `courses`, `j` = rep;
+- match mode: `tag = 0x4D415443`, `i` = match number, `j` = race number - 1;
+- stamina solver: `tag = 0x5354414D`, `i` = course index, `j` = rep.
+
+The engine seed is `(key >> 33) & 0x7fffffff`. The gate draw (which slot gets which gate) is a Fisher-Yates
+shuffle driven by SplitMix64 from the same key. Neither depends on the comps or the arm, so every comp pair sees the
+same seeds and gate draws: differences between cells are paired. `Comp::slots` orders Runaways first, so the
+Runaway-to-Front counterfactual (`with_runaway_as_front`) changes the last Runaway slot (index R-1) and nothing else,
+gate included (slot 0 only when R = 1). Popularity is an independent seeded permutation (tag `POPU`), not the gate.
+
+**Event-level pairing (A5-02).** The game draws every random event from one shared stream, so a change to one runner
+(for example removing its Runaway skill) shifts which draw every later event gets, for every runner. Paired seeds
+therefore pair races, not events. Two analysis tools, neither of them the game:
+
+- `rng_mode: per_horse` runs any `races`/`matches` block with one stream per horse (seeded from the race seed, the
+  horse and a salt). Every draw happens inside some horse's update (tested: zero draws outside one); a change to one
+  horse leaves the other horses' streams alone. Default is `shared` (the game, bit-exact with replays).
+- `rng_interventions {reps, variants}` (DESIGN P2): per-horse mode, each race run as is (variant 0) and `variants`
+  more times with only the Runaway horses' streams re-salted. Output `rng_intervention_runners.csv`
+  (`...,rep,variant,...`): winner flips across variants come from Runaway draws and their knock-on effects.
+
+An independent-seed sensitivity rerun is a second run with another `base_seed`.
+
+**Events (A5-13).** `races: {reps, events: true}` also writes `race_events.csv`
+(`arm,course,comp_a,comp_b,rep,race_key,team,slot,style,kind,skill_id,start,end`): every runner's mode spans
+(`pace_up`, `pace_down`, `pace_up_ex`, `speed_up`, `overtake`, `spot_struggle`, `duel`, `rushed`, `blocked`,
+`downhill`, `conserve_power`) and skill effects (`skill` with its id). RNG draw indices are not exported.
+
+**P1 counterfactuals (A5-03).** `counterfactuals {reps, kinds}` runs every open-arm race cell holding a Runaway once per
+kind with the same key: `base`; `skill_only` = each Runaway slot's exact input minus skill 202051 (tested: nothing else
+differs; the engine then runs it as a plain Front Runner); `front_build` = the configured Front build in the slot.
+Output `counterfactual_runners.csv`. The third P1 counterfactual (best legal non-Runaway alternative) is a
+character-level choice and comes from the draft sim.
+
+Output is byte-identical for any `--threads` (tested).
+
+## Commands
+
+```sh
+cargo build --release --bin draft5v5
+B=target/release/draft5v5
+$B plan    configs/draft5v5/smoke.json                     # counts only
+$B run     configs/draft5v5/smoke.json --out out/smoke --smoke [--spot-entry 5]
+$B stamina configs/draft5v5/smoke.json --out out/stamina   # per course x style stamina thresholds
+```
+
+`run` refuses without `--smoke` (capped at 50,000 races) or `--prereg-tag TAG`. Main runs pass the frozen design
+tag (`prereg-v1`), which goes into every file header.
+
+## Output files
+
+Every CSV starts with `# key=value` metadata lines (engine commit and dirty flag, data label and file hashes, era,
+spot struggle gaps, rules, seed scheme, config hash, design tag), then one header row. Read with
+`pandas.read_csv(path, comment="#")`. The run directory also holds `config.json` (the exact config) and
+`provenance.txt`.
+
+| File | One row per | Key columns |
+|---|---|---|
+| `race_runners.csv` | runner per single race | `arm, course, course_set_id, comp_a, comp_b, rep, race_key, seed` + runner columns |
+| `race_summary.csv` | (arm, course, comp_a, comp_b) | harness's own aggregates, to check against |
+| `match_runners.csv` | runner per match race | `arm, comp_a, comp_b, match, race_no, course, course_set_id, race_key, seed` + runner columns |
+| `matches.csv` | match | `races_played, points_a, points_b, winner (A/B/draw), reached_target` |
+| `match_summary.csv` | (arm, comp_a, comp_b) | harness's own aggregates |
+| `stamina.csv` | (course, style) | lowest stamina meeting the target share, or `none` |
+
+Runner columns: `team` (A/B), `slot` (0-9), `style` (runaway/front/pace/late/end), `engine_oonige` (1 if the engine
+ran it as Runaway), `gate` (1-10), `place` (1-10), `points`, `finish_time` (scaled, s), `hp_at_goal`, `max_hp`,
+`hp_empty` (ran out of HP), `last_spurt_result` (engine flag: 1 full spurt, 2 spurt at a reduced plan, 4/8 none),
+`full_spurt` (= result 1), `spot_struggle_count`, `spot_struggle_time` (s), `rushed_time` (s), `start_delay` (s).
+
+Comp codes: `R{n}F{n}P{n}L{n}E{n}` = Runaway, Front, Pace, Late, End counts.
+
+### Recomputing the headline numbers
+
+Everything in the summaries can be recomputed from the runner files alone:
+
+- race team points: sum `points` by (`arm, course, comp_a, comp_b, rep`) and `team`; always 7 per race;
+- `p_first_a`: share of races whose `place == 1` runner is on team A;
+- Runaway marginal value: for a comp X with a Runaway, `points_a(X, Y) - points_a(X', Y)` where X' is X with one R
+  turned into F, matched on (`arm, course, comp_b, rep`) (same `race_key`);
+- matches: sum points per (`arm, comp_a, comp_b, match, race_no`), accumulate in `race_no` order; the match ends
+  at the first race where a team reaches 25, so no race rows exist after that one.
+
+`summaries_recompute_from_raw_rows` in `src/draft/tests.rs` does this in Rust as a check.
+
+## Stamina solver
+
+For each course and style: the lowest stamina on `min, min+step, ..., max` at which at least `target_share` of that
+style's runners reach full spurt (`last_spurt_result == 1`) without running out of HP. The field is `field` for both
+teams (a style missing from it replaces team A's slot 0); runners of the tested style get the candidate stamina,
+everyone else `others_stamina`. Paste the results into the builds' `stamina_by_course`.
+
+## Full draft sim (`draft5v5 draft`)
+
+`src/draft/draftsim.rs`, example config `configs/draft5v5/draft_smoke.json` (placeholder roster and builds).
+
+```sh
+$B draft-plan configs/draft5v5/draft_smoke.json
+$B draft      configs/draft5v5/draft_smoke.json --out out/draft --smoke
+```
+
+Each match: goddess draw, tiebreaker, map picks and vetoes, Uma pre-bans, snake picks, Uma vetoes, final picks, a
+fixed 5-of-6 lineup with one build per Uma for the whole match, then races until a team reaches 25.
+
+Rules, with source:
+
+| Rule | Setting | Source |
+|---|---|---|
+| Umas per team / players | 6 / 5, one benched for the whole match | author; Drafter settings screenshot |
+| Duplicates | none: an outfit banned, picked or vetoed is gone for both teams; other outfits of the same character stay draftable | author ("Allow duplicates" off; outfits are different Umas, 2026-12-15) |
+| Runaway | only Umas with a `runaway` build can run it; ban arm runs them as Fronts without the skill | author |
+| Pre-bans | format arms: `2ban` = 2 each, 2-1-2-1 (ranked default, S3 API `preBanOrder`); `3ban` = 3 each, 2-1-1-2-2-1 snake. The snake is a **deliberate design choice** (author, 2026-12-15): the Nov 22-24 three-ban test recorded in the Drafter API used 2-1-2-1-2-1 | author + screenshot; Drafter API audit 2026-12-15 |
+| Picks | snake 1-2-2-1-1-2-2-1-1-2, then one veto each (1 then 2), then final picks 2-1-1-2 | uma.guide; final order: author 2026-12-15 |
+| Map picks / vetoes | 4 picks each alternating from Team 1, then Team 1 vetoes one of Team 2's picks, then Team 2 one of Team 1's | author's draft-review screenshot 2026-12-15 |
+| Map limits | max 3 Dirt and max 2 per distance category, per team over its own picks | author 2026-12-15 (screenshot shows a team with 3 middles under Arabian) |
+| Goddess | one per match, drawn once at the start, equal odds Barb / Arabian / Turk | author 2026-12-15 |
+| Barb | every race Sunny and Firm | uma.guide |
+| Arabian | `map_rules.arabian`: default `dirt_instead_of_distance` = only the tiebreaker's own category is raised, for both teams: a Dirt tiebreaker gives Dirt cap 4 and no distance change, a turf one +1 to its distance category. `distance_only` and `distance_and_dirt` stay as sensitivity switches (A5-11) | Drafter client code (Codex API audit 2026-12-15) |
+| Tiebreaker draw | `tiebreaker_weights`: default = the client's `excludeDirtSprint: true` (Dirt <= 1400 m never drawn) and `dirtWeight: 0.5` (other Dirt maps half weight); Turk candidates are drawn the same way without replacement. Uniform sensitivity: `{"exclude_dirt_sprint": false, "dirt_weight": 1.0}`. The server's history balancing is not modelled | Drafter client defaults (audit); server side **unverified** |
+| Turk | three tiebreaker candidates, each team bans one blind, tiebreaker drawn from the rest | uma.guide |
+| Race order | T1 pick 1, T2 pick 1, T1 pick 2, ... tiebreaker last | author 2026-12-15 |
+| Team 1 | `first_side: coin_flip` (default): seeded coin flip per (matchup, match), the same in every arm and format; Team 1 always picks first. `alternate` is a variance-reduction option | author 2026-12-15 |
+| Conditions | `conditions`: each map's season, weather and ground per match drawn from weighted rows (same in every arm); empty = fixed per map. The Global configs use the client's draw: season uniform; weather given season (Spring 40/20/40/0, Summer 60/20/20/0, Fall 40/40/20/0, Winter 20/20/0/60 for Sunny/Cloudy/Rainy/Snowy); ground given weather (Sunny and Cloudy 50 Firm/50 Good, Rainy 50 Soft/50 Heavy, Snowy 50 Good/50 Soft), as 24 joint rows. Barb then sets Sunny and Firm and keeps the season. Engine ground codes 1-4 = Firm/Good/Soft/Heavy (checked against `_groundModifierParamTurf/Dirt`) | Drafter client code (audit); 18 non-Barb sampled S3 matches match it within 2 points |
+| Roster | `roster_model` label in provenance: every player owns every Uma and build (no ownership model, A5-04). The roster is per outfit (card_id, 119 Drafter IDs): each outfit is its own Uma, so two outfits of one character can both be drafted, and bans, picks and value-table fields are unique per outfit. Each Runaway Uma has one outfit, so a match holds at most 4 Runaways | ownership: **assumption**, not checkable from the API; per-outfit: author 2026-12-15 + audit |
+
+All of these are config (`formats`, `goddesses`, `draft`, `map_rules`).
+
+Drafters (`policies`): `uma: random` picks uniformly among legal moves (the no-strategy baseline); `uma: greedy`
+values each Uma by its best allowed style summed over the match's maps, from a calibration table
+(`value_table.csv`: mean points per race of each Uma-style on each map, split by how many other Runaways ran, from
+`races_per_map` races of random distinct Umas). Greedy bans and picks the highest-valued available Uma, vetoes the
+opponent's highest-valued pick and chooses the lineup (bench and styles) that maximises summed value, counting the
+opponent's Runaways from the opponent's own predicted lineup under its declared policy (A5-08). Ties go to a seeded
+tie key, never to list order (Runaway sorts first in style order, A5-07); `draft_matches.csv` counts ties per match.
+The table keeps other-Runaway counts 0..9 apart; a sparse cell falls back to the pooled 3+ cells (for k >= 3), then
+the (variant, map) mean, then 0.7, and `value_sources.csv` counts each source (A5-06). Map preferences for
+`pro_runaway`/`anti_runaway` come from one reference table, the first arm without the ban, in every arm
+(`map_reference: common`, A5-05); `own_arm` makes them adaptive per arm, to be reported apart. `map: random`,
+`pro_runaway` (pick maps where the best Runaway gains most over the average non-Runaway, veto the reverse) or
+`anti_runaway`. Greedy is a heuristic, not an equilibrium: it shows whether Runaway gets picked or banned under a
+plain value rule, and the composition grid stays the tool for equilibrium questions.
+
+Outputs: `value_table.csv`, `draft_actions.csv` (every draft step), `draft_runners.csv` (runner rows, with `uma`),
+`draft_matches.csv` (goddess, maps, lineups, Runaway counts, result), `draft_summary.csv`. Seeds: draft decisions
+use `race_key(base_seed, 0x44524654, matchup, match)`, races `race_key(base_seed, 0x44525243, match, race-1)`, value
+table `race_key(base_seed, 0x56414C55, map, rep)`; all independent of arm and format, so arms are paired.
+
+## GM build templates from race logs (D6)
+
+`python3 -I tools/gm_templates.py <logs_dir> <out_dir>` reads saved-race JSON logs (the files
+`compare` reads), drops re-saved duplicates and 18-runner races, leaves out empty-slot fillers
+(card 0, all stats 1000), and writes `gm_races.csv`, `gm_builds.csv` (no trainer names),
+`gm_roster.json` (draft-sim roster entries: median stats, modal aptitudes, skills held by at
+least half the builds, per Uma and style, with `_n` = builds behind it) and
+`gm_style_templates.json` (pooled per style and distance band). `_n` must be removed, and Umas
+with thin logs filled from the pooled templates, before the roster goes into a config.
+
+First run (Sean's GM Races folder, Dec 1-14 2026): 474 files, 466 unique races (464 with 10
+runners), 4,616 real runner builds, 64 Umas, 90 Uma-style builds. Only 11 races hold a
+Runaway (one each, all Daitaku Helios, Dec 4-5); none hold 2 or more. 246 races have 3+ Front
+Runners. `compare --corpus` on all 466: 447 bit-exact; 4 panic on course 11504 (no
+courseeventparam in the data); 15 diverge, 14 of them saved on Dec 14 (from frame 1, which
+points at a game change that day) and 1 by one HP point late in the race.
+
+Data limitation (red-team R-10): the Runaway ban was on in ranked, so Runaways could only be
+played in Cluegi Clash. Multi-Runaway validation therefore needs Cluegi Clash logs, or custom
+casual rooms with the ban turned off. Ranked GM logs cannot supply it.
+
+## Map pool and Runaway Umas (Sean, 2026-12-15)
+
+Map pool: every map in the Drafter pool, which Sean says is every Global course.
+`configs/draft5v5/global_map_pool.json` lists 104 course sets: every course on GameTora's 14
+Global tracks (10 JRA + Ooi, Kawasaki, Funabashi, Morioka) that has at least one race in the
+2026-12-02 Global master data (68 turf, 36 dirt). Each entry carries its Uma Drafter map ID (`drafter_id`); all 104
+match the Drafter ranked pool in the Codex API audit (2026-12-15) one to one. Longchamp is left out (not a GameTora Global
+track). Every course in Sean's GM logs is in the list. Morioka dirt 2000 (11504) has no
+courseeventparam in the engine data, so 103 can run today (it is in the Drafter pool). Weather, ground and season here
+are placeholders; draft configs draw them per match.
+
+Runaway-capable Umas on Global: the Runaway skill comes from a career event, not a support
+card. Global data has cards for Silence Suzuka, Daitaku Helios, Mejiro Palmer and Twin Turbo.
+Tap Dance City and Katsuragi Ace get it in JP but have no Global card yet. GM logs give a
+Runaway build only for Helios (11 races); Suzuka has a Front build (159); Palmer and Turbo
+are absent and use the pooled Front template.
+
+## Running a main grid (pre-registration guard, A5-01)
+
+`--prereg-tag prereg-v<N>` needs `prereg/prereg-v<N>.json` in this repository: `{tag, design_repo, design_commit (40
+hex), configs: {file: fnv1a64 hex}}`. The run refuses unless the config's hash is listed. An option value may not
+start with `-` (so `--prereg-tag --smoke` fails), `--smoke` and `--prereg-tag` exclude each other, and `--out` must be
+new or empty. Provenance records the commit and dirty flag the binary was built from (`build.rs`), the commit checked
+out at run time, the executable hash and a hash over every file in the data directory.
+
+## Global configs
+
+- `configs/draft5v5/global_roster.json` (`tools/build_roster.py`): 119 outfits (75 characters), 247 builds, from the
+  Drafter outfit list `configs/draft5v5/drafter_umas.json` (Codex API audit). Per outfit and style: the GM template of
+  that outfit (3+ logged builds), else of the character, else the pooled GM template when the outfit's base aptitude
+  is B or better. Skills are made the outfit's own (its unique skill, no other outfit's unique or outfit-bound
+  skills). Runaway (Suzuka, Helios, Palmer, Turbo) = the outfit's Front build plus skill 202051. Daiichi Ruby
+  (108501) is newer than the engine data: its unique skill 100851 is unknown to the engine and is dropped.
+- `configs/draft5v5/draft_global.json`: 103 runnable maps, that roster, the client's condition draw, both arms and formats,
+  three matchups, 2,000 matches and 2,000 value-table races per map (580k races; sizes are placeholders until the
+  pre-registration fixes them). `draft_global_smoke.json` is the same at smoke size.
+
+## Not yet decided (DESIGN.md)
+
+Before main runs, DESIGN.md needs: sample sizes; the stamina estimand and the handling of infeasible Runaway builds
+(A5-09/10: runner-level share with race-clustered uncertainty, or race-level); whether builds get per-distance stamina
+(the roster uses one build per Uma and style on every map); the skill-kit rule (GM-log skills held by half the
+builds, or Hakuraku); and the multi-Runaway replay gate.

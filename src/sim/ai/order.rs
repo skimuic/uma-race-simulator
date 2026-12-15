@@ -33,7 +33,15 @@ pub struct Standings {
 impl Standings {
     /// All horses in index order.
     pub fn new(n: usize) -> Self {
-        Standings { horse_array_by_order: (0..n).map(|horse| CurOrderInfo { horse, distance: 0.0 }).collect(), ..Default::default() }
+        Standings {
+            horse_array_by_order: (0..n)
+                .map(|horse| CurOrderInfo {
+                    horse,
+                    distance: 0.0,
+                })
+                .collect(),
+            ..Default::default()
+        }
     }
 }
 
@@ -135,11 +143,21 @@ pub struct OrderChangeCounter {
 
 impl OrderChangeCounter {
     pub fn new_up(num_race_horse: i32, count_cool_down_time: f32) -> Self {
-        OrderChangeCounter { is_up: true, num_race_horse, count_cool_down_time, ..Default::default() }
+        OrderChangeCounter {
+            is_up: true,
+            num_race_horse,
+            count_cool_down_time,
+            ..Default::default()
+        }
     }
 
     pub fn new_down(num_race_horse: i32, count_cool_down_time: f32) -> Self {
-        OrderChangeCounter { is_up: false, num_race_horse, count_cool_down_time, ..Default::default() }
+        OrderChangeCounter {
+            is_up: false,
+            num_race_horse,
+            count_cool_down_time,
+            ..Default::default()
+        }
     }
 }
 
@@ -179,12 +197,19 @@ fn update_order_change_count(race: &mut Race, i: usize) {
     let h = &mut race.horses[i];
     h.order_change_counter_up.is_order_change_per_frame = false;
     h.order_change_counter_down.is_order_change_per_frame = false;
-    let Some((is_up, target)) = target else { return };
+    let Some((is_up, target)) = target else {
+        return;
+    };
     let target = target as usize;
     let is_last_spurt = last_spurt::is_last_spurt(h);
-    let (phase, cur_corner, distance, is_final_corner) = (h.phase as i32, h.cur_corner, h.distance, h.is_final_corner);
+    let (phase, cur_corner, distance, is_final_corner) =
+        (h.phase as i32, h.cur_corner, h.distance, h.is_final_corner);
     let s = &mut race.field.standings;
-    let counter = if is_up { &mut h.order_change_counter_up } else { &mut h.order_change_counter_down };
+    let counter = if is_up {
+        &mut h.order_change_counter_up
+    } else {
+        &mut h.order_change_counter_down
+    };
     if s.tick < counter.count_target_ready_tick[target] {
         return;
     }
@@ -252,16 +277,36 @@ mod tests {
         crate::sim::ai::refresh_live(&mut race);
         calc_horse_order(&mut race, 0.0666);
         let c = &race.horses[0].order_change_counter_up;
-        assert_eq!((race.horses[0].cur_order, c.change_count_phase_start, c.count_target_ready_tick[1]), (0, 1, 1 + cool_down_ticks(6.0)));
+        assert_eq!(
+            (
+                race.horses[0].cur_order,
+                c.change_count_phase_start,
+                c.count_target_ready_tick[1]
+            ),
+            (0, 1, 1 + cool_down_ticks(6.0))
+        );
         assert_eq!(cool_down_ticks(6.0), 91); // 6 / 0.0666 = 90.09: the 91st tick reaches 0
-        assert_eq!(race.horses[0].overtake_target_have_no_order_up_continue_time, 0.0);
-        assert_eq!(race.horses[1].order_change_counter_down.change_count_phase_start, 1);
+        assert_eq!(
+            race.horses[0].overtake_target_have_no_order_up_continue_time,
+            0.0
+        );
+        assert_eq!(
+            race.horses[1]
+                .order_change_counter_down
+                .change_count_phase_start,
+            1
+        );
         race.horses[0].distance = 19.0;
         crate::sim::ai::refresh_live(&mut race);
         calc_horse_order(&mut race, 0.0666);
         race.horses[0].distance = 22.0;
         crate::sim::ai::refresh_live(&mut race);
         calc_horse_order(&mut race, 0.0666);
-        assert_eq!(race.horses[0].order_change_counter_up.change_count_phase_start, 1);
+        assert_eq!(
+            race.horses[0]
+                .order_change_counter_up
+                .change_count_phase_start,
+            1
+        );
     }
 }

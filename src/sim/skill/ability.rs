@@ -1,12 +1,12 @@
 //! Skill abilities: an ability's effect applied as modifiers on its targets, and additional activations.
 
+use crate::data::SkillAbilityData;
 use crate::sim::defs::SkillModifierParam;
 use crate::sim::race::Race;
 use crate::sim::skill::SkillDetailRef;
 use crate::sim::skill::modifier::{SkillParamModifier, SkillParamModifierKind};
 use crate::sim::skill::target::{self, SkillTarget};
 use crate::sim::skill::value::{self, AbilityValue};
-use crate::data::SkillAbilityData;
 
 #[derive(Clone, Copy, Debug)]
 pub struct ModifierHandle {
@@ -22,9 +22,15 @@ pub enum SkillAbilityAdditionalActivate {
     #[default]
     Null,
     /// Type 1: one per frame the horse gains a position.
-    OrderUp { additional_activate_max_count: i32, additional_activate_count: i32 },
+    OrderUp {
+        additional_activate_max_count: i32,
+        additional_activate_count: i32,
+    },
     /// Types 2, 3: one per other skill detail the horse activated since the last update.
-    ActivateAnySkill { additional_activate_max_count: i32, additional_activate_count: i32 },
+    ActivateAnySkill {
+        additional_activate_max_count: i32,
+        additional_activate_count: i32,
+    },
 }
 
 /// One effect slot of a skill detail (empty slots are `None` in `SkillDetail::abilities`).
@@ -42,19 +48,51 @@ pub struct SkillAbility {
 }
 
 fn additional_activate_max_count(race: &Race, t: i32) -> i32 {
-    race.data.param.Skill.AdditionalActivateAbilityMaxCountArray.iter().find(|x| x.AdditionalActivateType == t).map_or(0, |x| x.AdditionalActivateMaxCount)
+    race.data
+        .param
+        .Skill
+        .AdditionalActivateAbilityMaxCountArray
+        .iter()
+        .find(|x| x.AdditionalActivateType == t)
+        .map_or(0, |x| x.AdditionalActivateMaxCount)
 }
 
 impl SkillAbility {
     /// No RNG calls: random values draw per activation.
-    pub fn new(race: &mut Race, r: SkillDetailRef, level: i32, m: &SkillAbilityData, target: SkillTarget) -> SkillAbility {
+    pub fn new(
+        race: &mut Race,
+        r: SkillDetailRef,
+        level: i32,
+        m: &SkillAbilityData,
+        target: SkillTarget,
+    ) -> SkillAbility {
         let value = m.float_ability_value as f32 * 0.0001;
-        let v = value::apply_level_to_value(race.data, level, m.ability_type, value, m.ability_value_level_usage);
-        let calc = value::AbilityValue::new(race, r.horse, m.ability_value_usage, v, level, m.ability_type, m.ability_value_level_usage);
+        let v = value::apply_level_to_value(
+            race.data,
+            level,
+            m.ability_type,
+            value,
+            m.ability_value_level_usage,
+        );
+        let calc = value::AbilityValue::new(
+            race,
+            r.horse,
+            m.ability_value_usage,
+            v,
+            level,
+            m.ability_type,
+            m.ability_value_level_usage,
+        );
         let t = m.additional_activate_type;
         let ability_additional_activate = match t {
-            1 => SkillAbilityAdditionalActivate::OrderUp { additional_activate_max_count: additional_activate_max_count(race, 1), additional_activate_count: 0 },
-            2 | 3 => SkillAbilityAdditionalActivate::ActivateAnySkill { additional_activate_max_count: additional_activate_max_count(race, t), additional_activate_count: 0 },
+            1 => SkillAbilityAdditionalActivate::OrderUp {
+                additional_activate_max_count: additional_activate_max_count(race, 1),
+                additional_activate_count: 0,
+            },
+            2 | 3 => SkillAbilityAdditionalActivate::ActivateAnySkill {
+                additional_activate_max_count: additional_activate_max_count(race, t),
+                additional_activate_count: 0,
+            },
             _ => SkillAbilityAdditionalActivate::Null,
         };
         SkillAbility {
@@ -77,31 +115,86 @@ fn is_muted(race: &Race, r: SkillDetailRef) -> bool {
 }
 
 fn ability_mut<'r>(race: &'r mut Race, r: SkillDetailRef, ability: usize) -> &'r mut SkillAbility {
-    race.horses[r.horse].skill_manager.skills[r.skill].details[r.detail].abilities[ability].as_mut().expect("empty ability slot has no state")
+    race.horses[r.horse].skill_manager.skills[r.skill].details[r.detail].abilities[ability]
+        .as_mut()
+        .expect("empty ability slot has no state")
 }
 
-fn push_modifier(race: &mut Race, r: SkillDetailRef, ability: usize, h: usize, t: SkillModifierParam, mk: impl FnOnce(u64) -> SkillParamModifier) {
+fn push_modifier(
+    race: &mut Race,
+    r: SkillDetailRef,
+    ability: usize,
+    h: usize,
+    t: SkillModifierParam,
+    mk: impl FnOnce(u64) -> SkillParamModifier,
+) {
     let id = race.next_modifier_id;
     race.next_modifier_id += 1;
-    race.horses[h].skill_modifier_receiver.add_modifier(t, mk(id));
-    ability_mut(race, r, ability).modifiers.push(ModifierHandle { horse: h, param: t, id });
+    race.horses[h]
+        .skill_modifier_receiver
+        .add_modifier(t, mk(id));
+    ability_mut(race, r, ability)
+        .modifiers
+        .push(ModifierHandle {
+            horse: h,
+            param: t,
+            id,
+        });
 }
 
-fn add_param(race: &mut Race, r: SkillDetailRef, ability: usize, h: usize, t: SkillModifierParam, v: f32, time: f32) {
-    push_modifier(race, r, ability, h, t, |id| SkillParamModifier::new_timed(id, SkillParamModifierKind::Add, v, time));
+fn add_param(
+    race: &mut Race,
+    r: SkillDetailRef,
+    ability: usize,
+    h: usize,
+    t: SkillModifierParam,
+    v: f32,
+    time: f32,
+) {
+    push_modifier(race, r, ability, h, t, |id| {
+        SkillParamModifier::new_timed(id, SkillParamModifierKind::Add, v, time)
+    });
 }
 
 /// Also used for bool params, with `v` = 1.0.
-fn set_param(race: &mut Race, r: SkillDetailRef, ability: usize, h: usize, t: SkillModifierParam, v: f32, time: f32) {
-    push_modifier(race, r, ability, h, t, |id| SkillParamModifier::new_timed(id, SkillParamModifierKind::Set, v, time));
+fn set_param(
+    race: &mut Race,
+    r: SkillDetailRef,
+    ability: usize,
+    h: usize,
+    t: SkillModifierParam,
+    v: f32,
+    time: f32,
+) {
+    push_modifier(race, r, ability, h, t, |id| {
+        SkillParamModifier::new_timed(id, SkillParamModifierKind::Set, v, time)
+    });
 }
 
-fn add_param_one_time(race: &mut Race, r: SkillDetailRef, ability: usize, h: usize, t: SkillModifierParam, v: f32) {
-    push_modifier(race, r, ability, h, t, |id| SkillParamModifier::new_one_time(id, SkillParamModifierKind::Add, v));
+fn add_param_one_time(
+    race: &mut Race,
+    r: SkillDetailRef,
+    ability: usize,
+    h: usize,
+    t: SkillModifierParam,
+    v: f32,
+) {
+    push_modifier(race, r, ability, h, t, |id| {
+        SkillParamModifier::new_one_time(id, SkillParamModifierKind::Add, v)
+    });
 }
 
-fn set_param_one_time(race: &mut Race, r: SkillDetailRef, ability: usize, h: usize, t: SkillModifierParam, v: f32) {
-    push_modifier(race, r, ability, h, t, |id| SkillParamModifier::new_one_time(id, SkillParamModifierKind::Set, v));
+fn set_param_one_time(
+    race: &mut Race,
+    r: SkillDetailRef,
+    ability: usize,
+    h: usize,
+    t: SkillModifierParam,
+    v: f32,
+) {
+    push_modifier(race, r, ability, h, t, |id| {
+        SkillParamModifier::new_one_time(id, SkillParamModifierKind::Set, v)
+    });
 }
 
 /// Order: targets (may draw RNG), value (may draw RNG), the additional-activate gate, then the effects.
@@ -119,7 +212,12 @@ pub fn activate(race: &mut Race, r: SkillDetailRef, ability: usize, is_additiona
 }
 
 /// Split from `activate` so it can be unit-tested with fixed targets.
-fn activate_after_targets(race: &mut Race, r: SkillDetailRef, ability: usize, is_additional_activate: bool) {
+fn activate_after_targets(
+    race: &mut Race,
+    r: SkillDetailRef,
+    ability: usize,
+    is_additional_activate: bool,
+) {
     let v = value::ability_value(race, r, ability);
     let ab = ability_mut(race, r, ability);
     ab.ability_value_on_activate = v;
@@ -158,7 +256,14 @@ fn activate_after_targets(race: &mut Race, r: SkillDetailRef, ability: usize, is
                 let hp = race.horses[h].max_hp * v;
                 add_param_one_time(race, r, ability, h, P::Hp, hp);
             }
-            10 => set_param_one_time(race, r, ability, h, P::StartDelayScale, if v < 0.0 { 0.0 } else { v }),
+            10 => set_param_one_time(
+                race,
+                r,
+                ability,
+                h,
+                P::StartDelayScale,
+                if v < 0.0 { 0.0 } else { v },
+            ),
             11 => set_param(race, r, ability, h, P::ForceOvertakeIn, 1.0, time),
             12 => set_param(race, r, ability, h, P::ForceOvertakeOut, 1.0, time),
             13 => set_param_one_time(race, r, ability, h, P::TemptationEndTime, v),
@@ -174,7 +279,15 @@ fn activate_after_targets(race: &mut Race, r: SkillDetailRef, ability: usize, is
                 set_param_one_time(race, r, ability, h, P::StartDelayFix, v);
             }
             21 => add_param(race, r, ability, h, P::CurrentSpeed, v, time),
-            22 => add_param(race, r, ability, h, P::CurrentSpeedWithNaturalDeceleration, v, time),
+            22 => add_param(
+                race,
+                r,
+                ability,
+                h,
+                P::CurrentSpeedWithNaturalDeceleration,
+                v,
+                time,
+            ),
             27 => add_param(race, r, ability, h, P::TargetSpeed, v, time),
             28 => {
                 add_param(race, r, ability, h, P::LaneMoveSpeed, v, time);
@@ -195,7 +308,11 @@ fn activate_after_targets(race: &mut Race, r: SkillDetailRef, ability: usize, is
             35 => add_param(race, r, ability, h, P::TargetLane, v, time),
             36 | 37 => {
                 race.horses[h].skill_manager.has_random_activate = true;
-                let p = if ability_type == 36 { P::ActivateRandomNormalAndRareSkill } else { P::ActivateRandomRareSkill };
+                let p = if ability_type == 36 {
+                    P::ActivateRandomNormalAndRareSkill
+                } else {
+                    P::ActivateRandomRareSkill
+                };
                 set_param_one_time(race, r, ability, h, p, v);
             }
             38 => set_param(race, r, ability, h, P::DebuffCancel, 1.0, time),
@@ -211,10 +328,17 @@ pub fn stop(race: &mut Race, r: SkillDetailRef, ability: usize) {
     ab.additional_activate_count = 0;
 }
 
-pub fn add_ability_time(race: &mut Race, r: SkillDetailRef, ability: usize, additional_ability_time: f32) {
+pub fn add_ability_time(
+    race: &mut Race,
+    r: SkillDetailRef,
+    ability: usize,
+    additional_ability_time: f32,
+) {
     let handles = std::mem::take(&mut ability_mut(race, r, ability).modifiers);
     for m in &handles {
-        race.horses[m.horse].skill_modifier_receiver.add_ability_time(m.param, m.id, additional_ability_time);
+        race.horses[m.horse]
+            .skill_modifier_receiver
+            .add_ability_time(m.param, m.id, additional_ability_time);
     }
     ability_mut(race, r, ability).modifiers = handles;
 }
@@ -226,10 +350,15 @@ pub fn calc_additional_activate_count(race: &mut Race, r: SkillDetailRef, abilit
     let skill_id = owner.skill_manager.skills[r.skill].id;
     let prev = &owner.skill_manager.prev_activated_details;
     let prev_count = prev.len() as i32;
-    let prev_has_self = prev.iter().any(|d| race.horses[d.horse].skill_manager.skills[d.skill].id == skill_id);
+    let prev_has_self = prev
+        .iter()
+        .any(|d| race.horses[d.horse].skill_manager.skills[d.skill].id == skill_id);
     match &mut ability_mut(race, r, ability).ability_additional_activate {
         SkillAbilityAdditionalActivate::Null => 0,
-        SkillAbilityAdditionalActivate::OrderUp { additional_activate_max_count: max, additional_activate_count: count } => {
+        SkillAbilityAdditionalActivate::OrderUp {
+            additional_activate_max_count: max,
+            additional_activate_count: count,
+        } => {
             if gained_position && *count < *max {
                 *count += 1;
                 1
@@ -237,12 +366,19 @@ pub fn calc_additional_activate_count(race: &mut Race, r: SkillDetailRef, abilit
                 0
             }
         }
-        SkillAbilityAdditionalActivate::ActivateAnySkill { additional_activate_max_count: max, additional_activate_count: count } => {
+        SkillAbilityAdditionalActivate::ActivateAnySkill {
+            additional_activate_max_count: max,
+            additional_activate_count: count,
+        } => {
             let mut remain = *max - *count;
             if remain < 1 || prev_count < 1 {
                 return 0;
             }
-            let n = if prev_has_self { prev_count - 1 } else { prev_count };
+            let n = if prev_has_self {
+                prev_count - 1
+            } else {
+                prev_count
+            };
             if n < remain {
                 remain = n;
             }
@@ -258,14 +394,36 @@ mod tests {
     use crate::sim::test_util::{input, skill_race};
     use SkillModifierParam as P;
 
-    const R: SkillDetailRef = SkillDetailRef { horse: 0, skill: 0, detail: 0 };
+    const R: SkillDetailRef = SkillDetailRef {
+        horse: 0,
+        skill: 0,
+        detail: 0,
+    };
 
     fn ab_data(ability_type: i32, value: i32, usage: i32, additional: i32) -> SkillAbilityData {
-        SkillAbilityData { ability_type, ability_value_usage: usage, additional_activate_type: additional, ability_value_level_usage: 1, float_ability_value: value, target_type: 1, target_value: 0 }
+        SkillAbilityData {
+            ability_type,
+            ability_value_usage: usage,
+            additional_activate_type: additional,
+            ability_value_level_usage: 1,
+            float_ability_value: value,
+            target_type: 1,
+            target_value: 0,
+        }
     }
 
-    fn install(race: &mut Race, m: &SkillAbilityData, level: i32, targets: Vec<usize>, left_time: f32) {
-        let target = SkillTarget { target_type: 1, targets, ..Default::default() };
+    fn install(
+        race: &mut Race,
+        m: &SkillAbilityData,
+        level: i32,
+        targets: Vec<usize>,
+        left_time: f32,
+    ) {
+        let target = SkillTarget {
+            target_type: 1,
+            targets,
+            ..Default::default()
+        };
         let ab = SkillAbility::new(race, R, level, m, target);
         let d = &mut race.horses[0].skill_manager.skills[0].details[0];
         d.abilities = vec![Some(ab)];
@@ -273,7 +431,9 @@ mod tests {
     }
 
     fn ab<'r>(race: &'r Race) -> &'r SkillAbility {
-        race.horses[0].skill_manager.skills[0].details[0].abilities[0].as_ref().unwrap()
+        race.horses[0].skill_manager.skills[0].details[0].abilities[0]
+            .as_ref()
+            .unwrap()
     }
 
     #[test]
@@ -283,12 +443,21 @@ mod tests {
         // TargetSpeed 0.35 at level 5, level usage Normal: 1.1f * 0.35f = 0.385f
         install(&mut race, &ab_data(27, 3500, 1, 0), 5, vec![0], 2.4);
         assert_eq!(ab(&race).ability_value_with_usage.ability_value, 0.385f32);
-        assert!(matches!(ab(&race).ability_additional_activate, SkillAbilityAdditionalActivate::Null));
+        assert!(matches!(
+            ab(&race).ability_additional_activate,
+            SkillAbilityAdditionalActivate::Null
+        ));
         for (t, max) in [(1, 3), (2, 3), (3, 2)] {
             install(&mut race, &ab_data(27, 3500, 1, t), 1, vec![0], 2.4);
             let got = match ab(&race).ability_additional_activate {
-                SkillAbilityAdditionalActivate::OrderUp { additional_activate_max_count, .. } if t == 1 => additional_activate_max_count,
-                SkillAbilityAdditionalActivate::ActivateAnySkill { additional_activate_max_count, .. } if t != 1 => additional_activate_max_count,
+                SkillAbilityAdditionalActivate::OrderUp {
+                    additional_activate_max_count,
+                    ..
+                } if t == 1 => additional_activate_max_count,
+                SkillAbilityAdditionalActivate::ActivateAnySkill {
+                    additional_activate_max_count,
+                    ..
+                } if t != 1 => additional_activate_max_count,
                 _ => panic!("wrong additional-activate class for type {t}"),
             };
             assert_eq!(got, max);
@@ -303,7 +472,12 @@ mod tests {
         activate_after_targets(&mut race, R, 0, false);
         assert_eq!(ab(&race).ability_value_on_activate, 0.35f32);
         for h in 0..2 {
-            assert_eq!(race.horses[h].skill_modifier_receiver.apply_modifier(P::TargetSpeed, 0.0), 0.35f32);
+            assert_eq!(
+                race.horses[h]
+                    .skill_modifier_receiver
+                    .apply_modifier(P::TargetSpeed, 0.0),
+                0.35f32
+            );
         }
         assert_eq!(ab(&race).modifiers.len(), 2);
         assert_eq!(ab(&race).additional_activate_count, 0);
@@ -313,13 +487,26 @@ mod tests {
         assert_eq!(m.time, 1.0f32 + 2.4f32);
         stop(&mut race, R, 0);
         assert!(ab(&race).modifiers.is_empty());
-        assert!(race.horses[1].skill_modifier_receiver.has_modifier(P::TargetSpeed));
+        assert!(
+            race.horses[1]
+                .skill_modifier_receiver
+                .has_modifier(P::TargetSpeed)
+        );
         // Additional-type abilities: nothing on the normal activation (value still evaluated), applied on an additional activation.
         install(&mut race, &ab_data(31, 2000, 1, 1), 1, vec![0], 3.0);
         activate_after_targets(&mut race, R, 0, false);
-        assert!(!race.horses[0].skill_modifier_receiver.has_modifier(P::Accel));
+        assert!(
+            !race.horses[0]
+                .skill_modifier_receiver
+                .has_modifier(P::Accel)
+        );
         activate_after_targets(&mut race, R, 0, true);
-        assert_eq!(race.horses[0].skill_modifier_receiver.apply_modifier(P::Accel, 0.0), 0.19999999f32); // (f32)2000 * 0.0001f (numpy)
+        assert_eq!(
+            race.horses[0]
+                .skill_modifier_receiver
+                .apply_modifier(P::Accel, 0.0),
+            0.19999999f32
+        ); // (f32)2000 * 0.0001f (numpy)
         assert_eq!(ab(&race).additional_activate_count, 1);
     }
 
@@ -332,8 +519,19 @@ mod tests {
         race.horses[0].max_hp = 1000.0;
         install(&mut race, &ab_data(9, 150, 1, 0), 1, vec![0], 0.0);
         activate_after_targets(&mut race, R, 0, false);
-        assert_eq!(rec(&race).apply_modifier(P::Hp, 0.0), 1000.0f32 * (150 as f32 * 0.0001));
-        assert!(rec(&race).modifier.iter().find(|(k, _)| *k == P::Hp).unwrap().1[0].is_one_time);
+        assert_eq!(
+            rec(&race).apply_modifier(P::Hp, 0.0),
+            1000.0f32 * (150 as f32 * 0.0001)
+        );
+        assert!(
+            rec(&race)
+                .modifier
+                .iter()
+                .find(|(k, _)| *k == P::Hp)
+                .unwrap()
+                .1[0]
+                .is_one_time
+        );
         // StartDash: negative clamped to 0, one-time Set
         install(&mut race, &ab_data(10, -5000, 1, 0), 1, vec![0], 0.0);
         activate_after_targets(&mut race, R, 0, false);
@@ -349,7 +547,15 @@ mod tests {
         activate_after_targets(&mut race, R, 0, false);
         let r = rec(&race);
         assert_eq!(r.apply_modifier(P::StartDelayFix, 0.0), 0.79999995f32); // (f32)8000 * 0.0001f
-        assert_eq!(r.modifier.iter().find(|(k, _)| *k == P::StartDelayFix).unwrap().1.len(), 1);
+        assert_eq!(
+            r.modifier
+                .iter()
+                .find(|(k, _)| *k == P::StartDelayFix)
+                .unwrap()
+                .1
+                .len(),
+            1
+        );
         // LaneMoveSpeed > 0 also sets TargetSpeedOnMoveLane; DebuffCancel-style bools are Set 1.0
         install(&mut race, &ab_data(28, 200, 1, 0), 1, vec![0], 1.5);
         activate_after_targets(&mut race, R, 0, false);
@@ -369,12 +575,20 @@ mod tests {
         // OrderUp: 1 per order-up frame, max 3
         install(&mut race, &ab_data(27, 3500, 1, 1), 1, vec![0], 2.0);
         assert_eq!(calc_additional_activate_count(&mut race, R, 0), 0);
-        race.horses[0].order_change_counter_up.is_order_change_per_frame = true;
-        let n: i32 = (0..5).map(|_| calc_additional_activate_count(&mut race, R, 0)).sum();
+        race.horses[0]
+            .order_change_counter_up
+            .is_order_change_per_frame = true;
+        let n: i32 = (0..5)
+            .map(|_| calc_additional_activate_count(&mut race, R, 0))
+            .sum();
         assert_eq!(n, 3);
         // ActivateAnySkill (type 3, max 2): other recently activated details, minus one if this skill is among them
         install(&mut race, &ab_data(27, 3500, 1, 3), 1, vec![0], 2.0);
-        let sr = |skill| SkillDetailRef { horse: 0, skill, detail: 0 };
+        let sr = |skill| SkillDetailRef {
+            horse: 0,
+            skill,
+            detail: 0,
+        };
         race.horses[0].skill_manager.prev_activated_details = vec![sr(0)];
         assert_eq!(calc_additional_activate_count(&mut race, R, 0), 0);
         race.horses[0].skill_manager.prev_activated_details = vec![sr(0), sr(1)];
@@ -383,5 +597,4 @@ mod tests {
         assert_eq!(calc_additional_activate_count(&mut race, R, 0), 1); // capped by max - count
         assert_eq!(calc_additional_activate_count(&mut race, R, 0), 0);
     }
-
 }

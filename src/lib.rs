@@ -2,6 +2,7 @@
 
 pub mod api;
 pub mod data;
+pub mod draft;
 pub mod replay;
 pub mod rng;
 pub mod sim;

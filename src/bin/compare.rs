@@ -34,9 +34,13 @@ struct ResultCmp {
 fn cmp_results(sim: &uma_race_sim::api::SimOutput, rep: &replay::Replay) -> ResultCmp {
     let pairs = || sim.results.iter().zip(&rep.results);
     ResultCmp {
-        order: sim.results.len() == rep.results.len() && pairs().all(|(s, r)| s.finish_order == r.finish_order),
-        winner: sim.results.iter().position(|r| r.finish_order == 0) == rep.results.iter().position(|r| r.finish_order == 0),
-        max_dt: pairs().map(|(s, r)| (s.finish_time_raw - r.finish_time_raw).abs()).fold(0.0, f32::max),
+        order: sim.results.len() == rep.results.len()
+            && pairs().all(|(s, r)| s.finish_order == r.finish_order),
+        winner: sim.results.iter().position(|r| r.finish_order == 0)
+            == rep.results.iter().position(|r| r.finish_order == 0),
+        max_dt: pairs()
+            .map(|(s, r)| (s.finish_time_raw - r.finish_time_raw).abs())
+            .fold(0.0, f32::max),
         frames: rep.frames.len(),
     }
 }
@@ -70,26 +74,53 @@ struct SpurtCmp {
 /// HP there, extrapolated from the two frames before it (+0.5 for the integer truncation), must cover
 /// `need_per_m` (input-derived, `need_hp_per_m`) times the remaining distance less the 60 m goal buffer.
 /// The final-leg speed is no use: 1 s frames, skills, slopes and blocking hide the 0.1 m/s speed steps.
-fn spurt_hp(frames: &[replay::ReplayFrame], res: &replay::ReplayResult, h: usize, goal: f32, end_start: f32, need_per_m: f32) -> SpurtHp {
+fn spurt_hp(
+    frames: &[replay::ReplayFrame],
+    res: &replay::ReplayResult,
+    h: usize,
+    goal: f32,
+    end_start: f32,
+    need_per_m: f32,
+) -> SpurtHp {
     let start = res.last_spurt_start_distance;
-    let before = |d: f32| frames.iter().map(|f| f.horses[h]).filter(move |x| x.distance < d);
+    let before = |d: f32| {
+        frames
+            .iter()
+            .map(|f| f.horses[h])
+            .filter(move |x| x.distance < d)
+    };
     let hp_at_start = match before(start).collect::<Vec<_>>()[..] {
-        [.., a, b] => b.hp as f32 + (b.hp as f32 - a.hp as f32) / (b.distance - a.distance) * (start - b.distance),
+        [.., a, b] => {
+            b.hp as f32
+                + (b.hp as f32 - a.hp as f32) / (b.distance - a.distance) * (start - b.distance)
+        }
         [.., b] => b.hp as f32,
         [] => 0.0,
     };
-    let finish = frames.iter().map(|f| f.horses[h]).find(|x| x.distance >= goal).unwrap_or(frames[frames.len() - 1].horses[h]);
+    let finish = frames
+        .iter()
+        .map(|f| f.horses[h])
+        .find(|x| x.distance >= goal)
+        .unwrap_or(frames[frames.len() - 1].horses[h]);
     SpurtHp {
         start,
         // A 1/15 s step at < 26 m/s moves < 1.75 m.
-        full: start >= end_start && start < end_start + 3.5 && hp_at_start + 0.5 >= need_per_m * (goal - start - 60.0).max(0.0),
+        full: start >= end_start
+            && start < end_start + 3.5
+            && hp_at_start + 0.5 >= need_per_m * (goal - start - 60.0).max(0.0),
         hp_goal: finish.hp,
         hp_out: before(goal).any(|x| x.hp == 0) || finish.hp == 0,
     }
 }
 
 /// Truth per horse: (full spurt, HP out, need HP per m at max spurt speed).
-fn spurt_cmp(q: &replay::Replay, rep: &replay::Replay, truth: &[(bool, bool, f32)], goal: f32, end_start: f32) -> Vec<SpurtCmp> {
+fn spurt_cmp(
+    q: &replay::Replay,
+    rep: &replay::Replay,
+    truth: &[(bool, bool, f32)],
+    goal: f32,
+    end_start: f32,
+) -> Vec<SpurtCmp> {
     if q.results.len() != rep.results.len() || q.horse_num != rep.horse_num {
         return Vec::new();
     }
@@ -107,7 +138,9 @@ fn spurt_cmp(q: &replay::Replay, rep: &replay::Replay, truth: &[(bool, bool, f32
 /// unlimited HP (the "HP covers it" path, no RNG draw) gives the max speed, then `calc_need_hp(v, 1 m)`.
 /// Run on the finished race; the stats are the race-long ones.
 fn need_hp_per_m(r: &mut uma_race_sim::sim::race::Race, i: usize) -> f32 {
-    use uma_race_sim::sim::{defs::Phase, physics::hp, physics::last_spurt, physics::speed, physics::stats};
+    use uma_race_sim::sim::{
+        defs::Phase, physics::hp, physics::last_spurt, physics::speed, physics::stats,
+    };
     let h = &r.horses[i];
     let p = last_spurt::LastSpurtCalcParam {
         cur_distance: r.info.phase_distances.phase_end_start_distance,
@@ -125,10 +158,23 @@ fn need_hp_per_m(r: &mut uma_race_sim::sim::race::Race, i: usize) -> f32 {
     let mut calc = last_spurt::LastSpurt::new(r, r.info.base_speed);
     calc.calc_param = p;
     last_spurt::calc_last_spurt(r, &mut calc);
-    hp::calc_need_hp(r, p.race_base_speed, p.ground_modifier_multi_hp_sub, Phase::End, p.guts, calc.last_spurt_target_speed, 1.0)
+    hp::calc_need_hp(
+        r,
+        p.race_base_speed,
+        p.ground_modifier_multi_hp_sub,
+        Phase::End,
+        p.guts,
+        calc.last_spurt_target_speed,
+        1.0,
+    )
 }
 
-fn run(path: &Path, data_dir: &Path, cache: &mut HashMap<DataEra, GameData>, verbose: bool) -> Outcome {
+fn run(
+    path: &Path,
+    data_dir: &Path,
+    cache: &mut HashMap<DataEra, GameData>,
+    verbose: bool,
+) -> Outcome {
     let (input, rep, date) = match corpus::load_race(path) {
         Ok(x) => x,
         Err(e) => return Outcome::LoadError(e),
@@ -150,7 +196,13 @@ fn run(path: &Path, data_dir: &Path, cache: &mut HashMap<DataEra, GameData>, ver
     if verbose {
         println!(
             "{}\n  date {date} era {:?} seed {} course {} horses {} replay frames {} events {}",
-            path.display(), era, input.random_seed, input.course_set_id, input.horses.len(), rep.frames.len(), rep.events.len()
+            path.display(),
+            era,
+            input.random_seed,
+            input.course_set_id,
+            input.horses.len(),
+            rep.frames.len(),
+            rep.events.len()
         );
     }
     // = sim::simulate, keeping the internals the spurt/HP report validates against.
@@ -162,42 +214,87 @@ fn run(path: &Path, data_dir: &Path, cache: &mut HashMap<DataEra, GameData>, ver
             .map(|i| {
                 let need = need_hp_per_m(&mut r, i);
                 let h = &r.horses[i];
-                (h.ai.last_spurt_calc_result == last_spurt_calc_result::TRUE_EXCEED_NEED_MAX_HP, h.is_hp_empty_on_race, need)
+                (
+                    h.ai.last_spurt_calc_result == last_spurt_calc_result::TRUE_EXCEED_NEED_MAX_HP,
+                    h.is_hp_empty_on_race,
+                    need,
+                )
             })
             .collect();
         let pc = r.info.phase_distances;
-        (record::into_output(r), truth, pc.course_distance, pc.phase_end_start_distance)
+        (
+            record::into_output(r),
+            truth,
+            pc.course_distance,
+            pc.phase_end_start_distance,
+        )
     };
     let (sim, truth, goal, end_start) = match catch_unwind(AssertUnwindSafe(run_sim)) {
         Ok(s) => s,
         Err(p) => {
-            let msg = p.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| p.downcast_ref::<String>().cloned());
+            let msg = p
+                .downcast_ref::<&str>()
+                .map(|s| s.to_string())
+                .or_else(|| p.downcast_ref::<String>().cloned());
             return Outcome::Panicked(msg.unwrap_or_else(|| "panic".into()));
         }
     };
     if verbose {
-        println!("  sim frames {} events {}", sim.frames.len(), sim.events.len());
+        println!(
+            "  sim frames {} events {}",
+            sim.frames.len(),
+            sim.events.len()
+        );
     }
     // COMPARE_DUMP=a..b (or a): print sim vs replay frames a..b per horse (replay value only where it differs).
     if let (true, Ok(r)) = (verbose, std::env::var("COMPARE_DUMP")) {
-        let (a, b) = r.split_once("..").map_or_else(|| (r.clone(), r.clone()), |(a, b)| (a.into(), b.into()));
+        let (a, b) = r
+            .split_once("..")
+            .map_or_else(|| (r.clone(), r.clone()), |(a, b)| (a.into(), b.into()));
         let q = replay::quantize(&sim);
         for k in a.parse().unwrap_or(0)..=b.parse().unwrap_or(0) {
-            let (Some(x), Some(y)) = (q.frames.get(k), rep.frames.get(k)) else { break };
+            let (Some(x), Some(y)) = (q.frames.get(k), rep.frames.get(k)) else {
+                break;
+            };
             println!("frame {k} t={}", y.time);
             for (h, (s, r)) in x.horses.iter().zip(&y.horses).enumerate() {
                 let mark = if s == r { "" } else { "  <-- replay " };
                 let raw = &sim.frames[k].horses[h]; // unquantized speed / HP (e.g. how far an HP point is from flipping)
-                println!("  {h} {:?} {:?} {:?} {:?} {:?} {:?}{mark}{}   raw v {} hp {}", s.distance, s.lane_position, s.speed, s.hp, s.temptation_mode, s.block_front_horse_index,
-                    if s == r { String::new() } else { format!("{:?} {:?} {:?} {:?} {:?} {:?}", r.distance, r.lane_position, r.speed, r.hp, r.temptation_mode, r.block_front_horse_index) },
-                    raw.speed, raw.hp);
+                println!(
+                    "  {h} {:?} {:?} {:?} {:?} {:?} {:?}{mark}{}   raw v {} hp {}",
+                    s.distance,
+                    s.lane_position,
+                    s.speed,
+                    s.hp,
+                    s.temptation_mode,
+                    s.block_front_horse_index,
+                    if s == r {
+                        String::new()
+                    } else {
+                        format!(
+                            "{:?} {:?} {:?} {:?} {:?} {:?}",
+                            r.distance,
+                            r.lane_position,
+                            r.speed,
+                            r.hp,
+                            r.temptation_mode,
+                            r.block_front_horse_index
+                        )
+                    },
+                    raw.speed,
+                    raw.hp
+                );
             }
         }
     }
     // COMPARE_EVENTS=1: print sim and replay events (time, kind, params); e.g. `| sort -k2 -n` to interleave.
     if verbose && std::env::var("COMPARE_EVENTS").is_ok() {
-        sim.events.iter().for_each(|e| println!("sim    {:.4} k{} {:?}", e.time, e.kind, e.params));
-        rep.events.iter().for_each(|e| println!("replay {:.4} k{} {:?}", e.time, e.kind, e.params));
+        sim.events
+            .iter()
+            .for_each(|e| println!("sim    {:.4} k{} {:?}", e.time, e.kind, e.params));
+        rep.events
+            .iter()
+            .for_each(|e| println!("replay {:.4} k{} {:?}", e.time, e.kind, e.params));
     }
     // COMPARE_RESULTS=1: print sim vs replay result records.
     if verbose && std::env::var("COMPARE_RESULTS").is_ok() {
@@ -207,20 +304,45 @@ fn run(path: &Path, data_dir: &Path, cache: &mut HashMap<DataEra, GameData>, ver
         }
     }
     // COMPARE_EV=k: print the sim and replay events of kind k ("time:horse"), also in corpus mode.
-    if let Some(k) = std::env::var("COMPARE_EV").ok().and_then(|k| k.parse::<u8>().ok()) {
+    if let Some(k) = std::env::var("COMPARE_EV")
+        .ok()
+        .and_then(|k| k.parse::<u8>().ok())
+    {
         let ev = |es: &[uma_race_sim::api::Event]| {
-            es.iter().filter(|e| e.kind == k).map(|e| format!("{}:{}", e.time, e.params.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("/"))).collect::<Vec<_>>().join(" ")
+            es.iter()
+                .filter(|e| e.kind == k)
+                .map(|e| {
+                    format!(
+                        "{}:{}",
+                        e.time,
+                        e.params
+                            .iter()
+                            .map(|p| p.to_string())
+                            .collect::<Vec<_>>()
+                            .join("/")
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
         };
         let (s, r) = (ev(&sim.events), ev(&rep.events));
         if !s.is_empty() || !r.is_empty() {
-            println!("EV{k} {} {}\n  sim {s}\n  rep {r}", if s == r { "SAME" } else { "DIFF" }, path.display());
+            println!(
+                "EV{k} {} {}\n  sim {s}\n  rep {r}",
+                if s == r { "SAME" } else { "DIFF" },
+                path.display()
+            );
         }
     }
     let mut q = replay::quantize(&sim);
     let spurt = spurt_cmp(&q, &rep, &truth, goal, end_start);
     // COMPARE_NO_HP=1: ignore the (truncated) HP column, to see the first position divergence.
     if std::env::var("COMPARE_NO_HP").is_ok() {
-        q.frames.iter_mut().chain(rep.frames.iter_mut()).flat_map(|f| f.horses.iter_mut()).for_each(|h| h.hp = 0);
+        q.frames
+            .iter_mut()
+            .chain(rep.frames.iter_mut())
+            .flat_map(|f| f.horses.iter_mut())
+            .for_each(|h| h.hp = 0);
     }
     match replay::diff_quantized(&q, &rep) {
         None => Outcome::Match(rep.frames.len(), spurt),
@@ -232,50 +354,115 @@ fn run(path: &Path, data_dir: &Path, cache: &mut HashMap<DataEra, GameData>, ver
 /// spurt-start and HP-at-goal errors.
 fn spurt_summary(spurts: &[(usize, usize, bool, SpurtCmp)], files: &[PathBuf]) {
     let pc = |a: usize, n: usize| 100.0 * a as f64 / n.max(1) as f64;
-    let q = |v: &[f32], p: f32| v.get(((v.len() as f32 - 1.0) * p) as usize).copied().unwrap_or(0.0);
+    let q = |v: &[f32], p: f32| {
+        v.get(((v.len() as f32 - 1.0) * p) as usize)
+            .copied()
+            .unwrap_or(0.0)
+    };
     let all: Vec<&SpurtCmp> = spurts.iter().map(|s| &s.3).collect();
     let n = all.len();
     let full_ok = all.iter().filter(|c| c.sim.full == c.truth_full).count();
     let out_ok = all.iter().filter(|c| c.sim.hp_out == c.truth_out).count();
     println!(
         "spurt/HP inference on sim frames vs sim internals, {n} horses: full spurt {full_ok} ({:.2}%), HP out {out_ok} ({:.2}%)",
-        pc(full_ok, n), pc(out_ok, n)
+        pc(full_ok, n),
+        pc(out_ok, n)
     );
     for (label, sel) in [("all", None), ("diverged races", Some(true))] {
-        let cs: Vec<&SpurtCmp> = spurts.iter().filter(|s| sel.is_none_or(|d| s.2 == d)).map(|s| &s.3).collect();
+        let cs: Vec<&SpurtCmp> = spurts
+            .iter()
+            .filter(|s| sel.is_none_or(|d| s.2 == d))
+            .map(|s| &s.3)
+            .collect();
         let n = cs.len();
-        let cnt = |f: &dyn Fn(&SpurtHp) -> bool| (cs.iter().filter(|c| f(&c.sim)).count(), cs.iter().filter(|c| f(&c.rep)).count());
+        let cnt = |f: &dyn Fn(&SpurtHp) -> bool| {
+            (
+                cs.iter().filter(|c| f(&c.sim)).count(),
+                cs.iter().filter(|c| f(&c.rep)).count(),
+            )
+        };
         let (fs, fr) = cnt(&|x| x.full);
         let (os, or) = cnt(&|x| x.hp_out);
         let full_same = cs.iter().filter(|c| c.sim.full == c.rep.full).count();
         let out_same = cs.iter().filter(|c| c.sim.hp_out == c.rep.hp_out).count();
-        let both: Vec<_> = cs.iter().filter(|c| c.sim.start > 0.0 && c.rep.start > 0.0).collect();
-        let no_spurt_diff = cs.iter().filter(|c| (c.sim.start > 0.0) != (c.rep.start > 0.0)).count();
-        let mut ds: Vec<f32> = both.iter().map(|c| (c.sim.start - c.rep.start).abs()).collect();
-        let mut dh: Vec<f32> = cs.iter().map(|c| (c.sim.hp_goal as f32 - c.rep.hp_goal as f32).abs()).collect();
+        let both: Vec<_> = cs
+            .iter()
+            .filter(|c| c.sim.start > 0.0 && c.rep.start > 0.0)
+            .collect();
+        let no_spurt_diff = cs
+            .iter()
+            .filter(|c| (c.sim.start > 0.0) != (c.rep.start > 0.0))
+            .count();
+        let mut ds: Vec<f32> = both
+            .iter()
+            .map(|c| (c.sim.start - c.rep.start).abs())
+            .collect();
+        let mut dh: Vec<f32> = cs
+            .iter()
+            .map(|c| (c.sim.hp_goal as f32 - c.rep.hp_goal as f32).abs())
+            .collect();
         ds.sort_by(f32::total_cmp);
         dh.sort_by(f32::total_cmp);
         println!(
             "spurt/HP sim vs replay, {label} ({n} horses): full spurt same {full_same} ({:.2}%; sim {fs} / replay {fr} full), HP out same {out_same} ({:.2}%; sim {os} / replay {or} out)",
-            pc(full_same, n), pc(out_same, n)
+            pc(full_same, n),
+            pc(out_same, n)
         );
         println!(
             "  spurt start |err| m p50 {:.3} p90 {:.3} max {:.3} (exact {} of {}; spurt vs none {no_spurt_diff}), HP at goal |err| p50 {} p90 {} max {} (exact {} of {n})",
-            q(&ds, 0.5), q(&ds, 0.9), q(&ds, 1.0), ds.iter().filter(|&&d| d == 0.0).count(), ds.len(),
-            q(&dh, 0.5), q(&dh, 0.9), q(&dh, 1.0), dh.iter().filter(|&&d| d == 0.0).count()
+            q(&ds, 0.5),
+            q(&ds, 0.9),
+            q(&ds, 1.0),
+            ds.iter().filter(|&&d| d == 0.0).count(),
+            ds.len(),
+            q(&dh, 0.5),
+            q(&dh, 0.9),
+            q(&dh, 1.0),
+            dh.iter().filter(|&&d| d == 0.0).count()
         );
     }
-    let Some(top) = std::env::var("COMPARE_SPURT").ok().and_then(|v| v.parse::<usize>().ok()) else { return };
+    let Some(top) = std::env::var("COMPARE_SPURT")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+    else {
+        return;
+    };
     let line = |(i, h, d, c): &(usize, usize, bool, SpurtCmp)| {
-        let x = |s: &SpurtHp| format!("full {} start {:.3} hp_goal {} out {}", s.full as u8, s.start, s.hp_goal, s.hp_out as u8);
-        format!("  {} h{h}{}: sim {} | replay {} | truth full {} out {}", files[*i].display(), if *d { "" } else { " (match)" }, x(&c.sim), x(&c.rep), c.truth_full as u8, c.truth_out as u8)
+        let x = |s: &SpurtHp| {
+            format!(
+                "full {} start {:.3} hp_goal {} out {}",
+                s.full as u8, s.start, s.hp_goal, s.hp_out as u8
+            )
+        };
+        format!(
+            "  {} h{h}{}: sim {} | replay {} | truth full {} out {}",
+            files[*i].display(),
+            if *d { "" } else { " (match)" },
+            x(&c.sim),
+            x(&c.rep),
+            c.truth_full as u8,
+            c.truth_out as u8
+        )
     };
     println!("full-spurt / HP-out disagreements (sim vs replay, or inference vs truth):");
-    spurts.iter()
-        .filter(|s| s.3.sim.full != s.3.rep.full || s.3.sim.hp_out != s.3.rep.hp_out || s.3.sim.full != s.3.truth_full || s.3.sim.hp_out != s.3.truth_out)
+    spurts
+        .iter()
+        .filter(|s| {
+            s.3.sim.full != s.3.rep.full
+                || s.3.sim.hp_out != s.3.rep.hp_out
+                || s.3.sim.full != s.3.truth_full
+                || s.3.sim.hp_out != s.3.truth_out
+        })
         .for_each(|s| println!("{}", line(s)));
-    let mut v: Vec<_> = spurts.iter().filter(|s| s.3.sim.start > 0.0 && s.3.rep.start > 0.0).collect();
-    v.sort_by(|a, b| (b.3.sim.start - b.3.rep.start).abs().total_cmp(&(a.3.sim.start - a.3.rep.start).abs()));
+    let mut v: Vec<_> = spurts
+        .iter()
+        .filter(|s| s.3.sim.start > 0.0 && s.3.rep.start > 0.0)
+        .collect();
+    v.sort_by(|a, b| {
+        (b.3.sim.start - b.3.rep.start)
+            .abs()
+            .total_cmp(&(a.3.sim.start - a.3.rep.start).abs())
+    });
     println!("worst spurt start errors:");
     v.iter().take(top).for_each(|s| println!("{}", line(s)));
     let mut v: Vec<_> = spurts.iter().collect();
@@ -292,21 +479,30 @@ fn main() {
             let data_dir = PathBuf::from(rest.first().map_or(DEFAULT_DATA_DIR, |s| s.as_str()));
             let files = corpus::race_files(Path::new(dir));
             // COMPARE_THREADS=n (default: all cores). Each thread keeps its own GameData cache.
-            let threads = std::env::var("COMPARE_THREADS").ok().and_then(|t| t.parse().ok())
+            let threads = std::env::var("COMPARE_THREADS")
+                .ok()
+                .and_then(|t| t.parse().ok())
                 .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()));
             let next = std::sync::atomic::AtomicUsize::new(0);
             let mut outcomes: Vec<(usize, Outcome)> = std::thread::scope(|sc| {
-                let workers: Vec<_> = (0..threads).map(|_| sc.spawn(|| {
-                    let mut cache = HashMap::new();
-                    let mut out = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        let Some(f) = files.get(i) else { break };
-                        out.push((i, run(f, &data_dir, &mut cache, false)));
-                    }
-                    out
-                })).collect();
-                workers.into_iter().flat_map(|w| w.join().unwrap()).collect()
+                let workers: Vec<_> = (0..threads)
+                    .map(|_| {
+                        sc.spawn(|| {
+                            let mut cache = HashMap::new();
+                            let mut out = Vec::new();
+                            loop {
+                                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                                let Some(f) = files.get(i) else { break };
+                                out.push((i, run(f, &data_dir, &mut cache, false)));
+                            }
+                            out
+                        })
+                    })
+                    .collect();
+                workers
+                    .into_iter()
+                    .flat_map(|w| w.join().unwrap())
+                    .collect()
             });
             outcomes.sort_by_key(|o| o.0);
             let (mut ok, mut div, mut panics, mut skipped) = (0, 0, 0, 0);
@@ -329,10 +525,20 @@ fn main() {
                     Outcome::Diverged(d, r, sp) => {
                         spurts.extend(sp.into_iter().enumerate().map(|(h, c)| (i, h, true, c)));
                         div += 1;
-                        println!("{}: {d}  [results: order {} winner {} max_dt {:.4}]", f.display(), r.order, r.winner, r.max_dt);
+                        println!(
+                            "{}: {d}  [results: order {} winner {} max_dt {:.4}]",
+                            f.display(),
+                            r.order,
+                            r.winner,
+                            r.max_dt
+                        );
                         first_frames.push(d.index);
                         // Frames matched: up to the first frame divergence, or all of them if only results/events differ.
-                        good += if d.section == replay::Section::Frames { d.index } else { r.frames };
+                        good += if d.section == replay::Section::Frames {
+                            d.index
+                        } else {
+                            r.frames
+                        };
                         total += r.frames;
                         same_order += r.order as usize;
                         same_winner += r.winner as usize;
@@ -351,17 +557,26 @@ fn main() {
             let median = first_frames.get(first_frames.len() / 2).copied();
             let sum: usize = first_frames.iter().sum();
             dts.sort_by(f32::total_cmp);
-            let pct = |q: f32| dts.get(((dts.len() as f32 - 1.0) * q) as usize).copied().unwrap_or(0.0);
+            let pct = |q: f32| {
+                dts.get(((dts.len() as f32 - 1.0) * q) as usize)
+                    .copied()
+                    .unwrap_or(0.0)
+            };
             let n = ok + div;
             println!(
                 "
 {} files: {ok} match, {div} diverge (median first index {median:?}, sum {sum}), {panics} panic, {skipped} skipped (no replay / load error)",
                 files.len()
             );
-            println!("frames matched before first divergence: {good} of {total} ({:.1}%)", 100.0 * good as f64 / total.max(1) as f64);
+            println!(
+                "frames matched before first divergence: {good} of {total} ({:.1}%)",
+                100.0 * good as f64 / total.max(1) as f64
+            );
             println!(
                 "results over {n} simulated: same finish order {same_order}, same winner {same_winner}, finish_time_raw max|dt| per race p50 {:.4} p90 {:.4} max {:.4}",
-                pct(0.5), pct(0.9), pct(1.0)
+                pct(0.5),
+                pct(0.9),
+                pct(1.0)
             );
             spurt_summary(&spurts, &files);
         }
@@ -371,7 +586,10 @@ fn main() {
                 Outcome::Match(..) => println!("MATCH: frames, results and events identical"),
                 Outcome::Diverged(d, r, _) => {
                     println!("FIRST DIVERGENCE: {d}");
-                    println!("results: same finish order {}, same winner {}, finish_time_raw max|dt| {:.4}", r.order, r.winner, r.max_dt);
+                    println!(
+                        "results: same finish order {}, same winner {}, finish_time_raw max|dt| {:.4}",
+                        r.order, r.winner, r.max_dt
+                    );
                 }
                 Outcome::Panicked(m) => {
                     println!("sim panicked: {m}");
@@ -384,7 +602,9 @@ fn main() {
             }
         }
         [] => {
-            eprintln!("usage: compare <saved race.json> [data_dir] | compare --corpus <dir> [data_dir]");
+            eprintln!(
+                "usage: compare <saved race.json> [data_dir] | compare --corpus <dir> [data_dir]"
+            );
             std::process::exit(1);
         }
     }

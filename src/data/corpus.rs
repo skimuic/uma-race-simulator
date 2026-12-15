@@ -22,18 +22,41 @@ enum EnumVal {
 fn enum_val(x: &EnumVal, k: &str, names: &[(&str, i32)]) -> Result<i32, String> {
     match x {
         EnumVal::Int(n) => Ok(*n),
-        EnumVal::Name(s) => names.iter().find(|(n, _)| n == s).map(|&(_, v)| v).ok_or_else(|| format!("{k}: unknown value {s:?}")),
+        EnumVal::Name(s) => names
+            .iter()
+            .find(|(n, _)| n == s)
+            .map(|&(_, v)| v)
+            .ok_or_else(|| format!("{k}: unknown value {s:?}")),
     }
 }
 
 const GROUND_CONDITION: &[(&str, i32)] = &[("Good", 1), ("Soft", 2), ("Hard", 3), ("Bad", 4)];
 const WEATHER: &[(&str, i32)] = &[("Sunny", 1), ("Cloudy", 2), ("Rainy", 3), ("Snow", 4)];
-const SEASON: &[(&str, i32)] = &[("Spring", 1), ("Summer", 2), ("Fall", 3), ("Winter", 4), ("CherryBlossom", 5)];
+const SEASON: &[(&str, i32)] = &[
+    ("Spring", 1),
+    ("Summer", 2),
+    ("Fall", 3),
+    ("Winter", 4),
+    ("CherryBlossom", 5),
+];
 const TIME: &[(&str, i32)] = &[("Morning", 1), ("Daytime", 2), ("Evening", 3), ("Night", 4)];
 const RACE_TYPE: &[(&str, i32)] = &[
-    ("None", 0), ("PvP", 1), ("Tutorial", 2), ("Story", 3), ("StoryCondition", 4), ("Champions", 5), ("Single", 6),
-    ("SingleModeScenarioTeamRace", 7), ("RoomMatch", 8), ("Practice", 9), ("Daily", 10), ("TeamBuilding", 11),
-    ("Legend", 12), ("ChallengeMatch", 13), ("TeamStadium", 14), ("Heroes", 16),
+    ("None", 0),
+    ("PvP", 1),
+    ("Tutorial", 2),
+    ("Story", 3),
+    ("StoryCondition", 4),
+    ("Champions", 5),
+    ("Single", 6),
+    ("SingleModeScenarioTeamRace", 7),
+    ("RoomMatch", 8),
+    ("Practice", 9),
+    ("Daily", 10),
+    ("TeamBuilding", 11),
+    ("Legend", 12),
+    ("ChallengeMatch", 13),
+    ("TeamStadium", 14),
+    ("Heroes", 16),
 ];
 
 #[derive(Deserialize)]
@@ -56,7 +79,11 @@ struct SaveFile<'a> {
     race_horse: Vec<SaveHorse>,
     #[serde(rename = "raceInstanceMaster", alias = "_raceInstanceMaster")]
     race_instance_master: RaceInstance,
-    #[serde(borrow, rename = "simDataBase64", alias = "<SimDataBase64>k__BackingField")]
+    #[serde(
+        borrow,
+        rename = "simDataBase64",
+        alias = "<SimDataBase64>k__BackingField"
+    )]
     sim_data_base64: Option<Cow<'a, str>>,
 }
 
@@ -140,10 +167,27 @@ fn horse(h: SaveHorse) -> HorseInput {
         wiz: r.wiz,
         running_style: r.running_style,
         motivation: r.motivation,
-        proper_distance: [r.proper_distance_short, r.proper_distance_mile, r.proper_distance_middle, r.proper_distance_long],
-        proper_running_style: [r.proper_running_style_nige, r.proper_running_style_senko, r.proper_running_style_sashi, r.proper_running_style_oikomi],
+        proper_distance: [
+            r.proper_distance_short,
+            r.proper_distance_mile,
+            r.proper_distance_middle,
+            r.proper_distance_long,
+        ],
+        proper_running_style: [
+            r.proper_running_style_nige,
+            r.proper_running_style_senko,
+            r.proper_running_style_sashi,
+            r.proper_running_style_oikomi,
+        ],
         proper_ground: [r.proper_ground_turf, r.proper_ground_dirt],
-        skills: r.skill_array.iter().map(|s| SkillInput { skill_id: s.skill_id, level: s.level }).collect(),
+        skills: r
+            .skill_array
+            .iter()
+            .map(|s| SkillInput {
+                skill_id: s.skill_id,
+                level: s.level,
+            })
+            .collect(),
         item_ids: r.item_id_array,
         team_id: r.team_id,
         popularity: r.popularity,
@@ -167,7 +211,11 @@ fn horse(h: SaveHorse) -> HorseInput {
 
 pub fn parse_race(json: &str) -> Result<(RaceInput, Replay), String> {
     let v: SaveFile = serde_json::from_str(json).map_err(|e| e.to_string())?;
-    let b64 = v.sim_data_base64.as_deref().filter(|s| !s.is_empty()).ok_or("no replay (simDataBase64)")?;
+    let b64 = v
+        .sim_data_base64
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .ok_or("no replay (simDataBase64)")?;
     let replay = replay::decode_base64(b64)?;
     let mut horses = Vec::with_capacity(v.race_horse.len());
     for (i, h) in v.race_horse.into_iter().enumerate() {
@@ -177,7 +225,11 @@ pub fn parse_race(json: &str) -> Result<(RaceInput, Replay), String> {
         horses.push(horse(h));
     }
     if replay.horse_num != horses.len() {
-        return Err(format!("replay has {} horses, save has {}", replay.horse_num, horses.len()));
+        return Err(format!(
+            "replay has {} horses, save has {}",
+            replay.horse_num,
+            horses.len()
+        ));
     }
     let input = RaceInput {
         random_seed: v.random_seed,
@@ -210,7 +262,9 @@ pub fn date_from_path(path: &Path) -> Result<String, String> {
 /// Every `.json` under `dir`, recursively, sorted.
 pub fn race_files(dir: &Path) -> Vec<PathBuf> {
     fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
-        let Ok(rd) = std::fs::read_dir(dir) else { return };
+        let Ok(rd) = std::fs::read_dir(dir) else {
+            return;
+        };
         for e in rd.flatten() {
             let p = e.path();
             if p.is_dir() {

@@ -1,8 +1,8 @@
 //! Lanes: the target-lane calculator and its strategies (Normal / Overtake / Fixed), force-in, and the lane move.
 
-use crate::sim::ai::{self, position_keep};
 use crate::sim::ai::around::{check_lane_space, is_enable_in_move, is_enable_out_move};
 use crate::sim::ai::overtake::{is_overtake, is_overtake_or_cool_down};
+use crate::sim::ai::{self, position_keep};
 use crate::sim::defs::{Phase, PositionKeepMode, SkillModifierParam};
 use crate::sim::horse::Horse;
 use crate::sim::race::Race;
@@ -87,7 +87,10 @@ fn calc_last_move_out_start_distance(race: &Race) -> f32 {
     let rate = race.data.param.LastMoveOutStartFinalCornerRate;
     match race.course.corners.iter().find(|c| c.is_final_corner) {
         // Evaluated in f64 as one expression.
-        Some(c) => ((c.end_distance as f64 - c.start_distance as f64) * rate as f64 + c.start_distance as f64) as f32,
+        Some(c) => {
+            ((c.end_distance as f64 - c.start_distance as f64) * rate as f64
+                + c.start_distance as f64) as f32
+        }
         None => -1.0,
     }
 }
@@ -100,7 +103,9 @@ fn clamp_lane(h: &Horse, v: f32) -> f32 {
 /// Updates the current lane calculator and takes its target lane.
 pub fn update_move_lane(race: &mut Race, i: usize) {
     let ai = &race.horses[i].ai;
-    if ai.active_lane_planner == ActiveLanePlanner::Race && matches!(ai.lane_planner, LanePlanner::Race(_)) {
+    if ai.active_lane_planner == ActiveLanePlanner::Race
+        && matches!(ai.lane_planner, LanePlanner::Race(_))
+    {
         update_lane_planner(race, i);
         if let LanePlanner::Race(c) = &race.horses[i].ai.lane_planner {
             race.horses[i].ai.target_lane = c.target_lane;
@@ -126,7 +131,11 @@ fn update_race_lane_planner(race: &mut Race, i: usize, calc: &mut RaceLanePlanne
         let h = &race.horses[i];
         let d = calc.target_lane - h.lane_distance;
         if !(0.027777778 > d && d > -0.027777778) {
-            let enabled = if d > 0.0 { is_enable_out_move(h) } else { is_enable_in_move(h) };
+            let enabled = if d > 0.0 {
+                is_enable_out_move(h)
+            } else {
+                is_enable_in_move(h)
+            };
             if enabled {
                 return;
             }
@@ -135,7 +144,10 @@ fn update_race_lane_planner(race: &mut Race, i: usize, calc: &mut RaceLanePlanne
     let h = &race.horses[i];
     calc.target_lane = clamp_lane(h, h.lane_distance);
     // Once past the start of the last move out, draw its lane.
-    if !calc.is_use_extra_move_checked && !(0.0 > calc.last_move_out_start_distance) && h.distance >= calc.last_move_out_start_distance {
+    if !calc.is_use_extra_move_checked
+        && !(0.0 > calc.last_move_out_start_distance)
+        && h.distance >= calc.last_move_out_start_distance
+    {
         calc.extra_move_lane = calc_move_out_lane(race, i);
         calc.is_use_extra_move_checked = true;
         calc.is_use_extra_move = true;
@@ -160,18 +172,30 @@ fn update_race_lane_planner(race: &mut Race, i: usize, calc: &mut RaceLanePlanne
 /// amount. One `GetRandom(0f, addRandom)`.
 fn calc_move_out_lane(race: &mut Race, i: usize) -> f32 {
     let p = &race.data.param;
-    let norm = if approximately(p.lastMoveOutLaneNormalizeVal, 0.0) { 0.2 } else { p.lastMoveOutLaneNormalizeVal };
+    let norm = if approximately(p.lastMoveOutLaneNormalizeVal, 0.0) {
+        0.2
+    } else {
+        p.lastMoveOutLaneNormalizeVal
+    };
     let (coef, add_r) = (p.lastMoveOutLaneCoef, p.lastMoveOutLaneAddRandom);
     let r = clamp01(race.horses[i].lane_distance / norm);
     let rnd = race.rng.random_float_range(0.0, add_r);
     let h = &race.horses[i];
     // Evaluated in f64 as one expression.
-    clamp((r as f64 * coef as f64 + rnd as f64) as f32, h.lane_distance_min, h.lane_distance_max)
+    clamp(
+        (r as f64 * coef as f64 + rnd as f64) as f32,
+        h.lane_distance_min,
+        h.lane_distance_max,
+    )
 }
 
 /// A skill pins the target lane.
 fn is_target_lane_fixed(h: &Horse) -> bool {
-    !approximately(h.skill_modifier_receiver.apply_modifier(SkillModifierParam::TargetLane, 0.0), 0.0)
+    !approximately(
+        h.skill_modifier_receiver
+            .apply_modifier(SkillModifierParam::TargetLane, 0.0),
+        0.0,
+    )
 }
 
 /// The next target lane under `strategy`. `calc` is horse `i`'s race calculator, taken out while it updates. No RNG calls.
@@ -230,7 +254,9 @@ fn search_normal(race: &Race, i: usize, calc: &RaceLanePlanner) -> f32 {
 
 /// Step toward the lane a skill pins.
 fn search_fixed(h: &Horse) -> f32 {
-    let v = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::TargetLane, 0.0);
+    let v = h
+        .skill_modifier_receiver
+        .apply_modifier(SkillModifierParam::TargetLane, 0.0);
     let lane = h.lane_distance;
     if lane > v {
         if is_enable_in_move(h) {
@@ -252,12 +278,18 @@ fn search_overtake(race: &Race, i: usize, calc: &RaceLanePlanner) -> f32 {
     // Candidates are scored as they are found: lowest |score| wins, first wins ties.
     let mut best = lane;
     let mut best_score = f32::MAX;
-    let f_in = h.skill_modifier_receiver.has_modifier(SkillModifierParam::ForceOvertakeIn);
-    let f_out = h.skill_modifier_receiver.has_modifier(SkillModifierParam::ForceOvertakeOut);
+    let f_in = h
+        .skill_modifier_receiver
+        .has_modifier(SkillModifierParam::ForceOvertakeIn);
+    let f_out = h
+        .skill_modifier_receiver
+        .has_modifier(SkillModifierParam::ForceOvertakeOut);
     let mut consider = |c: f32| {
         let gap = lane - c;
         // The Abs argument is one f64 expression.
-        let score = (((calc_lane_gap_coef_by_phase(race, h, gap) as f64 * gap as f64) * calc_lane_gap_coef_by_skill(f_in, f_out, gap) as f64) as f32).abs();
+        let score = (((calc_lane_gap_coef_by_phase(race, h, gap) as f64 * gap as f64)
+            * calc_lane_gap_coef_by_skill(f_in, f_out, gap) as f64) as f32)
+            .abs();
         if score < best_score && check_enable_move_lane(race, h, c) {
             best = c;
             best_score = score;
@@ -273,7 +305,9 @@ fn search_overtake(race: &Race, i: usize, calc: &RaceLanePlanner) -> f32 {
         *v = (live.distance[o], live.lane_distance[o]);
     }
     let vis = &vis[..vis_n];
-    let exists = |d_max: f32, l_min: f32, l_max: f32| check_horse_exist(vis, h.distance, d_max, l_min, l_max);
+    let exists = |d_max: f32, l_min: f32, l_max: f32| {
+        check_horse_exist(vis, h.distance, d_max, l_min, l_max)
+    };
     for &k in &h.ai.overtake_targets.targets {
         let o = h.ai.around_horses[k].info;
         if min_target_dist > live.distance[o] {
@@ -282,16 +316,32 @@ fn search_overtake(race: &Race, i: usize, calc: &RaceLanePlanner) -> f32 {
         let (in_edge, out_edge) = crowd_edge_horses(race, o);
         let in_lane = live.lane_distance[in_edge] - CROWD_LANE_OFFSET;
         let out_lane = live.lane_distance[out_edge] + CROWD_LANE_OFFSET;
-        if in_lane >= h.lane_distance_min && !exists(live.distance[in_edge] + 0.5, in_lane - BOX_HALF, in_lane + BOX_HALF) {
+        if in_lane >= h.lane_distance_min
+            && !exists(
+                live.distance[in_edge] + 0.5,
+                in_lane - BOX_HALF,
+                in_lane + BOX_HALF,
+            )
+        {
             consider(in_lane);
         }
-        if h.lane_distance_max >= out_lane && !exists(live.distance[out_edge] + 0.5, out_lane - BOX_HALF, out_lane + BOX_HALF) {
+        if h.lane_distance_max >= out_lane
+            && !exists(
+                live.distance[out_edge] + 0.5,
+                out_lane - BOX_HALF,
+                out_lane + BOX_HALF,
+            )
+        {
             consider(out_lane);
         }
     }
     // One extra candidate, independent of the targets.
     if h.phase <= Phase::MiddleRun && is_enable_in_move(h) && lane > HORSE_LANE {
-        if !exists(min_target_dist + 3.0, (lane - BOX_HALF) - HORSE_LANE, (lane + BOX_HALF) - HORSE_LANE) {
+        if !exists(
+            min_target_dist + 3.0,
+            (lane - BOX_HALF) - HORSE_LANE,
+            (lane + BOX_HALF) - HORSE_LANE,
+        ) {
             consider(lane - HORSE_LANE);
         }
     } else if !exists(min_target_dist + 3.0, lane - BOX_HALF, lane + BOX_HALF) {
@@ -299,7 +349,10 @@ fn search_overtake(race: &Race, i: usize, calc: &RaceLanePlanner) -> f32 {
     }
     // A further-out last-move-out or skill-pinned lane overrides a pick that is not inward.
     if calc.is_use_extra_move {
-        if best < lane || calc.extra_move_lane <= best || !check_enable_move_lane(race, h, calc.extra_move_lane) {
+        if best < lane
+            || calc.extra_move_lane <= best
+            || !check_enable_move_lane(race, h, calc.extra_move_lane)
+        {
             return best;
         }
         return calc.extra_move_lane;
@@ -308,7 +361,9 @@ fn search_overtake(race: &Race, i: usize, calc: &RaceLanePlanner) -> f32 {
         if best < lane {
             return best;
         }
-        let v = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::TargetLane, 0.0);
+        let v = h
+            .skill_modifier_receiver
+            .apply_modifier(SkillModifierParam::TargetLane, 0.0);
         if v <= best || !check_enable_move_lane(race, h, v) {
             return best;
         }
@@ -365,7 +420,8 @@ fn check_enable_move_lane(race: &Race, h: &Horse, c: f32) -> bool {
 
 /// Any of the visible horses' live (distance, lane) inside the box.
 fn check_horse_exist(vis: &[(f32, f32)], d_min: f32, d_max: f32, l_min: f32, l_max: f32) -> bool {
-    vis.iter().any(|&(d, l)| !(d_min > d) && !(d > d_max) && !(l_min > l) && !(l > l_max))
+    vis.iter()
+        .any(|&(d, l)| !(d_min > d) && !(d > d_max) && !(l_min > l) && !(l > l_max))
 }
 
 /// Horse `o`'s crowd neighbours inside (lane gap < 0) and outside (> 0), as bitmasks over horse indices. They
@@ -396,7 +452,10 @@ fn crowd_masks(race: &Race, o: usize) -> (u32, u32) {
 
 /// The horses at the inner and outer edges of the crowd around `start`.
 fn crowd_edge_horses(race: &Race, start: usize) -> (usize, usize) {
-    (crowd_edge_horse(race, start, true), crowd_edge_horse(race, start, false))
+    (
+        crowd_edge_horse(race, start, true),
+        crowd_edge_horse(race, start, false),
+    )
 }
 
 /// Repeatedly the furthest-in (out) crowd neighbour on that side. Gap filters use each horse's own scan; lane
@@ -428,7 +487,10 @@ fn crowd_edge_horse(race: &Race, mut start: usize, is_in: bool) -> usize {
 pub fn update_force_in_move(race: &mut Race, i: usize) {
     let threshold = race.data.param.forceInMoveLaneThreshold;
     let h = &race.horses[i];
-    let v = h.is_empty_in_move && h.phase < Phase::MiddleRun && !(threshold > h.lane_distance) && !is_enable_in_move(h);
+    let v = h.is_empty_in_move
+        && h.phase < Phase::MiddleRun
+        && !(threshold > h.lane_distance)
+        && !is_enable_in_move(h);
     race.horses[i].ai.is_force_in_move_enable = v;
 }
 
@@ -440,7 +502,9 @@ pub fn set_force_check_next_lane_one_time(race: &mut Race, i: usize, value: bool
             LanePlanner::Race(c) => c.is_force_check_next_lane_one_time = value,
             LanePlanner::Fixed(c) => c.is_force_check_next_lane_one_time = value,
         },
-        ActiveLanePlanner::AfterGoal => ai.after_goal_lane.is_force_check_next_lane_one_time = value,
+        ActiveLanePlanner::AfterGoal => {
+            ai.after_goal_lane.is_force_check_next_lane_one_time = value
+        }
     }
 }
 
@@ -456,14 +520,14 @@ pub fn move_lane(race: &mut Race, i: usize, dt: f32) {
         return;
     }
     let old_dir = h.move_lane_continue_direction;
-    h.move_lane_continue_direction = if prev <= target { crate::sim::defs::LaneDirection::Out } else { crate::sim::defs::LaneDirection::In };
+    h.move_lane_continue_direction = if prev <= target {
+        crate::sim::defs::LaneDirection::Out
+    } else {
+        crate::sim::defs::LaneDirection::In
+    };
     let speed = if h.is_finished && ai::is_over_run_speed_down_mode(h) {
         // After the goal the lane speed is literally `dt`.
-        if prev > target {
-            dt * -1.0
-        } else {
-            dt
-        }
+        if prev > target { dt * -1.0 } else { dt }
     } else {
         let s = calc_lane_move_speed(race, i, dt);
         if prev > target {
@@ -508,7 +572,9 @@ fn calc_lane_move_speed(race: &mut Race, i: usize, dt: f32) -> f32 {
     let first_move_lane_point = race.course.event_param.first_move_lane_point_distance;
     let h = &mut race.horses[i];
     let (base, add) = (p.laneMoveSpeedBase, p.laneMoveSpeedAdd);
-    let pow = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::Power, h.base_pow_adjusted);
+    let pow = h
+        .skill_modifier_receiver
+        .apply_modifier(SkillModifierParam::Power, h.base_pow_adjusted);
     let pow = clamp(pow, 1.0, 2000.0);
     let f = |x: f32| x as f64;
     // Each `target` statement is one f64 expression, rounded in between.
@@ -536,7 +602,9 @@ fn calc_lane_move_speed(race: &mut Race, i: usize, dt: f32) -> f32 {
     }
     cur = max(cur, 0.0);
     h.last_lane_move_speed = cur;
-    let v = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::LaneMoveSpeed, cur);
+    let v = h
+        .skill_modifier_receiver
+        .apply_modifier(SkillModifierParam::LaneMoveSpeed, cur);
     clamp(v, 0.0, 0.6)
 }
 
@@ -563,7 +631,17 @@ mod tests {
     }
 
     fn search_ot(race: &mut Race, targets: &[usize]) -> f32 {
-        let list = targets.iter().map(|&t| race.horses[0].ai.around_horses.iter().position(|a| a.info == t).unwrap()).collect();
+        let list = targets
+            .iter()
+            .map(|&t| {
+                race.horses[0]
+                    .ai
+                    .around_horses
+                    .iter()
+                    .position(|a| a.info == t)
+                    .unwrap()
+            })
+            .collect();
         race.horses[0].ai.overtake_targets.targets = list;
         let mut calc = RaceLanePlanner::default();
         search(race, 0, &mut calc, TargetLaneStrategy::Overtake)
@@ -590,12 +668,18 @@ mod tests {
         let mut race = setup(&[(100.0, 0.3), (105.0, 0.6)], Phase::End);
         assert_eq!(search_ot(&mut race, &[1]), 0.3);
         // Crowd: horse 2 just inside-ahead of the target extends the in-edge; horse 3 blocks the box straight ahead.
-        let mut race = setup(&[(100.0, 0.3), (105.0, 0.5), (106.0, 0.45), (102.0, 0.3)], Phase::End);
+        let mut race = setup(
+            &[(100.0, 0.3), (105.0, 0.5), (106.0, 0.45), (102.0, 0.3)],
+            Phase::End,
+        );
         assert_eq!(search_ot(&mut race, &[1]), 0.45 - CROWD_LANE_OFFSET);
         // Not overtaking and no cooldown: keep lane.
         let mut race = setup(&[(100.0, 0.3), (105.0, 0.3)], Phase::MiddleRun);
         let mut calc = RaceLanePlanner::default();
-        assert_eq!(search(&race, 0, &mut calc, TargetLaneStrategy::Overtake), 0.3);
+        assert_eq!(
+            search(&race, 0, &mut calc, TargetLaneStrategy::Overtake),
+            0.3
+        );
         // Lane space is respected.
         race.horses[0].ai.in_lane_space = 0.01;
         assert!(!check_enable_move_lane(&race, &race.horses[0], 0.25));
@@ -607,16 +691,28 @@ mod tests {
     fn normal_search() {
         let mut race = setup(&[(100.0, 0.3), (130.0, 0.9)], Phase::MiddleRun);
         let mut calc = RaceLanePlanner::default();
-        assert_eq!(search(&race, 0, &mut calc, TargetLaneStrategy::Normal), 0.3 - LANE_STEP);
+        assert_eq!(
+            search(&race, 0, &mut calc, TargetLaneStrategy::Normal),
+            0.3 - LANE_STEP
+        );
         calc.is_use_extra_move = true;
         calc.extra_move_lane = 0.55;
-        assert_eq!(search(&race, 0, &mut calc, TargetLaneStrategy::Normal), 0.3 + LANE_STEP);
+        assert_eq!(
+            search(&race, 0, &mut calc, TargetLaneStrategy::Normal),
+            0.3 + LANE_STEP
+        );
         race.horses[0].hp = 0.0;
         assert_eq!(search(&race, 0, &mut calc, TargetLaneStrategy::Normal), 0.3);
         // Middle phase, inside side-blocker 1 horse lane in: target = his lane + 2 horse lanes, step-limited.
         let mut race = setup(&[(100.0, 0.3), (100.5, 0.25)], Phase::MiddleRun);
         let mut calc = RaceLanePlanner::default();
-        assert_eq!(search(&race, 0, &mut calc, TargetLaneStrategy::Normal), min(0.25 + race.data.param.Block.SideBlockLaneGap, 0.3 + LANE_STEP));
+        assert_eq!(
+            search(&race, 0, &mut calc, TargetLaneStrategy::Normal),
+            min(
+                0.25 + race.data.param.Block.SideBlockLaneGap,
+                0.3 + LANE_STEP
+            )
+        );
         race.horses[0].phase = Phase::Start;
         assert_eq!(search(&race, 0, &mut calc, TargetLaneStrategy::Normal), 0.3);
     }
@@ -624,11 +720,16 @@ mod tests {
     #[test]
     fn race_update_last_move_out() {
         let mut race = setup(&[(100.0, 0.3)], Phase::End);
-        race.horses[0].ai.lane_planner =
-            LanePlanner::Race(RaceLanePlanner { last_move_out_start_distance: 50.0, target_lane: 0.3, ..Default::default() });
+        race.horses[0].ai.lane_planner = LanePlanner::Race(RaceLanePlanner {
+            last_move_out_start_distance: 50.0,
+            target_lane: 0.3,
+            ..Default::default()
+        });
         update_move_lane(&mut race, 0);
         assert_eq!(race.rng.draws(), 1); // the last-move-out lane draw
-        let LanePlanner::Race(c) = &race.horses[0].ai.lane_planner else { panic!() };
+        let LanePlanner::Race(c) = &race.horses[0].ai.lane_planner else {
+            panic!()
+        };
         assert!(c.is_use_extra_move_checked && c.is_use_extra_move);
         assert!((0.5..=0.6).contains(&c.extra_move_lane)); // clamp01(0.3 / 0.1) * 0.5 + [0, 0.1]
         assert_eq!(race.horses[0].ai.target_lane, 0.3 + LANE_STEP); // Normal: one step toward the extra lane
@@ -651,11 +752,15 @@ mod tests {
         race.horses[0].ai.target_lane = 0.25;
         move_lane(&mut race, 0, 0.0666);
         let s = 0.03f32 * 0.0666; // accel * dt (target 0.026 not reached)
-        let accel = race.data.param.laneMoveAccelMoveSpeedBaseCoef * race.data.param.laneMoveSpeedBase;
+        let accel =
+            race.data.param.laneMoveAccelMoveSpeedBaseCoef * race.data.param.laneMoveSpeedBase;
         assert_eq!(race.horses[0].last_lane_move_speed, accel * 0.0666 + 0.0);
         let spd = ((0.3f32 as f64 + 1.0) * -((accel * 0.0666) as f64)) as f32; // f64 expressions
         assert_eq!(race.horses[0].lane_move_speed, spd);
-        assert_eq!(race.horses[0].lane_distance, (0.0666f32 as f64 * spd as f64 + 0.3f32 as f64) as f32);
+        assert_eq!(
+            race.horses[0].lane_distance,
+            (0.0666f32 as f64 * spd as f64 + 0.3f32 as f64) as f32
+        );
         assert!((race.horses[0].last_lane_move_speed - s).abs() < 1e-9);
         assert_eq!(race.horses[0].prev_lane_distance, 0.3);
     }

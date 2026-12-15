@@ -25,12 +25,26 @@ pub struct SkillParamModifier {
 impl SkillParamModifier {
     /// Lasts `time` seconds; a negative time means forever.
     pub fn new_timed(id: u64, kind: SkillParamModifierKind, value: f32, time: f32) -> Self {
-        SkillParamModifier { id, kind, time, is_one_time: false, is_time_infinite: 0.0 > time, value }
+        SkillParamModifier {
+            id,
+            kind,
+            time,
+            is_one_time: false,
+            is_time_infinite: 0.0 > time,
+            value,
+        }
     }
 
     /// Expires on the next update.
     pub fn new_one_time(id: u64, kind: SkillParamModifierKind, value: f32) -> Self {
-        SkillParamModifier { id, kind, time: 0.0, is_one_time: true, is_time_infinite: false, value }
+        SkillParamModifier {
+            id,
+            kind,
+            time: 0.0,
+            is_one_time: true,
+            is_time_infinite: false,
+            value,
+        }
     }
 
     /// Advances the timer; true = expired.
@@ -152,7 +166,10 @@ impl SkillModifierReceiver {
             if self.modifier[k].1.is_empty() {
                 self.live &= !bit(t);
             }
-            self.safe = self.modifier[k].1.iter().fold(self.safe, |s, m| s.min(m.survives(dt)));
+            self.safe = self.modifier[k]
+                .1
+                .iter()
+                .fold(self.safe, |s, m| s.min(m.survives(dt)));
         }
     }
 
@@ -162,7 +179,10 @@ impl SkillModifierReceiver {
             return;
         }
         for (_, l) in &mut self.modifier {
-            for m in l.iter_mut().filter(|m| !m.is_time_infinite && !m.is_one_time) {
+            for m in l
+                .iter_mut()
+                .filter(|m| !m.is_time_infinite && !m.is_one_time)
+            {
                 for _ in 0..self.pending {
                     m.time = m.time - self.pending_dt;
                 }
@@ -219,9 +239,16 @@ impl SkillModifierReceiver {
 
     /// Extends modifier `id`. One that already left `modifier` (expired, cleared or handed back) no longer affects
     /// anything, so not finding it is a no-op.
-    pub fn add_ability_time(&mut self, t: SkillModifierParam, id: u64, additional_ability_time: f32) {
+    pub fn add_ability_time(
+        &mut self,
+        t: SkillModifierParam,
+        id: u64,
+        additional_ability_time: f32,
+    ) {
         self.flush();
-        if let Some(m) = list_mut(&mut self.modifier, t).and_then(|l| l.iter_mut().find(|m| m.id == id)) {
+        if let Some(m) =
+            list_mut(&mut self.modifier, t).and_then(|l| l.iter_mut().find(|m| m.id == id))
+        {
             m.add_ability_time(additional_ability_time);
             self.safe = self.safe.min(m.survives(self.pending_dt));
         }
@@ -243,14 +270,20 @@ mod tests {
         assert_eq!(r.apply_modifier(P::Speed, 7.0), 7.0);
         assert!(!r.has_modifier(P::Speed));
         r.add_modifier(P::Speed, add_m(1, 0.1, 1.0));
-        r.add_modifier(P::Speed, SkillParamModifier::new_timed(2, SkillParamModifierKind::Set, 3.0, 1.0));
+        r.add_modifier(
+            P::Speed,
+            SkillParamModifier::new_timed(2, SkillParamModifierKind::Set, 3.0, 1.0),
+        );
         r.add_modifier(P::Speed, add_m(3, 0.2, 1.0));
         // ((x + 0.1) → 3.0) + 0.2
         assert_eq!(r.apply_modifier(P::Speed, 7.0), 3.0f32 + 0.2f32);
         // f32 sum in order: 0.1 + 0.2 starting from 0
         r.add_modifier(P::Accel, add_m(4, 0.1, 1.0));
         r.add_modifier(P::Accel, add_m(5, 0.2, 1.0));
-        assert_eq!(r.apply_modifier(P::Accel, 0.0).to_bits(), (0.1f32 + 0.2f32).to_bits());
+        assert_eq!(
+            r.apply_modifier(P::Accel, 0.0).to_bits(),
+            (0.1f32 + 0.2f32).to_bits()
+        );
         r.remove_modifier(P::Speed);
         assert!(!r.has_modifier(P::Speed));
         assert_eq!(r.modifier[0].0, P::Speed); // key stays
@@ -260,7 +293,10 @@ mod tests {
     fn bool_semantics() {
         let mut r = SkillModifierReceiver::default();
         assert!(!r.apply_modifier_bool(P::DebuffCancel, false));
-        r.add_modifier(P::DebuffCancel, SkillParamModifier::new_timed(1, SkillParamModifierKind::Set, 1.0, 2.0));
+        r.add_modifier(
+            P::DebuffCancel,
+            SkillParamModifier::new_timed(1, SkillParamModifierKind::Set, 1.0, 2.0),
+        );
         assert!(r.apply_modifier_bool(P::DebuffCancel, false));
         r.add_modifier(P::DebuffCancel, add_m(2, 5.0, 2.0)); // Add passes the bool through
         assert!(r.apply_modifier_bool(P::DebuffCancel, false));
@@ -271,8 +307,14 @@ mod tests {
         let dt = 0.0666f32;
         let mut r = SkillModifierReceiver::default();
         r.add_modifier(P::TargetSpeed, add_m(1, 0.35, 0.1));
-        r.add_modifier(P::TargetSpeed, SkillParamModifier::new_timed(2, SkillParamModifierKind::Add, 1.0, -1.0));
-        r.add_modifier(P::Hp, SkillParamModifier::new_one_time(3, SkillParamModifierKind::Add, 50.0));
+        r.add_modifier(
+            P::TargetSpeed,
+            SkillParamModifier::new_timed(2, SkillParamModifierKind::Add, 1.0, -1.0),
+        );
+        r.add_modifier(
+            P::Hp,
+            SkillParamModifier::new_one_time(3, SkillParamModifierKind::Add, 50.0),
+        );
         r.update_modifiers(dt);
         // one-time removed at the first update; 0.1 - 0.0666 > 0 still alive; infinite stays.
         assert!(!r.has_modifier(P::Hp));

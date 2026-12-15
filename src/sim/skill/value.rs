@@ -4,11 +4,11 @@
 //! Each calculator family is one struct dispatched on its usage id (only the fields a usage needs are meaningful).
 //! A calculator's owner is always the skill owner (`SkillDetailRef::horse`).
 
-use crate::sim::race::Race;
+use crate::data::GameData;
 use crate::sim::field::first_horse;
+use crate::sim::race::Race;
 use crate::sim::skill::SkillDetailRef;
 use crate::sim::util;
-use crate::data::GameData;
 
 /// How an ability's value is computed. `usage`: 0/1/unknown direct, 2 skill count, 3–7 team total status,
 /// 8/9 random, 10 career win count, 11 positions gained (`change_count_corner_phase_end_after`), 12 fan count,
@@ -54,26 +54,64 @@ fn asc_lookup<T: PartialOrd + Copy>(arr: impl IntoIterator<Item = (T, f32)>, x: 
 }
 
 fn members<'r>(race: &'r Race, team_id: i32) -> &'r [usize] {
-    race.field.teams.iter().find(|t| t.team_id == team_id).map_or(&[], |t| &t.members)
+    race.field
+        .teams
+        .iter()
+        .find(|t| t.team_id == team_id)
+        .map_or(&[], |t| &t.members)
 }
 
 impl AbilityValue {
     /// No RNG calls (random usages draw per read). Unknown usages fall back to direct.
-    pub fn new(race: &mut Race, owner: usize, usage: i32, ability_value_base: f32, level: i32, ability_type: i32, level_usage: i32) -> AbilityValue {
+    pub fn new(
+        race: &mut Race,
+        owner: usize,
+        usage: i32,
+        ability_value_base: f32,
+        level: i32,
+        ability_type: i32,
+        level_usage: i32,
+    ) -> AbilityValue {
         let p = &race.data.param.Skill;
-        let mut c = AbilityValue { usage, ability_value_base, level, ability_type, level_usage, ..Default::default() };
+        let mut c = AbilityValue {
+            usage,
+            ability_value_base,
+            level,
+            ability_type,
+            level_usage,
+            ..Default::default()
+        };
         match usage {
             10 => {
                 let n = race.input.horses[owner].single_mode_win_count;
-                c.ability_value = asc_lookup(p.RaceWinCountCoefAscArray.iter().map(|e| (e.WinCountThreshold, e.Multiply)), n) * ability_value_base;
+                c.ability_value = asc_lookup(
+                    p.RaceWinCountCoefAscArray
+                        .iter()
+                        .map(|e| (e.WinCountThreshold, e.Multiply)),
+                    n,
+                ) * ability_value_base;
             }
             12 => {
                 let n = race.input.horses[owner].fan_count;
-                c.ability_value = asc_lookup(p.FanCountCoefAscArray.iter().map(|e| (e.FanCountThreshold, e.Multiply)), n) * ability_value_base;
+                c.ability_value = asc_lookup(
+                    p.FanCountCoefAscArray
+                        .iter()
+                        .map(|e| (e.FanCountThreshold, e.Multiply)),
+                    n,
+                ) * ability_value_base;
             }
             13 => {
                 let rp = &race.horses[owner].horse_data.race_param;
-                c.maximum_raw_status = [rp.raw_speed, rp.raw_guts, rp.raw_pow, rp.raw_stamina, rp.raw_wiz].into_iter().max().unwrap();
+                c.maximum_raw_status = [
+                    rp.raw_speed,
+                    rp.raw_guts,
+                    rp.raw_pow,
+                    rp.raw_stamina,
+                    rp.raw_wiz,
+                ]
+                .into_iter()
+                .max()
+                .unwrap();
             }
             2..=9 | 11 | 14..=23 => {}
             _ => c.ability_value = ability_value_base,
@@ -110,26 +148,42 @@ fn calc_ability_value(race: &mut Race, owner: usize, c: &AbilityValue) -> f32 {
         3..=7 => {
             let team = h.horse_data.team_id;
             let self_only = [owner];
-            let members = if team == 0 { &self_only[..] } else { members(race, team) };
+            let members = if team == 0 {
+                &self_only[..]
+            } else {
+                members(race, team)
+            };
             let mut sum = 0.0f32;
             for &m in members {
                 let rp = &race.horses[m].horse_data.race_param;
-                sum = sum + match c.usage {
-                    3 => rp.base_speed,
-                    4 => rp.base_stamina,
-                    5 => rp.base_pow,
-                    6 => rp.base_guts,
-                    _ => rp.base_wiz,
-                };
+                sum = sum
+                    + match c.usage {
+                        3 => rp.base_speed,
+                        4 => rp.base_stamina,
+                        5 => rp.base_pow,
+                        6 => rp.base_guts,
+                        _ => rp.base_wiz,
+                    };
             }
-            asc_lookup(p.TeamTotalStatusCoefAscArray.iter().map(|e| (e.StatusThreshold, e.Multiply)), sum)
+            asc_lookup(
+                p.TeamTotalStatusCoefAscArray
+                    .iter()
+                    .map(|e| (e.StatusThreshold, e.Multiply)),
+                sum,
+            )
         }
         // Weighted lot.
         8 | 9 => {
             let arr: Vec<(f32, i32)> = if c.usage == 8 {
-                p.AbiiltyValueUsageRandom1Array.iter().map(|e| (e.AbilityValueCoef, e.Per)).collect()
+                p.AbiiltyValueUsageRandom1Array
+                    .iter()
+                    .map(|e| (e.AbilityValueCoef, e.Per))
+                    .collect()
             } else {
-                p.AbiiltyValueUsageRandom2Array.iter().map(|e| (e.AbilityValueCoef, e.Per)).collect()
+                p.AbiiltyValueUsageRandom2Array
+                    .iter()
+                    .map(|e| (e.AbilityValueCoef, e.Per))
+                    .collect()
             };
             let total: i32 = arr.iter().map(|e| e.1).sum();
             let mut v = race.rng.random_int(total);
@@ -145,13 +199,30 @@ fn calc_ability_value(race: &mut Race, owner: usize, c: &AbilityValue) -> f32 {
         }
         10 | 12 => return c.ability_value,
         11 => {
-            let n = h.order_change_counter_up.change_count_corner_phase_end_after;
-            asc_lookup(p.OrderUpCornerPhaseEndAfterCoefAscArray.iter().map(|e| (e.OrderChangeCountThreshold, e.Multiply)), n)
+            let n = h
+                .order_change_counter_up
+                .change_count_corner_phase_end_after;
+            asc_lookup(
+                p.OrderUpCornerPhaseEndAfterCoefAscArray
+                    .iter()
+                    .map(|e| (e.OrderChangeCountThreshold, e.Multiply)),
+                n,
+            )
         }
-        13 => asc_lookup(p.MaximumRawStatusCoefAscArray.iter().map(|e| (e.BaseStatusThreshold, e.Multiply)), c.maximum_raw_status as f32),
+        13 => asc_lookup(
+            p.MaximumRawStatusCoefAscArray
+                .iter()
+                .map(|e| (e.BaseStatusThreshold, e.Multiply)),
+            c.maximum_raw_status as f32,
+        ),
         14 => {
             let n = h.activate_specific_tag_group_skill_count;
-            asc_lookup(p.ActivateSpecificTagGroupSkillCountCoefAscArray.iter().map(|e| (e.ActivateSpecificTagGroupSkillCountThreshold, e.Multiply)), n)
+            asc_lookup(
+                p.ActivateSpecificTagGroupSkillCountCoefAscArray
+                    .iter()
+                    .map(|e| (e.ActivateSpecificTagGroupSkillCountThreshold, e.Multiply)),
+                n,
+            )
         }
         15 => util::min(h.activate_heal_skill_count as f32 * 0.1 + 1.0, 1.5),
         16 => {
@@ -170,7 +241,12 @@ fn calc_ability_value(race: &mut Race, owner: usize, c: &AbilityValue) -> f32 {
                 if n < 1 { 1.0 } else { 1.0 / n as f32 }
             }
         }
-        18 => asc_lookup(p.BaseWizCoefAscArray.iter().map(|e| (e.BaseStatusThreshold, e.Multiply)), crate::sim::physics::stats::base_wiz_for(h, crate::api::wiz_mechanic::SKILLS)),
+        18 => asc_lookup(
+            p.BaseWizCoefAscArray
+                .iter()
+                .map(|e| (e.BaseStatusThreshold, e.Multiply)),
+            crate::sim::physics::stats::base_wiz_for(h, crate::api::wiz_mechanic::SKILLS),
+        ),
         // Adds a level-scaled bonus by distance behind the leader to the base value.
         19 => {
             let diff = race.horses[first_horse(race)].distance - h.distance;
@@ -191,15 +267,25 @@ fn calc_ability_value(race: &mut Race, owner: usize, c: &AbilityValue) -> f32 {
                 &p.BlockedSideMaxContinueTimePhaseMiddleRunAbilityValueCoefAscArray2
             };
             let t = h.block_side_max_continue_time_by_phase[1];
-            asc_lookup(arr.iter().map(|e| (e.BlockedSideMaxContinueTimeThreshold as f32, e.Multiply)), t)
+            asc_lookup(
+                arr.iter()
+                    .map(|e| (e.BlockedSideMaxContinueTimeThreshold as f32, e.Multiply)),
+                t,
+            )
         }
         // Skill-modified speed stat.
         22 | 23 => {
             let s = crate::sim::physics::stats::speed(h);
             let arr: Vec<(f32, f32)> = if c.usage == 22 {
-                p.SpeedAbilityValueCoefAscArray1.iter().map(|e| (e.SpeedThreshold as f32, e.Multiply)).collect()
+                p.SpeedAbilityValueCoefAscArray1
+                    .iter()
+                    .map(|e| (e.SpeedThreshold as f32, e.Multiply))
+                    .collect()
             } else {
-                p.SpeedAbilityValueCoefAscArray2.iter().map(|e| (e.SpeedThreshold as f32, e.Multiply)).collect()
+                p.SpeedAbilityValueCoefAscArray2
+                    .iter()
+                    .map(|e| (e.SpeedThreshold as f32, e.Multiply))
+                    .collect()
             };
             asc_lookup(arr, s)
         }
@@ -210,7 +296,13 @@ fn calc_ability_value(race: &mut Race, owner: usize, c: &AbilityValue) -> f32 {
 
 /// Scales `value` by the master `skill_level_value` coefficient for (ability type, level), `(float)raw * 0.0001f`,
 /// 1.0 without a row. Level usage 1 multiplies, 3 divides, anything else leaves `value` alone.
-pub fn apply_level_to_value(data: &GameData, level: i32, ability_type: i32, value: f32, level_usage: i32) -> f32 {
+pub fn apply_level_to_value(
+    data: &GameData,
+    level: i32,
+    ability_type: i32,
+    value: f32,
+    level_usage: i32,
+) -> f32 {
     // Rows are in id order, so the first match is the one a stable sort by level would pick.
     let coef = data
         .master
@@ -227,8 +319,18 @@ pub fn apply_level_to_value(data: &GameData, level: i32, ability_type: i32, valu
 
 impl AbilityTime {
     /// No RNG calls.
-    pub fn new(usage: i32, ability_time_base: f32, ability_time_by_distance_rate: f32) -> AbilityTime {
-        AbilityTime { usage, ability_time_base, ability_time_by_distance_rate, increment_count: 0, additional_ability_time: 0.0 }
+    pub fn new(
+        usage: i32,
+        ability_time_base: f32,
+        ability_time_by_distance_rate: f32,
+    ) -> AbilityTime {
+        AbilityTime {
+            usage,
+            ability_time_base,
+            ability_time_by_distance_rate,
+            increment_count: 0,
+            additional_ability_time: 0.0,
+        }
     }
 }
 
@@ -247,12 +349,27 @@ pub fn ability_time(race: &Race, r: SkillDetailRef) -> f32 {
     let h = &race.horses[r.horse];
     let multiply = match c.usage {
         2 => {
-            let v = (race.horses[first_horse(race)].distance - h.distance) / p.AbilityTimeDiffDistanceTopCoefPerDistance
+            let v = (race.horses[first_horse(race)].distance - h.distance)
+                / p.AbilityTimeDiffDistanceTopCoefPerDistance
                 + p.AbilityTimeDiffDistanceTopCoefMin;
-            util::clamp(v, p.AbilityTimeDiffDistanceTopCoefMin, p.AbilityTimeDiffDistanceTopCoefMax)
+            util::clamp(
+                v,
+                p.AbilityTimeDiffDistanceTopCoefMin,
+                p.AbilityTimeDiffDistanceTopCoefMax,
+            )
         }
-        3 => asc_lookup(p.TimeRemainHpCoefAscArray.iter().map(|e| (e.HpThreshold, e.Multiply)), h.hp),
-        7 => asc_lookup(p.TimeRemainHpCoefAscArray2.iter().map(|e| (e.HpThreshold, e.Multiply)), h.hp),
+        3 => asc_lookup(
+            p.TimeRemainHpCoefAscArray
+                .iter()
+                .map(|e| (e.HpThreshold, e.Multiply)),
+            h.hp,
+        ),
+        7 => asc_lookup(
+            p.TimeRemainHpCoefAscArray2
+                .iter()
+                .map(|e| (e.HpThreshold, e.Multiply)),
+            h.hp,
+        ),
         // Longest side-block time in the middle phase.
         5 | 6 => {
             let arr = if c.usage == 5 {
@@ -261,7 +378,11 @@ pub fn ability_time(race: &Race, r: SkillDetailRef) -> f32 {
                 &p.BlockedSideMaxContinueTimePhaseMiddleRunAbilityTimeCoefAscArray2
             };
             let t = h.block_side_max_continue_time_by_phase[1];
-            asc_lookup(arr.iter().map(|e| (e.BlockedSideMaxContinueTimeThreshold as f32, e.Multiply)), t)
+            asc_lookup(
+                arr.iter()
+                    .map(|e| (e.BlockedSideMaxContinueTimeThreshold as f32, e.Multiply)),
+                t,
+            )
         }
         // Direct and usage 4: the base time.
         _ => return c.ability_time_base,
@@ -272,7 +393,11 @@ pub fn ability_time(race: &Race, r: SkillDetailRef) -> f32 {
 /// Extra duration earned this frame (usage 4 only).
 pub fn additional_ability_time(race: &Race, r: SkillDetailRef) -> f32 {
     let c = time_calc(race, r);
-    if c.usage == 4 { c.additional_ability_time } else { 0.0 }
+    if c.usage == 4 {
+        c.additional_ability_time
+    } else {
+        0.0
+    }
 }
 
 /// Resets the usage-4 state; runs when the detail stops.
@@ -289,7 +414,9 @@ pub fn update_ability_time(race: &mut Race, r: SkillDetailRef) {
     if time_calc(race, r).usage != 4 {
         return;
     }
-    let gained_position = race.horses[r.horse].order_change_counter_up.is_order_change_per_frame;
+    let gained_position = race.horses[r.horse]
+        .order_change_counter_up
+        .is_order_change_per_frame;
     let p = &race.data.param.Skill;
     let (max_count, add_time) = (p.OrderUpAddAbilityTimeMaxCount, p.OrderUpAddAbilityTime);
     let c = time_calc_mut(race, r);
@@ -301,11 +428,18 @@ pub fn update_ability_time(race: &mut Race, r: SkillDetailRef) {
     c.additional_ability_time = add_time * c.ability_time_by_distance_rate;
 }
 
-pub fn calc_ability_time_by_distance_rate(course_distance: i32, ability_time_divide_distance: i32) -> f32 {
+pub fn calc_ability_time_by_distance_rate(
+    course_distance: i32,
+    ability_time_divide_distance: i32,
+) -> f32 {
     course_distance as f32 / ability_time_divide_distance as f32
 }
 
-pub fn calc_cool_down_time_by_distance(cool_down_time: f32, course_distance: i32, cool_down_time_divide_distance: i32) -> f32 {
+pub fn calc_cool_down_time_by_distance(
+    cool_down_time: f32,
+    course_distance: i32,
+    cool_down_time_divide_distance: i32,
+) -> f32 {
     (course_distance as f32 / cool_down_time_divide_distance as f32) * cool_down_time
 }
 
@@ -351,18 +485,29 @@ mod tests {
         race.horses[1].horse_data.race_param.base_speed = 1000.0;
         assert_eq!(val(&mut race, 0, 3, base), 0.28f32);
         race.horses[0].horse_data.team_id = 1;
-        race.field.teams = vec![HorseTeamInfo { team_id: 1, members: vec![0, 1] }];
+        race.field.teams = vec![HorseTeamInfo {
+            team_id: 1,
+            members: vec![0, 1],
+        }];
         assert_eq!(val(&mut race, 0, 3, base), base); // 2100 < 2600 → 1.0
         assert_eq!(val(&mut race, 0, 17, base), 0.5f32 * base);
         race.horses[0].horse_data.team_id = 2; // not in the list → empty array → sum 0 → 0.8
         assert_eq!(val(&mut race, 0, 3, base), 0.28f32);
         assert_eq!(val(&mut race, 0, 17, base), base);
         // order-up count corner phase end-after: 3 → 1.2
-        race.horses[0].order_change_counter_up.change_count_corner_phase_end_after = 3;
+        race.horses[0]
+            .order_change_counter_up
+            .change_count_corner_phase_end_after = 3;
         assert_eq!(val(&mut race, 0, 11, base), 1.2f32 * base);
         // maximum raw status (read at construction): max 1050 → < 1100 → 1.1
         let rp = &mut race.horses[0].horse_data.race_param;
-        (rp.raw_speed, rp.raw_stamina, rp.raw_pow, rp.raw_guts, rp.raw_wiz) = (900, 1050, 700, 300, 1000);
+        (
+            rp.raw_speed,
+            rp.raw_stamina,
+            rp.raw_pow,
+            rp.raw_guts,
+            rp.raw_wiz,
+        ) = (900, 1050, 700, 300, 1000);
         let c = AbilityValue::new(&mut race, 0, 13, base, 1, 1, 0);
         race.horses[0].horse_data.race_param.raw_stamina = 2000;
         assert_eq!(calc_ability_value(&mut race, 0, &c), 1.1f32 * base);
@@ -412,7 +557,13 @@ mod tests {
         for _ in 0..200 {
             // random_int(100); r -= 60 → < 1 ⇒ 0.0; r -= 30 → < 1 ⇒ 0.02; else 0.04 (61/30/9 split)
             let r = reference.random_int(100);
-            let (i, coef) = if r - 60 < 1 { (0, 0.0f32) } else if r - 90 < 1 { (1, 0.02) } else { (2, 0.04) };
+            let (i, coef) = if r - 60 < 1 {
+                (0, 0.0f32)
+            } else if r - 90 < 1 {
+                (1, 0.02)
+            } else {
+                (2, 0.04)
+            };
             seen[i] = true;
             assert_eq!(calc_ability_value(&mut race, 0, &c), coef * base);
             assert_eq!(race.rng.draws(), reference.draws());
@@ -424,7 +575,11 @@ mod tests {
     fn time_usages() {
         let inp = input(2);
         let mut race = skill_race(&inp, 1);
-        let r = SkillDetailRef { horse: 0, skill: 0, detail: 0 };
+        let r = SkillDetailRef {
+            horse: 0,
+            skill: 0,
+            detail: 0,
+        };
         let set = |race: &mut Race, usage: i32, base: f32, rate: f32| {
             let c = AbilityTime::new(usage, base, rate);
             race.horses[0].skill_manager.skills[0].details[0].time = c;
@@ -460,7 +615,9 @@ mod tests {
         assert_eq!(ability_time(&race, r), 12.0);
         update_ability_time(&mut race, r);
         assert_eq!(additional_ability_time(&race, r), 0.0);
-        race.horses[0].order_change_counter_up.is_order_change_per_frame = true;
+        race.horses[0]
+            .order_change_counter_up
+            .is_order_change_per_frame = true;
         for _ in 0..3 {
             update_ability_time(&mut race, r);
             assert_eq!(additional_ability_time(&race, r), 1.0f32 * 2.4f32);
@@ -495,7 +652,10 @@ mod tests {
         let t = calc_ability_time_by_distance_rate(1800, 1000) * (24000 as f32 * 0.0001);
         assert_eq!(t, 4.3199997f32);
         // cooldown 30 s on 1800 m: 54.0f exactly.
-        assert_eq!(calc_cool_down_time_by_distance(300000 as f32 * 0.0001, 1800, 1000), 54.0f32);
+        assert_eq!(
+            calc_cool_down_time_by_distance(300000 as f32 * 0.0001, 1800, 1000),
+            54.0f32
+        );
         // infinite: -1 raw → -0.0001 * rate < 0
         assert!(rate * (-1i32 as f32 * 0.0001) < 0.0);
     }
@@ -504,5 +664,4 @@ mod tests {
     fn int_times_0001_is_not_decimal() {
         assert_eq!(4000 as f32 * 0.0001f32, 0.39999998f32);
     }
-
 }

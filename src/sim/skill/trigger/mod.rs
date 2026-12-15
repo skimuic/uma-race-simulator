@@ -9,11 +9,13 @@ pub mod read;
 pub mod window;
 
 use crate::sim::ai;
-use crate::sim::race::{PhaseDistances, Race};
-use crate::sim::skill::trigger::kind::{create_trigger, SkillTriggerKind};
 use crate::sim::field::{first_horse, horse_by_order, last_horse_index};
+use crate::sim::race::{PhaseDistances, Race};
+use crate::sim::skill::trigger::kind::{SkillTriggerKind, create_trigger};
 use crate::sim::skill::trigger::read::{activate_skill_count, value_lh};
-use crate::sim::skill::trigger::window::{all_corner_random_init, calc_final_corner_distance, init_distance};
+use crate::sim::skill::trigger::window::{
+    all_corner_random_init, calc_final_corner_distance, init_distance,
+};
 use crate::sim::skill::{self, SkillDetailRef};
 use crate::sim::util::{approximately, f32_to_i32};
 
@@ -39,7 +41,13 @@ pub enum SkillTriggerCollection {
     /// `start..start + len`, in the same left-to-right order, each tagged with its group index
     /// ([`SkillTrigger::group`]); an empty group (`"a@"`) has no triggers, so it is kept as `any_empty_group`
     /// (an empty AND-group counts as activated). `has_lot_other`: some term is random_lot_other_activate.
-    Collection { start: u32, len: u32, any_empty_group: bool, has_lot_other: bool, wake: Wake },
+    Collection {
+        start: u32,
+        len: u32,
+        any_empty_group: bool,
+        has_lot_other: bool,
+        wake: Wake,
+    },
 }
 
 /// When a collection of pure terms is certainly false, so it need not be updated (perf: most conditions wait for
@@ -58,25 +66,50 @@ pub struct Wake {
 const NO_SENTINEL: u16 = u16::MAX;
 
 impl Wake {
-    const NOW: Wake = Wake { phase: i16::MIN, distance: f32::NEG_INFINITY, sentinels: [NO_SENTINEL; 2], activate_count: -1 };
-    pub const NEVER: Wake = Wake { phase: i16::MAX, distance: f32::INFINITY, ..Wake::NOW };
+    const NOW: Wake = Wake {
+        phase: i16::MIN,
+        distance: f32::NEG_INFINITY,
+        sentinels: [NO_SENTINEL; 2],
+        activate_count: -1,
+    };
+    pub const NEVER: Wake = Wake {
+        phase: i16::MAX,
+        distance: f32::INFINITY,
+        ..Wake::NOW
+    };
 
     fn phase(phase: i32) -> Wake {
-        Wake { phase: phase.clamp(i16::MIN as i32, i16::MAX as i32) as i16, ..Wake::NOW }
+        Wake {
+            phase: phase.clamp(i16::MIN as i32, i16::MAX as i32) as i16,
+            ..Wake::NOW
+        }
     }
 
     fn distance(distance: f32) -> Wake {
-        Wake { distance, ..Wake::NOW }
+        Wake {
+            distance,
+            ..Wake::NOW
+        }
     }
 
     /// Every term must be true: the later threshold of each.
     fn and(self, o: Wake) -> Wake {
-        Wake { phase: self.phase.max(o.phase), distance: self.distance.max(o.distance), activate_count: self.activate_count.max(o.activate_count), ..Wake::NOW }
+        Wake {
+            phase: self.phase.max(o.phase),
+            distance: self.distance.max(o.distance),
+            activate_count: self.activate_count.max(o.activate_count),
+            ..Wake::NOW
+        }
     }
 
     /// Some group must be true: the earlier threshold of each (conservative).
     fn or(self, o: Wake) -> Wake {
-        Wake { phase: self.phase.min(o.phase), distance: self.distance.min(o.distance), activate_count: self.activate_count.max(o.activate_count), ..Wake::NOW }
+        Wake {
+            phase: self.phase.min(o.phase),
+            distance: self.distance.min(o.distance),
+            activate_count: self.activate_count.max(o.activate_count),
+            ..Wake::NOW
+        }
     }
 
     /// A distance below which the collection is certainly false (`None` while an activation count is held): phase P
@@ -98,17 +131,22 @@ impl Wake {
     /// Whether the collection is certainly false now, for owner `owner`.
     pub fn is_asleep(self, race: &Race, owner: usize) -> bool {
         let h = &race.horses[owner];
-        if self.activate_count >= 0 && activate_skill_count(race, owner) != self.activate_count as i32 {
+        if self.activate_count >= 0
+            && activate_skill_count(race, owner) != self.activate_count as i32
+        {
             return false;
         }
-        (h.phase as i32) < self.phase as i32 || h.distance < self.distance || (self.sentinels[0] != NO_SENTINEL && self.sentinels_false(race, owner))
+        (h.phase as i32) < self.phase as i32
+            || h.distance < self.distance
+            || (self.sentinels[0] != NO_SENTINEL && self.sentinels_false(race, owner))
     }
 
     #[inline(never)]
     fn sentinels_false(self, race: &Race, owner: usize) -> bool {
         let triggers = &race.horses[owner].skill_manager.triggers;
         let [s0, s1] = self.sentinels;
-        !check_pure(race, owner, &triggers[s0 as usize]) && (s1 == NO_SENTINEL || !check_pure(race, owner, &triggers[s1 as usize]))
+        !check_pure(race, owner, &triggers[s0 as usize])
+            && (s1 == NO_SENTINEL || !check_pure(race, owner, &triggers[s1 as usize]))
     }
 
     /// If certainly asleep now, how long it certainly stays so (see [`Until`]).
@@ -119,13 +157,25 @@ impl Wake {
         if held && activate_skill_count(race, owner) != self.activate_count as i32 {
             return None;
         }
-        let ever = Until { frames: u32::MAX, distance: f32::INFINITY, epoch: held, order: false };
+        let ever = Until {
+            frames: u32::MAX,
+            distance: f32::INFINITY,
+            epoch: held,
+            order: false,
+        };
         if (h.phase as i32) < self.phase as i32 || h.distance < self.distance {
             if self.phase == i16::MAX || self.distance == f32::INFINITY {
                 return Some(ever);
             }
-            let d = Wake { activate_count: -1, ..self }.min_distance(&race.info.phase_distances)?;
-            return (h.distance < d).then_some(Until { distance: d, ..ever });
+            let d = Wake {
+                activate_count: -1,
+                ..self
+            }
+            .min_distance(&race.info.phase_distances)?;
+            return (h.distance < d).then_some(Until {
+                distance: d,
+                ..ever
+            });
         }
         if self.sentinels[0] == NO_SENTINEL {
             return None;
@@ -172,7 +222,9 @@ impl Until {
 /// last spurt.
 pub fn epoch(race: &Race, owner: usize) -> i32 {
     let h = &race.horses[owner];
-    h.activate_skill_count_by_distance[0] + h.activate_skill_count_by_distance[1] + h.ai.last_spurt_calc_count
+    h.activate_skill_count_by_distance[0]
+        + h.activate_skill_count_by_distance[1]
+        + h.ai.last_spurt_calc_count
 }
 
 /// The owner's current and previous order, which move only when the field is re-sorted.
@@ -185,23 +237,52 @@ pub fn order_key(race: &Race, owner: usize) -> i32 {
 fn false_until(race: &Race, owner: usize, t: &SkillTrigger) -> Option<Until> {
     use SkillTriggerKind as K;
     let h = &race.horses[owner];
-    let ever = Until { frames: u32::MAX, distance: f32::INFINITY, epoch: false, order: false };
+    let ever = Until {
+        frames: u32::MAX,
+        distance: f32::INFINITY,
+        epoch: false,
+        order: false,
+    };
     match t.kind {
-        K::Order | K::ChangeOrderOneTime | K::OtherHorseBehind => Some(Until { order: true, ..ever }),
-        K::ActivateCount | K::ActivateCountPhase(_) | K::ActivateCountLaterHalf | K::ActivateHealSkillCount
-        | K::UsedParticularSkillId(_) | K::LastSpurt => Some(Until { epoch: true, ..ever }),
+        K::Order | K::ChangeOrderOneTime | K::OtherHorseBehind => Some(Until {
+            order: true,
+            ..ever
+        }),
+        K::ActivateCount
+        | K::ActivateCountPhase(_)
+        | K::ActivateCountLaterHalf
+        | K::ActivateHealSkillCount
+        | K::UsedParticularSkillId(_)
+        | K::LastSpurt => Some(Until {
+            epoch: true,
+            ..ever
+        }),
         // A start point set by a calculation is kept; anything else changes only with a calculation.
         K::IsLastSpurt => {
             let ai = &h.ai;
-            Some(if ai.last_spurt_calc_count > 0 && ai.last_spurt_start_distance > 0.0 && h.distance < ai.last_spurt_start_distance {
-                Until { distance: ai.last_spurt_start_distance, ..ever }
-            } else {
-                Until { epoch: true, ..ever }
-            })
+            Some(
+                if ai.last_spurt_calc_count > 0
+                    && ai.last_spurt_start_distance > 0.0
+                    && h.distance < ai.last_spurt_start_distance
+                {
+                    Until {
+                        distance: ai.last_spurt_start_distance,
+                        ..ever
+                    }
+                } else {
+                    Until {
+                        epoch: true,
+                        ..ever
+                    }
+                },
+            )
         }
         K::FinalCorner | K::Corner | K::Phase => {
             let d = term_wake(race, owner, t)?.min_distance(&race.info.phase_distances)?;
-            (h.distance < d).then_some(Until { distance: d, ..ever })
+            (h.distance < d).then_some(Until {
+                distance: d,
+                ..ever
+            })
         }
         _ => match false_frames(race, owner, t) {
             0 => None,
@@ -221,7 +302,9 @@ fn false_frames(race: &Race, owner: usize, t: &SkillTrigger) -> u32 {
         K::HorseBehindNearLaneTime => h.behind_horse_near_lane_continue_time,
         K::HorseInfrontNearTime => h.in_front_horse_near_continue_time,
         K::HorseBehindNearTime => h.behind_horse_near_continue_time,
-        K::HorseBehindNearLaneTimeParamSet(p) => h.behind_near_lane_times.get(*p).copied().unwrap_or(0.0),
+        K::HorseBehindNearLaneTimeParamSet(p) => {
+            h.behind_near_lane_times.get(*p).copied().unwrap_or(0.0)
+        }
         K::BeBlockedFrontContinueTime => h.block_front_continue_time,
         K::BeBlockedSideContinueTime => h.block_side_continue_time,
         K::BeBlockedFrontHpEmptyContinueTime => h.block_front_hp_empty_continue_time,
@@ -236,10 +319,12 @@ fn false_frames(race: &Race, owner: usize, t: &SkillTrigger) -> u32 {
     if !(x >= 0.0 && x < threshold) {
         return 0;
     }
-    let step = crate::sim::race::DT as f64 + (f32::from_bits(threshold.to_bits() + 1) - threshold) as f64;
-    ((threshold as f64 - x as f64) / step - 1.0).floor().clamp(0.0, 1e6) as u32
+    let step =
+        crate::sim::race::DT as f64 + (f32::from_bits(threshold.to_bits() + 1) - threshold) as f64;
+    ((threshold as f64 - x as f64) / step - 1.0)
+        .floor()
+        .clamp(0.0, 1e6) as u32
 }
-
 
 impl Default for Wake {
     fn default() -> Self {
@@ -252,7 +337,9 @@ impl SkillTriggerCollection {
     pub fn range(&self) -> std::ops::Range<usize> {
         match *self {
             SkillTriggerCollection::Null => 0..0,
-            SkillTriggerCollection::Collection { start, len, .. } => start as usize..(start + len) as usize,
+            SkillTriggerCollection::Collection { start, len, .. } => {
+                start as usize..(start + len) as usize
+            }
         }
     }
 }
@@ -302,13 +389,18 @@ pub fn parse_term(term: &str) -> Option<(&str, SkillTriggerOperator, i32)> {
         }
     }
     let (pos, len, op) = found?;
-    let v = term[pos + len..].trim_matches(|c: char| matches!(c, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r'));
+    let v = term[pos + len..]
+        .trim_matches(|c: char| matches!(c, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r'));
     let value: i32 = v.parse().ok()?;
     Some((&term[..pos], op, value))
 }
 
 /// Some triggers draw RNG at construction (left to right).
-pub fn create_trigger_collection(race: &mut Race, r: SkillDetailRef, text: &str) -> SkillTriggerCollection {
+pub fn create_trigger_collection(
+    race: &mut Race,
+    r: SkillDetailRef,
+    text: &str,
+) -> SkillTriggerCollection {
     if text.is_empty() {
         return SkillTriggerCollection::Null;
     }
@@ -321,12 +413,26 @@ pub fn create_trigger_collection(race: &mut Race, r: SkillDetailRef, text: &str)
         }
         for term in part.split('&') {
             let t = parse_term(term).and_then(|(kw, op, v)| create_trigger(race, r, kw, op, v));
-            race.horses[r.horse].skill_manager.triggers.push(SkillTrigger { group: g as u16, ..t.unwrap_or_default() });
+            race.horses[r.horse]
+                .skill_manager
+                .triggers
+                .push(SkillTrigger {
+                    group: g as u16,
+                    ..t.unwrap_or_default()
+                });
         }
     }
     let triggers = &race.horses[r.horse].skill_manager.triggers[start..];
-    let has_lot_other = triggers.iter().any(|t| matches!(t.kind, SkillTriggerKind::RandomLotOtherActivate { .. }));
-    SkillTriggerCollection::Collection { start: start as u32, len: triggers.len() as u32, any_empty_group, has_lot_other, wake: Wake::NOW }
+    let has_lot_other = triggers
+        .iter()
+        .any(|t| matches!(t.kind, SkillTriggerKind::RandomLotOtherActivate { .. }));
+    SkillTriggerCollection::Collection {
+        start: start as u32,
+        len: triggers.len() as u32,
+        any_empty_group,
+        has_lot_other,
+        wake: Wake::NOW,
+    }
 }
 
 /// Whether condition `text` is false all race for horse `owner` on facts fixed from the start (course, ground,
@@ -335,17 +441,39 @@ pub fn create_trigger_collection(race: &mut Race, r: SkillDetailRef, text: &str)
 /// triggers, which may draw RNG: use a race that won't be run.
 pub fn never_true(race: &mut Race, owner: usize, text: &str) -> bool {
     use SkillTriggerKind as K;
-    let r = SkillDetailRef { horse: owner, skill: 0, detail: 0 };
+    let r = SkillDetailRef {
+        horse: owner,
+        skill: 0,
+        detail: 0,
+    };
     let fixed_false = |race: &mut Race, term: &str| {
-        let Some(t) = parse_term(term).and_then(|(kw, op, v)| create_trigger(race, r, kw, op, v)) else { return false };
+        let Some(t) = parse_term(term).and_then(|(kw, op, v)| create_trigger(race, r, kw, op, v))
+        else {
+            return false;
+        };
         matches!(
             t.kind,
-            K::CourseCornerCount | K::Grade | K::RaceId | K::Time | K::CourseDistance | K::IsDirtGrade | K::GroundType
-                | K::GroundCondition | K::CourseRotation | K::CourseDistanceType | K::Weather | K::Season | K::RaceTrackId
-                | K::RunningStyle | K::Motivation
+            K::CourseCornerCount
+                | K::Grade
+                | K::RaceId
+                | K::Time
+                | K::CourseDistance
+                | K::IsDirtGrade
+                | K::GroundType
+                | K::GroundCondition
+                | K::CourseRotation
+                | K::CourseDistanceType
+                | K::Weather
+                | K::Season
+                | K::RaceTrackId
+                | K::RunningStyle
+                | K::Motivation
         ) && !check_value(value_lh(race, owner, &t.kind), t.op, t.value_rh)
     };
-    !text.is_empty() && text.split('@').all(|g| !g.is_empty() && g.split('&').any(|term| fixed_false(race, term)))
+    !text.is_empty()
+        && text
+            .split('@')
+            .all(|g| !g.is_empty() && g.split('&').any(|term| fixed_false(race, term)))
 }
 
 fn check_value(lh: i32, op: SkillTriggerOperator, rh: i32) -> bool {
@@ -389,24 +517,37 @@ fn check_value_input_float(lh: f32, op: SkillTriggerOperator, rhf: f32) -> bool 
 
 /// Whether the trigger is met this frame; updates the trigger's own state.
 /// `others_activated`: every other term of the AND-group is activated (used by random_lot_other_activate only).
-fn check_activate(race: &mut Race, r: SkillDetailRef, t: &mut SkillTrigger, others_activated: bool) -> bool {
+fn check_activate(
+    race: &mut Race,
+    r: SkillDetailRef,
+    t: &mut SkillTrigger,
+    others_activated: bool,
+) -> bool {
     use SkillTriggerKind as K;
     let owner = r.horse;
     let (op, rh, was_activated) = (t.op, t.value_rh, t.is_activated);
     match &mut t.kind {
         // Draws a wiz lot when the rest of the group is met and the interval is over; holds while the group stays met.
-        K::RandomLotOtherActivate { is_lot_ok, lot_interval, lot_interval_max } => {
+        K::RandomLotOtherActivate {
+            is_lot_ok,
+            lot_interval,
+            lot_interval_max,
+        } => {
             if *is_lot_ok && others_activated {
                 return true;
             }
             *is_lot_ok = false;
             if *lot_interval <= 0.0 && others_activated {
                 let rnd = race.rng.random_float(100.0);
-                let wiz = crate::sim::physics::stats::wiz_for(&race.horses[owner], crate::api::wiz_mechanic::SKILLS);
+                let wiz = crate::sim::physics::stats::wiz_for(
+                    &race.horses[owner],
+                    crate::api::wiz_mechanic::SKILLS,
+                );
                 *lot_interval = *lot_interval_max;
                 let p = &race.data.param.Skill;
                 // Evaluated in f64 as one expression, rounded at the store.
-                let mut per = (p.LotActivatePerVal1 as f64 - p.LotActivatePerVal2 as f64 / wiz as f64) as f32;
+                let mut per =
+                    (p.LotActivatePerVal1 as f64 - p.LotActivatePerVal2 as f64 / wiz as f64) as f32;
                 if !(p.ActivatePerMin as f32 <= per) {
                     per = p.ActivatePerMin as f32;
                 }
@@ -416,7 +557,10 @@ fn check_activate(race: &mut Race, r: SkillDetailRef, t: &mut SkillTrigger, othe
             false
         }
         // True on the frame HP reaches 0.
-        K::HpEmptyOneTime { prev_hp, is_initialized } => {
+        K::HpEmptyOneTime {
+            prev_hp,
+            is_initialized,
+        } => {
             let h = &race.horses[owner];
             if !*is_initialized {
                 if !h.is_param_initialized {
@@ -433,7 +577,10 @@ fn check_activate(race: &mut Race, r: SkillDetailRef, t: &mut SkillTrigger, othe
         }
         K::ChangeOrder => was_activated || check_value(value_lh(race, owner, &t.kind), op, rh),
         // Counted on first use (the count is not reset if it bails out on an uninitialized horse).
-        K::SameSkillHorseCount { same_skill_horse_count, is_initialized } => {
+        K::SameSkillHorseCount {
+            same_skill_horse_count,
+            is_initialized,
+        } => {
             if !*is_initialized {
                 let id = race.horses[owner].skill_manager.skills[r.skill].id;
                 for h in &race.horses {
@@ -455,13 +602,20 @@ fn check_activate(race: &mut Race, r: SkillDetailRef, t: &mut SkillTrigger, othe
             }
             let id = race.horses[owner].skill_manager.skills[r.skill].id;
             let sm = &race.horses[owner].skill_manager;
-            if sm.prev_activated_details.iter().any(|d| race.horses[d.horse].skill_manager.skills[d.skill].id == id) {
+            if sm
+                .prev_activated_details
+                .iter()
+                .any(|d| race.horses[d.horse].skill_manager.skills[d.skill].id == id)
+            {
                 *enabled = true;
             }
             *enabled
         }
         // 1 when the owner activated another skill since the last check.
-        K::IsActivateAnySkill { prev_activate_skill_count, activate_this_skill_count } => {
+        K::IsActivateAnySkill {
+            prev_activate_skill_count,
+            activate_this_skill_count,
+        } => {
             let cur = activate_skill_count(race, owner) - *activate_this_skill_count;
             let prev = *prev_activate_skill_count;
             *prev_activate_skill_count = cur;
@@ -491,18 +645,37 @@ fn check_pure(race: &Race, owner: usize, t: &SkillTrigger) -> bool {
         K::Always => true,
         K::RandomLot(ok) => *ok,
         // Truncating cast.
-        K::RaceAccumulateTimeRandom(start) => *start == f32_to_i32(race.accumulate_time_since_start),
-        K::OrderRateInContinue(ty) => check_value(race.horses[owner].order_in_continue[*ty] as i32, op, rh),
-        K::OrderRateOutContinue(ty) => check_value(race.horses[owner].order_out_continue[*ty] as i32, op, rh),
-        K::OrderLastSpurt => race.horses[owner].last_spurt_order >= 0 && check_value(value_lh(race, owner, &t.kind), op, rh),
-        K::OrderFinalCornerEnd => {
-            race.horses[owner].final_corner_end_order != -1 && check_value(value_lh(race, owner, &t.kind), op, rh)
+        K::RaceAccumulateTimeRandom(start) => {
+            *start == f32_to_i32(race.accumulate_time_since_start)
         }
-        K::HpPer | K::HpEmpty => race.horses[owner].is_param_initialized && check_value(value_lh(race, owner, &t.kind), op, rh),
-        K::Hp => race.horses[owner].is_param_initialized && check_value_float(race.horses[owner].hp, op, rh),
-        K::DistanceDiffInfront => race.horses[owner].cur_order != 0 && check_value(value_lh(race, owner, &t.kind), op, rh),
+        K::OrderRateInContinue(ty) => {
+            check_value(race.horses[owner].order_in_continue[*ty] as i32, op, rh)
+        }
+        K::OrderRateOutContinue(ty) => {
+            check_value(race.horses[owner].order_out_continue[*ty] as i32, op, rh)
+        }
+        K::OrderLastSpurt => {
+            race.horses[owner].last_spurt_order >= 0
+                && check_value(value_lh(race, owner, &t.kind), op, rh)
+        }
+        K::OrderFinalCornerEnd => {
+            race.horses[owner].final_corner_end_order != -1
+                && check_value(value_lh(race, owner, &t.kind), op, rh)
+        }
+        K::HpPer | K::HpEmpty => {
+            race.horses[owner].is_param_initialized
+                && check_value(value_lh(race, owner, &t.kind), op, rh)
+        }
+        K::Hp => {
+            race.horses[owner].is_param_initialized
+                && check_value_float(race.horses[owner].hp, op, rh)
+        }
+        K::DistanceDiffInfront => {
+            race.horses[owner].cur_order != 0 && check_value(value_lh(race, owner, &t.kind), op, rh)
+        }
         K::DistanceDiffBehind | K::HorseBehindIn | K::HorseBehindOut => {
-            race.horses[owner].horse_data.horse_index != last_horse_index(race) && check_value(value_lh(race, owner, &t.kind), op, rh)
+            race.horses[owner].horse_data.horse_index != last_horse_index(race)
+                && check_value(value_lh(race, owner, &t.kind), op, rh)
         }
         // Gap in horse lengths (2.5 m).
         K::BashinDiffInfront => {
@@ -526,13 +699,18 @@ fn check_pure(race: &Race, owner: usize, t: &SkillTrigger) -> bool {
             let d = race.horses[first_horse(race)].distance - race.horses[owner].distance;
             check_value_input_float((d * 10.0).floor() / 10.0, op, *rhf)
         }
-        K::LastSpurt => race.horses[owner].ai.last_spurt_calc_count > 0 && check_value(value_lh(race, owner, &t.kind), op, rh),
+        K::LastSpurt => {
+            race.horses[owner].ai.last_spurt_calc_count > 0
+                && check_value(value_lh(race, owner, &t.kind), op, rh)
+        }
         K::ExistCharaId(e) => match op {
             SkillTriggerOperator::Equal => *e,
             SkillTriggerOperator::NotEqual => !*e,
             _ => false,
         },
-        K::UsedParticularSkillId(id) => race.horses[owner].skill_manager.used_skill_ids.contains(id),
+        K::UsedParticularSkillId(id) => {
+            race.horses[owner].skill_manager.used_skill_ids.contains(id)
+        }
         // A non-teammate's previous-frame activation has a buff of ability type `target_type`.
         K::OtherCharacterActivateAdvantageSkill(target_type) => {
             let b = race.horses[owner].horse_data.team_id;
@@ -548,7 +726,9 @@ fn check_pure(race: &Race, owner: usize, t: &SkillTrigger) -> bool {
                     let det = skill::detail(race, *d);
                     for ab in &det.abilities {
                         // An ability without effect reads as type 0, value 0.
-                        let (ty, v) = ab.as_ref().map_or((0, 0.0), |x| (x.ability_type, x.ability_value_on_activate));
+                        let (ty, v) = ab
+                            .as_ref()
+                            .map_or((0, 0.0), |x| (x.ability_type, x.ability_value_on_activate));
                         if ty != *target_type {
                             continue;
                         }
@@ -568,8 +748,19 @@ fn check_pure(race: &Race, owner: usize, t: &SkillTrigger) -> bool {
             .skill_manager
             .prev_activated_details
             .iter()
-            .any(|d| skill::tag_ids(skill::master(race, &race.horses[d.horse].skill_manager.skills[d.skill])).any(|x| tags.contains(&x))),
-        K::FinalCornerLaterHalf { is_initialized, is_exist_final_corner, distance_min, distance_max } => {
+            .any(|d| {
+                skill::tag_ids(skill::master(
+                    race,
+                    &race.horses[d.horse].skill_manager.skills[d.skill],
+                ))
+                .any(|x| tags.contains(&x))
+            }),
+        K::FinalCornerLaterHalf {
+            is_initialized,
+            is_exist_final_corner,
+            distance_min,
+            distance_max,
+        } => {
             if !(*is_initialized && *is_exist_final_corner) {
                 return false;
             }
@@ -580,7 +771,10 @@ fn check_pure(race: &Race, owner: usize, t: &SkillTrigger) -> bool {
             let d = race.horses[owner].distance;
             w.is_initialized && w.has_distance && w.distance_min <= d && d <= w.distance_max
         }
-        K::AllCornerRandom { distance_set_list, is_initialized } => {
+        K::AllCornerRandom {
+            distance_set_list,
+            is_initialized,
+        } => {
             if !*is_initialized || distance_set_list.is_empty() {
                 return false;
             }
@@ -600,7 +794,14 @@ fn check_pure(race: &Race, owner: usize, t: &SkillTrigger) -> bool {
 }
 
 /// Reserved details always activate.
-fn trigger_update(race: &mut Race, r: SkillDetailRef, t: &mut SkillTrigger, dt: f32, reserved: bool, others_activated: bool) {
+fn trigger_update(
+    race: &mut Race,
+    r: SkillDetailRef,
+    t: &mut SkillTrigger,
+    dt: f32,
+    reserved: bool,
+    others_activated: bool,
+) {
     use SkillTriggerKind as K;
     if matches!(t.kind, K::Null) {
         return;
@@ -612,8 +813,13 @@ fn trigger_update(race: &mut Race, r: SkillDetailRef, t: &mut SkillTrigger, dt: 
     let value_rh = t.value_rh;
     match &mut t.kind {
         // Retry a failed window pick after the evaluation.
-        K::Distance(init, w) if init.retries_in_update() && !w.is_initialized => init_distance(race, *init, value_rh, w),
-        K::AllCornerRandom { distance_set_list, is_initialized } if !*is_initialized => {
+        K::Distance(init, w) if init.retries_in_update() && !w.is_initialized => {
+            init_distance(race, *init, value_rh, w)
+        }
+        K::AllCornerRandom {
+            distance_set_list,
+            is_initialized,
+        } if !*is_initialized => {
             all_corner_random_init(race, distance_set_list);
             *is_initialized = true;
         }
@@ -623,7 +829,12 @@ fn trigger_update(race: &mut Race, r: SkillDetailRef, t: &mut SkillTrigger, dt: 
             }
         }
         // One-time window init after the first evaluation.
-        K::FinalCornerLaterHalf { is_initialized, is_exist_final_corner, distance_min, distance_max } if !*is_initialized => {
+        K::FinalCornerLaterHalf {
+            is_initialized,
+            is_exist_final_corner,
+            distance_min,
+            distance_max,
+        } if !*is_initialized => {
             *is_initialized = true;
             match calc_final_corner_distance(race) {
                 Some((s, e)) => {
@@ -663,13 +874,26 @@ fn term_wake(race: &Race, owner: usize, t: &SkillTrigger) -> Option<Wake> {
     use SkillTriggerKind as K;
     use SkillTriggerOperator::*;
     // Settled (its next update would see no new activation and change nothing): fixed until the count moves.
-    if let K::IsActivateAnySkill { prev_activate_skill_count, activate_this_skill_count } = t.kind {
+    if let K::IsActivateAnySkill {
+        prev_activate_skill_count,
+        activate_this_skill_count,
+    } = t.kind
+    {
         let count = activate_skill_count(race, owner);
-        if prev_activate_skill_count != count - activate_this_skill_count || !(0..=i16::MAX as i32).contains(&count) {
+        if prev_activate_skill_count != count - activate_this_skill_count
+            || !(0..=i16::MAX as i32).contains(&count)
+        {
             return None;
         }
-        let w = if check_value(0, t.op, t.value_rh) { Wake::NOW } else { Wake::NEVER };
-        return Some(Wake { activate_count: count as i16, ..w });
+        let w = if check_value(0, t.op, t.value_rh) {
+            Wake::NOW
+        } else {
+            Wake::NEVER
+        };
+        return Some(Wake {
+            activate_count: count as i16,
+            ..w
+        });
     }
     if !is_pure(&t.kind) {
         return None;
@@ -690,17 +914,50 @@ fn term_wake(race: &Race, owner: usize, t: &SkillTrigger) -> Option<Wake> {
     let never_or = |x: Option<Wake>| x.unwrap_or(Wake::NEVER);
     Some(match &t.kind {
         // Fixed for the race: true now or never.
-        K::CourseCornerCount | K::Grade | K::RaceId | K::Time | K::CourseDistance | K::IsDirtGrade | K::GateNumber
-        | K::PostNumber | K::BaseSpeed | K::BaseStamina | K::BasePower | K::BaseGuts | K::BaseWiz | K::GroundType
-        | K::GroundCondition | K::CourseRotation | K::CourseDistanceType | K::Weather | K::Season | K::RaceTrackId
-        | K::RunningStyle | K::Motivation | K::Popularity | K::Latched(_) | K::SameSkillHorseCount { .. } => {
-            if check_value(value_lh(race, owner, &t.kind), op, rh) { Wake::NOW } else { Wake::NEVER }
+        K::CourseCornerCount
+        | K::Grade
+        | K::RaceId
+        | K::Time
+        | K::CourseDistance
+        | K::IsDirtGrade
+        | K::GateNumber
+        | K::PostNumber
+        | K::BaseSpeed
+        | K::BaseStamina
+        | K::BasePower
+        | K::BaseGuts
+        | K::BaseWiz
+        | K::GroundType
+        | K::GroundCondition
+        | K::CourseRotation
+        | K::CourseDistanceType
+        | K::Weather
+        | K::Season
+        | K::RaceTrackId
+        | K::RunningStyle
+        | K::Motivation
+        | K::Popularity
+        | K::Latched(_)
+        | K::SameSkillHorseCount { .. } => {
+            if check_value(value_lh(race, owner, &t.kind), op, rh) {
+                Wake::NOW
+            } else {
+                Wake::NEVER
+            }
         }
-        K::RandomLot(ok) => if *ok { Wake::NOW } else { Wake::NEVER },
+        K::RandomLot(ok) => {
+            if *ok {
+                Wake::NOW
+            } else {
+                Wake::NEVER
+            }
+        }
         K::Null => Wake::NEVER,
         K::Phase => never_or(growing(h.phase as i32, Some(i32::MIN)).map(Wake::phase)),
         // f32_to_i32(distance) >= n  <=>  distance >= n.
-        K::HorseDistanceRate => never_or(growing(f32_to_i32(h.distance), Some(i32::MIN)).map(|n| Wake::distance(n as f32))),
+        K::HorseDistanceRate => never_or(
+            growing(f32_to_i32(h.distance), Some(i32::MIN)).map(|n| Wake::distance(n as f32)),
+        ),
         // course - floor(distance) op rh, with floor(distance) growing: mirror the operator.
         K::HorseRemainDistance => {
             let cd = race.info.race_course_set.distance;
@@ -714,7 +971,13 @@ fn term_wake(race: &Race, owner: usize, t: &SkillTrigger) -> Option<Wake> {
                 Greater if f >= cd - rh => None,
                 _ => Some(i32::MIN),
             };
-            never_or(from.map(|n| if n == i32::MIN { Wake::NOW } else { Wake::distance(n as f32) }))
+            never_or(from.map(|n| {
+                if n == i32::MIN {
+                    Wake::NOW
+                } else {
+                    Wake::distance(n as f32)
+                }
+            }))
         }
         K::Distance(_, w) => {
             if !(w.is_initialized && w.has_distance) || h.distance > w.distance_max {
@@ -723,12 +986,19 @@ fn term_wake(race: &Race, owner: usize, t: &SkillTrigger) -> Option<Wake> {
                 Wake::distance(w.distance_min)
             }
         }
-        K::AllCornerRandom { distance_set_list, .. } => match (distance_set_list.first(), distance_set_list.last()) {
+        K::AllCornerRandom {
+            distance_set_list, ..
+        } => match (distance_set_list.first(), distance_set_list.last()) {
             (Some(&(lo, _)), Some(&(_, hi))) if !(h.distance > hi) => Wake::distance(lo),
             _ => Wake::NEVER,
         },
         // A 0/1 lh that is 1 inside [distance_min, distance_max] (and 0 again after it).
-        K::FinalCornerLaterHalf { is_exist_final_corner, distance_min, distance_max, .. } => {
+        K::FinalCornerLaterHalf {
+            is_exist_final_corner,
+            distance_min,
+            distance_max,
+            ..
+        } => {
             let (d, (lo, hi)) = (h.distance, (*distance_min, *distance_max));
             let inside = lo <= d && d <= hi;
             if !*is_exist_final_corner {
@@ -749,11 +1019,17 @@ fn term_wake(race: &Race, owner: usize, t: &SkillTrigger) -> Option<Wake> {
             if check_value(lh, op, rh) || check_value(0, op, rh) {
                 Wake::NOW
             } else {
-                let fired = race.event_manager.last_event_by_horse.get(owner).map_or(-1, |&e| e);
+                let fired = race
+                    .event_manager
+                    .last_event_by_horse
+                    .get(owner)
+                    .map_or(-1, |&e| e);
                 let events = &race.course.event_param.course_event_list;
                 let next = events.iter().skip((fired + 1).max(0) as usize).find(|e| {
                     let p = &e.param;
-                    p._paramType == crate::sim::course::course_param_type::CORNER && p._values.len() >= 2 && check_value(p._values[0], op, rh)
+                    p._paramType == crate::sim::course::course_param_type::CORNER
+                        && p._values.len() >= 2
+                        && check_value(p._values[0], op, rh)
                 });
                 next.map_or(Wake::NEVER, |e| Wake::distance(e.param._distance))
             }
@@ -763,10 +1039,20 @@ fn term_wake(race: &Race, owner: usize, t: &SkillTrigger) -> Option<Wake> {
             let lh = value_lh(race, owner, &t.kind);
             let rises_from = match t.kind {
                 // Set by a corner event inside a final corner.
-                K::FinalCorner => race.course.corners.iter().filter(|c| c.is_final_corner).map(|c| c.start_distance).fold(f32::INFINITY, f32::min),
+                K::FinalCorner => race
+                    .course
+                    .corners
+                    .iter()
+                    .filter(|c| c.is_final_corner)
+                    .map(|c| c.start_distance)
+                    .fold(f32::INFINITY, f32::min),
                 // After the first calculation a start point >= 0 is kept for the race, and the spurt needs it > 0.
-                _ if h.ai.last_spurt_calc_count > 0 && h.ai.last_spurt_start_distance > 0.0 => h.ai.last_spurt_start_distance,
-                _ if h.ai.last_spurt_calc_count > 0 && h.ai.last_spurt_start_distance == 0.0 => f32::INFINITY,
+                _ if h.ai.last_spurt_calc_count > 0 && h.ai.last_spurt_start_distance > 0.0 => {
+                    h.ai.last_spurt_start_distance
+                }
+                _ if h.ai.last_spurt_calc_count > 0 && h.ai.last_spurt_start_distance == 0.0 => {
+                    f32::INFINITY
+                }
                 _ => f32::NEG_INFINITY,
             };
             if check_value(lh, op, rh) || (lh == 1 && check_value(0, op, rh)) {
@@ -799,13 +1085,27 @@ fn collection_wake(race: &Race, owner: usize, triggers: &[SkillTrigger]) -> Opti
 /// false anyway and no random_lot_other_activate term reads its siblings.
 /// The owner's trigger arena is taken out while the triggers run (only this function reads triggers).
 /// `reserved`: [`skill::detail_is_reserved_random_activate`].
-pub fn collection_update(race: &mut Race, r: SkillDetailRef, slot: TriggerSlot, dt: f32, reserved: bool) -> bool {
+pub fn collection_update(
+    race: &mut Race,
+    r: SkillDetailRef,
+    slot: TriggerSlot,
+    dt: f32,
+    reserved: bool,
+) -> bool {
     let d = skill::detail(race, r);
     let c = match slot {
         TriggerSlot::Pre => &d.pre_trigger,
         TriggerSlot::Main => &d.trigger,
     };
-    let SkillTriggerCollection::Collection { any_empty_group, has_lot_other, wake, .. } = *c else { return false };
+    let SkillTriggerCollection::Collection {
+        any_empty_group,
+        has_lot_other,
+        wake,
+        ..
+    } = *c
+    else {
+        return false;
+    };
     // Asleep: no term would change state, and all are false.
     if !reserved && wake.is_asleep(race, r.horse) {
         return false;
@@ -830,14 +1130,24 @@ pub fn collection_update(race: &mut Race, r: SkillDetailRef, slot: TriggerSlot, 
             continue;
         }
         // The other group members' current `is_activated`.
-        let others = matches!(triggers[k].kind, SkillTriggerKind::RandomLotOtherActivate { .. })
-            && triggers[start..].iter().take_while(|t| t.group == g).enumerate().all(|(j, t)| start + j == k || t.is_activated);
+        let others = matches!(
+            triggers[k].kind,
+            SkillTriggerKind::RandomLotOtherActivate { .. }
+        ) && triggers[start..]
+            .iter()
+            .take_while(|t| t.group == g)
+            .enumerate()
+            .all(|(j, t)| start + j == k || t.is_activated);
         trigger_update(race, r, &mut triggers[k], dt, reserved, others);
         if !group_failed && !triggers[k].is_activated {
             group_failed = true;
             let index = range.start + k;
             sentinels = match sentinels {
-                Some(mut s) if groups <= 2 && is_pure(&triggers[k].kind) && index < NO_SENTINEL as usize => {
+                Some(mut s)
+                    if groups <= 2
+                        && is_pure(&triggers[k].kind)
+                        && index < NO_SENTINEL as usize =>
+                {
                     s[groups - 1] = index as u16;
                     Some(s)
                 }
@@ -866,13 +1176,21 @@ pub fn collection_update(race: &mut Race, r: SkillDetailRef, slot: TriggerSlot, 
 }
 
 fn collection_is_activated_any(triggers: &[SkillTrigger], any_empty_group: bool) -> bool {
-    any_empty_group || triggers.chunk_by(|a, b| a.group == b.group).any(|g| g.iter().all(|t| t.is_activated))
+    any_empty_group
+        || triggers
+            .chunk_by(|a, b| a.group == b.group)
+            .any(|g| g.iter().all(|t| t.is_activated))
 }
 
 /// A detail with an is_activate_other_skill_detail term runs its own cooldown, and its activation does not count as
 /// a skill activation.
-pub fn collection_has_activate_other_skill_detail(arena: &[SkillTrigger], c: &SkillTriggerCollection) -> bool {
-    arena[c.range()].iter().any(|t| matches!(t.kind, SkillTriggerKind::ActivateOtherSkillDetail(_)))
+pub fn collection_has_activate_other_skill_detail(
+    arena: &[SkillTrigger],
+    c: &SkillTriggerCollection,
+) -> bool {
+    arena[c.range()]
+        .iter()
+        .any(|t| matches!(t.kind, SkillTriggerKind::ActivateOtherSkillDetail(_)))
 }
 
 /// `v` % of `n`, rounded half up (f32, truncating cast).
@@ -883,8 +1201,8 @@ pub(super) fn rescale_rate(v: i32, n: i32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::skill::trigger::kind::order_type;
     use crate::data::{DataEra, GameData};
+    use crate::sim::skill::trigger::kind::order_type;
     use std::path::Path;
 
     #[test]
@@ -894,7 +1212,11 @@ mod tests {
         race.info.horse_index_by_popularity = vec![0, 1];
         race.horses[0].horse_data.running_style = RunningStyle::Sashi; // 3
         assert!(never_true(&mut race, 0, "running_style==1&phase>=2"));
-        assert!(never_true(&mut race, 0, "running_style==1@running_style==4"));
+        assert!(never_true(
+            &mut race,
+            0,
+            "running_style==1@running_style==4"
+        ));
         assert!(!never_true(&mut race, 0, "running_style==3&phase>=2"));
         assert!(!never_true(&mut race, 0, "running_style==1@phase>=2")); // the other group may come true
         assert!(!never_true(&mut race, 0, "running_style==1@")); // an empty group is true
@@ -903,10 +1225,22 @@ mod tests {
 
     #[test]
     fn parse_terms() {
-        assert_eq!(parse_term("distance_rate>=50"), Some(("distance_rate", SkillTriggerOperator::GreaterEqual, 50)));
-        assert_eq!(parse_term("change_order_onetime<0"), Some(("change_order_onetime", SkillTriggerOperator::Lesser, 0)));
-        assert_eq!(parse_term("order!=-1"), Some(("order", SkillTriggerOperator::NotEqual, -1)));
-        assert_eq!(parse_term("order==1 "), Some(("order", SkillTriggerOperator::Equal, 1)));
+        assert_eq!(
+            parse_term("distance_rate>=50"),
+            Some(("distance_rate", SkillTriggerOperator::GreaterEqual, 50))
+        );
+        assert_eq!(
+            parse_term("change_order_onetime<0"),
+            Some(("change_order_onetime", SkillTriggerOperator::Lesser, 0))
+        );
+        assert_eq!(
+            parse_term("order!=-1"),
+            Some(("order", SkillTriggerOperator::NotEqual, -1))
+        );
+        assert_eq!(
+            parse_term("order==1 "),
+            Some(("order", SkillTriggerOperator::Equal, 1))
+        );
         assert_eq!(parse_term("order"), None);
         assert_eq!(parse_term("order==x"), None);
         assert_eq!(parse_term("a==1==2"), None);
@@ -925,7 +1259,11 @@ mod tests {
         let mut race = crate::sim::test_util::ai_race(2);
         race.horses[0].skill_manager.skills.push(Default::default());
         race.info.horse_index_by_popularity = vec![0, 1];
-        let r = SkillDetailRef { horse: 0, skill: 0, detail: 0 };
+        let r = SkillDetailRef {
+            horse: 0,
+            skill: 0,
+            detail: 0,
+        };
         let (mut bad, mut checked) = (Vec::new(), 0);
         let mut eras = vec![DataEra::current()];
         for d in ["20260210", "20260620"] {
@@ -937,9 +1275,13 @@ mod tests {
                 for d in &s.details {
                     for text in [&d.precondition, &d.condition] {
                         // "0": the game's own filler on an unused detail (evolved 100101111's second, no abilities).
-                        for term in text.split(['@', '&']).filter(|t| !t.is_empty() && *t != "0") {
+                        for term in text
+                            .split(['@', '&'])
+                            .filter(|t| !t.is_empty() && *t != "0")
+                        {
                             checked += 1;
-                            let built = parse_term(term).and_then(|(kw, op, rh)| create_trigger(&mut race, r, kw, op, rh));
+                            let built = parse_term(term)
+                                .and_then(|(kw, op, rh)| create_trigger(&mut race, r, kw, op, rh));
                             if built.is_none() {
                                 bad.push(format!("{id}: {term:?} in {text:?}"));
                             }
@@ -949,6 +1291,10 @@ mod tests {
             }
         }
         assert!(checked > 1000, "only {checked} terms checked");
-        assert!(bad.is_empty(), "unknown/unparsable condition terms:\n{}", bad.join("\n"));
+        assert!(
+            bad.is_empty(),
+            "unknown/unparsable condition terms:\n{}",
+            bad.join("\n")
+        );
     }
 }

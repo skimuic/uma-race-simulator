@@ -3,10 +3,10 @@
 
 pub mod lanes;
 
-use crate::sim::defs::{straight_front_type, SlopeType};
+use crate::data::{CourseParam, GameData};
+use crate::sim::defs::{SlopeType, straight_front_type};
 use crate::sim::race::{Race, RaceInfo};
 use crate::sim::util::intro_sort;
-use crate::data::{CourseParam, GameData};
 
 pub mod course_param_type {
     pub const CORNER: i32 = 0;
@@ -79,9 +79,14 @@ pub struct RaceEventManager {
 }
 
 /// The course's event params (data/courseeventparam/<course_set_id>.json).
-pub fn load_course_params(data: &GameData, info: &RaceInfo) -> std::sync::Arc<crate::data::CourseEvents> {
+pub fn load_course_params(
+    data: &GameData,
+    info: &RaceInfo,
+) -> std::sync::Arc<crate::data::CourseEvents> {
     let id = info.race_course_set.id;
-    data.course_event_params.get(&id.to_string()).unwrap_or_else(|| panic!("courseeventparam {id} not loaded"))
+    data.course_event_params
+        .get(&id.to_string())
+        .unwrap_or_else(|| panic!("courseeventparam {id} not loaded"))
 }
 
 pub fn create_course_event(params: &[CourseParam]) -> CourseState {
@@ -89,7 +94,11 @@ pub fn create_course_event(params: &[CourseParam]) -> CourseState {
     let mut ep = CourseEvents::default();
     // Unstable IntroSort with a three-way distance comparator (sorting (distance, index) pairs gives the same
     // permutation without cloning events).
-    let mut order: Vec<(f32, usize)> = params.iter().enumerate().map(|(k, p)| (p._distance, k)).collect();
+    let mut order: Vec<(f32, usize)> = params
+        .iter()
+        .enumerate()
+        .map(|(k, p)| (p._distance, k))
+        .collect();
     intro_sort(&mut order, |&(ad, _), &(bd, _)| {
         if bd < ad || bd == ad {
             (bd < ad) as i32
@@ -97,25 +106,50 @@ pub fn create_course_event(params: &[CourseParam]) -> CourseState {
             -1
         }
     });
-    ep.course_event_list = order.iter().map(|&(_, k)| CourseEvent { param: params[k].clone() }).collect();
-    let of_type = |ty: i32| ep.course_event_list.iter().filter(|e| e.param._paramType == ty).cloned().collect::<Vec<_>>();
+    ep.course_event_list = order
+        .iter()
+        .map(|&(_, k)| CourseEvent {
+            param: params[k].clone(),
+        })
+        .collect();
+    let of_type = |ty: i32| {
+        ep.course_event_list
+            .iter()
+            .filter(|e| e.param._paramType == ty)
+            .cloned()
+            .collect::<Vec<_>>()
+    };
     ep.course_event_corner = of_type(t::CORNER);
     ep.course_event_straight = of_type(t::STRAIGHT);
     ep.course_event_slope = of_type(t::SLOPE);
     // The first lane-move point: an explicit event, else the first corner.
-    match ep.course_event_list.iter().find(|e| e.param._paramType == t::MOVE_LANE_POINT) {
+    match ep
+        .course_event_list
+        .iter()
+        .find(|e| e.param._paramType == t::MOVE_LANE_POINT)
+    {
         Some(e) if e.param._values.len() == 1 => {
             ep.first_move_lane_point_distance = e.param._distance;
             ep.is_empty_in_move = e.param._values[0] == 1;
         }
         _ => {
-            let d = ep.course_event_corner.first().map_or(0.0, |c| c.param._distance);
+            let d = ep
+                .course_event_corner
+                .first()
+                .map_or(0.0, |c| c.param._distance);
             ep.first_move_lane_point_distance = if d > 0.0 { d } else { 0.0 };
             ep.is_empty_in_move = d > 0.0;
         }
     }
-    let first_corner_distance = ep.course_event_corner.first().map_or(0.0, |c| c.param._distance);
-    CourseState { event_param: ep, first_corner_distance, ..Default::default() }
+    let first_corner_distance = ep
+        .course_event_corner
+        .first()
+        .map_or(0.0, |c| c.param._distance);
+    CourseState {
+        event_param: ep,
+        first_corner_distance,
+        ..Default::default()
+    }
 }
 
 /// Pairs straight start/end events.
@@ -142,15 +176,31 @@ pub fn cache_straights(course: &mut CourseState) {
                 n_other - 1
             };
             // A still-open previous start is dropped.
-            cur = Some(CourseStraight { start_distance: ev.param._distance, end_distance: -1.0, range: 0.0, front_type, front_type_number: number });
+            cur = Some(CourseStraight {
+                start_distance: ev.param._distance,
+                end_distance: -1.0,
+                range: 0.0,
+                front_type,
+                front_type_number: number,
+            });
         } else if let Some(mut c) = cur.take() {
             c.end_distance = ev.param._distance;
             c.range = c.end_distance - c.start_distance;
             course.straights.push(c);
         }
     }
-    let by = |ft: i32| course.straights.iter().filter(|s| s.front_type == ft).copied().collect::<Vec<_>>();
-    course.straights_by_front_type = [by(straight_front_type::FRONT), by(straight_front_type::ACROSS_FRONT)];
+    let by = |ft: i32| {
+        course
+            .straights
+            .iter()
+            .filter(|s| s.front_type == ft)
+            .copied()
+            .collect::<Vec<_>>()
+    };
+    course.straights_by_front_type = [
+        by(straight_front_type::FRONT),
+        by(straight_front_type::ACROSS_FRONT),
+    ];
 }
 
 /// Corners from their events (length defaults to 200 m). Corner 4+ ending within the last 1000 m is final.
@@ -164,7 +214,12 @@ pub fn calc_corner_list(corner_events: &[CourseEvent], course_distance: i32) -> 
             let start = ev.param._distance;
             let end = len as f32 + start;
             let is_final = !(course_distance as f32 - end > 1000.0) && no >= 4;
-            CourseCorner { start_distance: start, end_distance: end, corner_number: no, is_final_corner: is_final }
+            CourseCorner {
+                start_distance: start,
+                end_distance: end,
+                corner_number: no,
+                is_final_corner: is_final,
+            }
         })
         .collect()
 }
@@ -187,17 +242,35 @@ pub fn calc_slope_list(slope_events: &[CourseEvent]) -> Vec<CourseSlope> {
         .map(|ev| {
             let v = &ev.param._values;
             let per = v[0] as f32 / 10000.0;
-            CourseSlope { start_distance: ev.param._distance, end_distance: v[1] as f32 + ev.param._distance, slope_type: slope_type_of(per) }
+            CourseSlope {
+                start_distance: ev.param._distance,
+                end_distance: v[1] as f32 + ev.param._distance,
+                slope_type: slope_type_of(per),
+            }
         })
         .collect()
 }
 
 pub fn corner(course: &CourseState, corner_no: i32, distance: f32) -> Option<CourseCorner> {
-    course.corners.iter().find(|c| c.corner_number == corner_no && c.start_distance <= distance && distance <= c.end_distance).copied()
+    course
+        .corners
+        .iter()
+        .find(|c| {
+            c.corner_number == corner_no
+                && c.start_distance <= distance
+                && distance <= c.end_distance
+        })
+        .copied()
 }
 
 pub fn slope(course: &CourseState, distance: f32, slope_type: SlopeType) -> Option<CourseSlope> {
-    course.slopes.iter().find(|s| s.slope_type == slope_type && s.start_distance <= distance && distance <= s.end_distance).copied()
+    course
+        .slopes
+        .iter()
+        .find(|s| {
+            s.slope_type == slope_type && s.start_distance <= distance && distance <= s.end_distance
+        })
+        .copied()
 }
 
 pub fn init_event_manager(race: &mut Race) {
@@ -252,7 +325,12 @@ pub fn event_straight_change(race: &mut Race, i: usize, param_type: i32, values:
     }
     let ft = if is_start { values[1] } else { 0 };
     let dist = race.horses[i].distance;
-    let found = race.course.straights.iter().find(|s| s.front_type == ft && !(s.start_distance > dist) && !(dist > s.end_distance)).copied();
+    let found = race
+        .course
+        .straights
+        .iter()
+        .find(|s| s.front_type == ft && !(s.start_distance > dist) && !(dist > s.end_distance))
+        .copied();
     let h = &mut race.horses[i];
     let was_straight = h.is_straight;
     h.is_straight = is_start;
@@ -291,7 +369,9 @@ pub fn event_corner_change(race: &mut Race, i: usize, param_type: i32, values: &
 
 /// New maximum lane distance (ignored in Story races).
 pub fn event_lane_max_change(race: &mut Race, i: usize, param_type: i32, values: &[i32]) {
-    if param_type != course_param_type::LANE_MAX_CHANGE || race.info.race_type == crate::sim::defs::race_type::STORY {
+    if param_type != course_param_type::LANE_MAX_CHANGE
+        || race.info.race_type == crate::sim::defs::race_type::STORY
+    {
         return;
     }
     race.horses[i].lane_distance_max = values[0] as f32 / 10000.0;

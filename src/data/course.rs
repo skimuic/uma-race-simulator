@@ -32,7 +32,12 @@ pub struct Quaternion {
 
 impl Default for Quaternion {
     fn default() -> Self {
-        Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 1.0 }
+        Quaternion {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+            w: 1.0,
+        }
     }
 }
 
@@ -57,14 +62,27 @@ pub struct CourseLaneAnim {
 }
 
 /// File stem in data/coursepath/ of a course's lane path; `path_type` 0 = normal race.
-pub fn lane_path_name(race_track_id: i32, distance: i32, ground: i32, inout: i32, path_type: i32) -> String {
-    format!("an_pos_race{race_track_id:04}_00_{distance:04}_{:02}_{}_{path_type}", ground - 1, inout - 1)
+pub fn lane_path_name(
+    race_track_id: i32,
+    distance: i32,
+    ground: i32,
+    inout: i32,
+    path_type: i32,
+) -> String {
+    format!(
+        "an_pos_race{race_track_id:04}_00_{distance:04}_{:02}_{}_{path_type}",
+        ground - 1,
+        inout - 1
+    )
 }
 
 /// File stem of the track's overrun (round) path, the `_01_0000_` variant. Its inout digit is always 0, whatever the
 /// course (with `inout - 1`, inner/outer courses found no overrun path).
 pub fn round_lane_path_name(race_track_id: i32, ground: i32, path_type: i32) -> String {
-    format!("an_pos_race{race_track_id:04}_01_0000_{:02}_0_{path_type}", ground - 1)
+    format!(
+        "an_pos_race{race_track_id:04}_01_0000_{:02}_0_{path_type}",
+        ground - 1
+    )
 }
 
 fn read_json<T: for<'de> Deserialize<'de>>(p: &Path) -> Result<T, String> {
@@ -85,7 +103,10 @@ impl<T: for<'de> Deserialize<'de>> JsonFiles<T> {
         if let Some(d) = dirs.iter().find(|d| !d.is_dir()) {
             return Err(format!("{}: not a directory", d.display()));
         }
-        Ok(JsonFiles { dirs, cache: Mutex::default() })
+        Ok(JsonFiles {
+            dirs,
+            cache: Mutex::default(),
+        })
     }
 
     /// `None` if no directory has `<stem>.json`. Panics on an unreadable / invalid file.
@@ -94,7 +115,12 @@ impl<T: for<'de> Deserialize<'de>> JsonFiles<T> {
         if let Some(v) = cache.get(stem) {
             return v.clone();
         }
-        let path = self.dirs.iter().rev().map(|d| d.join(format!("{stem}.json"))).find(|p| p.is_file());
+        let path = self
+            .dirs
+            .iter()
+            .rev()
+            .map(|d| d.join(format!("{stem}.json")))
+            .find(|p| p.is_file());
         let v = path.map(|p| Arc::new(read_json(&p).unwrap_or_else(|e| panic!("{e}"))));
         cache.insert(stem.to_string(), v.clone());
         v

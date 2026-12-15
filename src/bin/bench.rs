@@ -6,9 +6,9 @@
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
 use uma_race_sim::api::SimOutput;
@@ -38,13 +38,39 @@ fn output_hash(o: &SimOutput) -> u64 {
     for f in &o.frames {
         f.time.to_bits().hash(&mut h);
         for x in &f.horses {
-            (x.distance.to_bits(), x.lane_position.to_bits(), x.speed.to_bits(), x.hp.to_bits()).hash(&mut h);
-            (x.temptation_mode, x.block_front_horse_index, x.skill_speed.to_bits(), x.skill_accel.to_bits()).hash(&mut h);
+            (
+                x.distance.to_bits(),
+                x.lane_position.to_bits(),
+                x.speed.to_bits(),
+                x.hp.to_bits(),
+            )
+                .hash(&mut h);
+            (
+                x.temptation_mode,
+                x.block_front_horse_index,
+                x.skill_speed.to_bits(),
+                x.skill_accel.to_bits(),
+            )
+                .hash(&mut h);
         }
     }
     for r in &o.results {
-        (r.finish_order, r.finish_time_raw.to_bits(), r.finish_time_scaled.to_bits(), r.finish_diff_time.to_bits()).hash(&mut h);
-        (r.start_delay_time.to_bits(), r.last_spurt_start_distance.to_bits(), r.guts_order, r.wiz_order, r.running_style, r.defeat).hash(&mut h);
+        (
+            r.finish_order,
+            r.finish_time_raw.to_bits(),
+            r.finish_time_scaled.to_bits(),
+            r.finish_diff_time.to_bits(),
+        )
+            .hash(&mut h);
+        (
+            r.start_delay_time.to_bits(),
+            r.last_spurt_start_distance.to_bits(),
+            r.guts_order,
+            r.wiz_order,
+            r.running_style,
+            r.defeat,
+        )
+            .hash(&mut h);
     }
     for e in &o.events {
         (e.time.to_bits(), e.kind, &e.params).hash(&mut h);
@@ -53,23 +79,39 @@ fn output_hash(o: &SimOutput) -> u64 {
         (s.horse, s.kind, s.start.to_bits(), s.end.to_bits()).hash(&mut h);
     }
     for s in &o.skill_spans {
-        (s.horse, s.skill_id, s.detail, s.start.to_bits(), s.end.map(f32::to_bits), s.infinite).hash(&mut h);
+        (
+            s.horse,
+            s.skill_id,
+            s.detail,
+            s.start.to_bits(),
+            s.end.map(f32::to_bits),
+            s.infinite,
+        )
+            .hash(&mut h);
     }
     h.finish()
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let dir = args.first().expect("usage: bench <corpus dir> [reps] [hash out file] [data_dir]");
+    let dir = args
+        .first()
+        .expect("usage: bench <corpus dir> [reps] [hash out file] [data_dir]");
     let reps: usize = args.get(1).and_then(|r| r.parse().ok()).unwrap_or(3);
-    let data_dir = PathBuf::from(args.get(3).map_or(uma_race_sim::data::DATA_DIR, |s| s.as_str()));
+    let data_dir = PathBuf::from(
+        args.get(3)
+            .map_or(uma_race_sim::data::DATA_DIR, |s| s.as_str()),
+    );
     let files = corpus::race_files(Path::new(dir));
 
     let t = Instant::now();
-    let races: Vec<_> = files.iter().filter_map(|f| {
-        let (input, _rep, date) = corpus::load_race(f).ok()?;
-        Some((f, input, DataEra::for_date(&date).ok()?))
-    }).collect();
+    let races: Vec<_> = files
+        .iter()
+        .filter_map(|f| {
+            let (input, _rep, date) = corpus::load_race(f).ok()?;
+            Some((f, input, DataEra::for_date(&date).ok()?))
+        })
+        .collect();
     let decode = t.elapsed().as_secs_f64();
 
     let mut cache: HashMap<DataEra, GameData> = HashMap::new();
@@ -99,10 +141,25 @@ fn main() {
     let best: f64 = best.iter().sum();
     let n = races.len() as f64;
     println!("{} races, {} eras", races.len(), cache.len());
-    println!("decode (read+parse+replay, all races) {:.1} ms = {:.3} ms/race", decode * 1e3, decode * 1e3 / n);
-    println!("GameData load {:.1} ms = {:.1} ms/era", load * 1e3, load * 1e3 / cache.len() as f64);
-    println!("simulate (per-race min of {reps}) {:.1} ms = {:.3} ms/race", best * 1e3, best * 1e3 / n);
-    println!("allocations in simulate: {:.0}/race", allocs as f64 / reps as f64 / n);
+    println!(
+        "decode (read+parse+replay, all races) {:.1} ms = {:.3} ms/race",
+        decode * 1e3,
+        decode * 1e3 / n
+    );
+    println!(
+        "GameData load {:.1} ms = {:.1} ms/era",
+        load * 1e3,
+        load * 1e3 / cache.len() as f64
+    );
+    println!(
+        "simulate (per-race min of {reps}) {:.1} ms = {:.3} ms/race",
+        best * 1e3,
+        best * 1e3 / n
+    );
+    println!(
+        "allocations in simulate: {:.0}/race",
+        allocs as f64 / reps as f64 / n
+    );
     if let Some(p) = args.get(2) {
         std::fs::write(p, hashes.join("\n") + "\n").unwrap();
     }

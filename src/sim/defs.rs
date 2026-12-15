@@ -27,7 +27,13 @@ pub enum RunningStyle {
 
 impl RunningStyle {
     /// Enum order, as used by the per-style arrays.
-    pub const ALL: [RunningStyle; 5] = [Self::None, Self::Nige, Self::Senko, Self::Sashi, Self::Oikomi];
+    pub const ALL: [RunningStyle; 5] = [
+        Self::None,
+        Self::Nige,
+        Self::Senko,
+        Self::Sashi,
+        Self::Oikomi,
+    ];
 
     pub fn from_i32(v: i32) -> Self {
         match v {

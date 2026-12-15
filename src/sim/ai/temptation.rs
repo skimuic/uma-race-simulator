@@ -2,8 +2,8 @@
 
 use crate::sim::defs::{RunningStyle, SkillModifierParam};
 use crate::sim::horse::{self, Horse};
-use crate::sim::race::Race;
 use crate::sim::physics::stats;
+use crate::sim::race::Race;
 
 /// Rushed (temptation) mode; recorded per frame as i8 (`HorseFrame::temptation_mode`).
 #[repr(i32)]
@@ -33,7 +33,10 @@ pub struct Temptation {
 impl Temptation {
     /// A fresh calculator (no rush drawn yet). No RNG calls.
     pub fn new() -> Temptation {
-        Temptation { temptation_start_section: -1, ..Default::default() }
+        Temptation {
+            temptation_start_section: -1,
+            ..Default::default()
+        }
     }
 }
 
@@ -44,13 +47,23 @@ pub fn lot_temptation(race: &mut Race, i: usize) {
     let tp = &data.param.Temptation;
     let h = &race.horses[i];
     // The Pow argument is one f64 expression; Pow / Log10 are f64 calls rounded to f32.
-    let x = crate::sim::util::mathf_pow((stats::wiz_for(h, crate::api::wiz_mechanic::RUSHED) as f64 * 0.1f32 as f64 + 1.0) as f32, 2.0);
-    let per = crate::sim::util::mathf_pow(tp.TemptationStartPerVal1 / crate::sim::util::mathf_log10(x), 2.0);
-    let per = h.skill_modifier_receiver.apply_modifier(SkillModifierParam::TemptationPer, per);
+    let x = crate::sim::util::mathf_pow(
+        (stats::wiz_for(h, crate::api::wiz_mechanic::RUSHED) as f64 * 0.1f32 as f64 + 1.0) as f32,
+        2.0,
+    );
+    let per = crate::sim::util::mathf_pow(
+        tp.TemptationStartPerVal1 / crate::sim::util::mathf_log10(x),
+        2.0,
+    );
+    let per = h
+        .skill_modifier_receiver
+        .apply_modifier(SkillModifierParam::TemptationPer, per);
     let r = race.rng.random_int(100);
     if per > r as f32 {
         race.horses[i].ai.temptation.is_temptation_start_enable = true;
-        let s = race.rng.random_int_range(tp.TemptationLotSectionMin, tp.TemptationLotSectionMax + 1);
+        let s = race
+            .rng
+            .random_int_range(tp.TemptationLotSectionMin, tp.TemptationLotSectionMax + 1);
         race.horses[i].ai.temptation.temptation_start_section = s;
     }
 }
@@ -141,7 +154,13 @@ fn calc_temptation_mode(race: &mut Race, style: RunningStyle) -> TemptationMode 
         }
         RunningStyle::Sashi => {
             let r = race.rng.random_int(100) as f32;
-            pick(&[(tp.SashiToSenkoPer, TemptationMode::PositionSenko), (tp.SashiToNigePer, TemptationMode::PositionNige)], r)
+            pick(
+                &[
+                    (tp.SashiToSenkoPer, TemptationMode::PositionSenko),
+                    (tp.SashiToNigePer, TemptationMode::PositionNige),
+                ],
+                r,
+            )
         }
         RunningStyle::Oikomi => {
             let r = race.rng.random_int(100) as f32;
@@ -212,7 +231,11 @@ mod tests {
         ] {
             race.horses[0].horse_data.running_style = style;
             race.horses[0].distance = 150.0; // section 2
-            race.horses[0].ai.temptation = Temptation { is_temptation_start_enable: true, temptation_start_section: 2, ..Default::default() };
+            race.horses[0].ai.temptation = Temptation {
+                is_temptation_start_enable: true,
+                temptation_start_section: 2,
+                ..Default::default()
+            };
             let before = race.rng.draws();
             update(&mut race, 0, 0.0666);
             let c = race.horses[0].ai.temptation;
@@ -229,9 +252,17 @@ mod tests {
             checks += race.rng.draws() - before;
             frames += 1;
         }
-        assert!(checks >= 1 && checks <= 3 && frames <= 181, "checks {checks} frames {frames}");
+        assert!(
+            checks >= 1 && checks <= 3 && frames <= 181,
+            "checks {checks} frames {frames}"
+        );
         // Skill end timer: no rolls at all.
-        race.horses[0].ai.temptation = Temptation { is_temptation: true, temptation_force_end_sec: 12.0, temptation_end_check_sec: 0.01, ..Default::default() };
+        race.horses[0].ai.temptation = Temptation {
+            is_temptation: true,
+            temptation_force_end_sec: 12.0,
+            temptation_end_check_sec: 0.01,
+            ..Default::default()
+        };
         set_force_end_time_by_skill(&mut race.horses[0].ai.temptation, 0.1);
         let before = race.rng.draws();
         update(&mut race, 0, 0.0666);

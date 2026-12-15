@@ -45,7 +45,12 @@ impl NetRandom {
                 }
             }
         }
-        NetRandom { seed_array: sa, inext: 0, inextp: 21, draws: 0 }
+        NetRandom {
+            seed_array: sa,
+            inext: 0,
+            inextp: 21,
+            draws: 0,
+        }
     }
 
     pub fn internal_sample(&mut self) -> i32 {
@@ -93,34 +98,97 @@ impl NetRandom {
     }
 }
 
+/// Not game behaviour (analysis mode): one RNG stream per horse, so a change to one horse does not shift the draws
+/// of the others. Draws made while no horse owns the RNG use the shared stream.
+#[derive(Clone, Debug)]
+pub struct HorseStreams {
+    pub streams: Vec<NetRandom>,
+    /// Draws taken from the shared stream while streams were active (no owner).
+    pub unowned_draws: u64,
+}
+
 #[derive(Clone, Debug)]
 pub struct RaceRandom {
     pub random: NetRandom,
+    /// `None` (default): the game's single shared stream. `Some`: controlled-RNG analysis mode.
+    pub per_horse: Option<Box<HorseStreams>>,
+    /// The horse whose update is running (set by the tick and init loops; only read in per-horse mode).
+    pub owner: Option<usize>,
+}
+
+/// Seed of horse `i`'s stream in per-horse mode: a SplitMix64 mix of the race seed, the horse and a salt, cut to i32.
+pub fn horse_stream_seed(seed: i32, horse: usize, salt: u64) -> i32 {
+    let mut z = (seed as u32 as u64)
+        ^ ((horse as u64 + 1) << 32)
+        ^ salt.wrapping_mul(0xD1B5_4A32_D192_ED03);
+    z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    ((z >> 33) & 0x7fff_ffff) as i32
 }
 
 impl RaceRandom {
     pub fn new(seed: i32) -> Self {
-        RaceRandom { random: NetRandom::new(seed) }
+        RaceRandom {
+            random: NetRandom::new(seed),
+            per_horse: None,
+            owner: None,
+        }
     }
 
-    /// Number of `internal_sample` calls so far.
+    /// Per-horse mode: horse `i` draws from `NetRandom::new(horse_stream_seed(seed, i, salts[i]))`.
+    pub fn new_per_horse(seed: i32, salts: &[u64]) -> Self {
+        let streams = salts
+            .iter()
+            .enumerate()
+            .map(|(i, &s)| NetRandom::new(horse_stream_seed(seed, i, s)))
+            .collect();
+        RaceRandom {
+            random: NetRandom::new(seed),
+            per_horse: Some(Box::new(HorseStreams {
+                streams,
+                unowned_draws: 0,
+            })),
+            owner: None,
+        }
+    }
+
+    fn src(&mut self) -> &mut NetRandom {
+        let Some(ph) = self.per_horse.as_deref_mut() else {
+            return &mut self.random;
+        };
+        match self.owner {
+            Some(i) if i < ph.streams.len() => &mut ph.streams[i],
+            _ => {
+                ph.unowned_draws += 1;
+                &mut self.random
+            }
+        }
+    }
+
+    /// Number of `internal_sample` calls so far (all streams).
     pub fn draws(&self) -> u64 {
         self.random.draws
+            + self
+                .per_horse
+                .as_ref()
+                .map_or(0, |p| p.streams.iter().map(|s| s.draws).sum())
     }
 
     /// `Next(min, max)`, max exclusive.
     pub fn random_int_range(&mut self, min: i32, max: i32) -> i32 {
-        self.random.next_range(min, max)
+        self.src().next_range(min, max)
     }
 
     /// `Next(0, max)` (not `Next(max)`).
     pub fn random_int(&mut self, max: i32) -> i32 {
-        self.random.next_range(0, max)
+        self.src().next_range(0, max)
     }
 
     /// `(float)NextDouble() * |max - min| + min`, clamped to [min, max] (NaN passes through).
     pub fn random_float_range(&mut self, min: f32, max: f32) -> f32 {
-        let d = self.random.next_double();
+        let d = self.src().next_double();
         // The product and sum are evaluated in f64 with one final rounding.
         let f = (d as f32 as f64 * (max - min).abs() as f64 + min as f64) as f32;
         if min > f {

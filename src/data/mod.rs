@@ -28,7 +28,11 @@ pub struct DataEra {
 /// February.
 const SKILL_ERAS: &[(Option<&str>, Option<&str>, Option<&str>)] = &[
     (None, Some("20260218"), Some("2026-06-18-581abe20.json")),
-    (Some("20260314"), Some("20260630"), Some("2026-06-18-581abe20.json")),
+    (
+        Some("20260314"),
+        Some("20260630"),
+        Some("2026-06-18-581abe20.json"),
+    ),
     (Some("20260703"), None, None),
 ];
 
@@ -44,13 +48,21 @@ impl DataEra {
         let era = SKILL_ERAS
             .iter()
             .find(|(from, to, _)| from.is_none_or(|f| date >= f) && to.is_none_or(|t| date <= t))
-            .ok_or_else(|| format!("date {date} falls between skill eras (eras.json); no verified skill data"))?;
-        Ok(DataEra { skill_snapshot: era.2.map(str::to_string), pre_2026_07_courses: date < COURSE_UPDATE_DATE })
+            .ok_or_else(|| {
+                format!("date {date} falls between skill eras (eras.json); no verified skill data")
+            })?;
+        Ok(DataEra {
+            skill_snapshot: era.2.map(str::to_string),
+            pre_2026_07_courses: date < COURSE_UPDATE_DATE,
+        })
     }
 
     /// Current data (master.mdb skills, current courses).
     pub fn current() -> DataEra {
-        DataEra { skill_snapshot: None, pre_2026_07_courses: false }
+        DataEra {
+            skill_snapshot: None,
+            pre_2026_07_courses: false,
+        }
     }
 }
 
@@ -78,8 +90,10 @@ pub const DATA_DIR: &str = match option_env!("UMA_DATA_DIR") {
 impl GameData {
     pub fn load(data_dir: &Path, era: DataEra) -> Result<GameData, String> {
         let param_path = data_dir.join("race_paramdefine.json");
-        let s = std::fs::read_to_string(&param_path).map_err(|e| format!("{}: {e}", param_path.display()))?;
-        let param: ParamDefine = serde_json::from_str(&s).map_err(|e| format!("{}: {e}", param_path.display()))?;
+        let s = std::fs::read_to_string(&param_path)
+            .map_err(|e| format!("{}: {e}", param_path.display()))?;
+        let param: ParamDefine =
+            serde_json::from_str(&s).map_err(|e| format!("{}: {e}", param_path.display()))?;
 
         let master = Master::load(&data_dir.join("master_sim.db"))?;
         let skills = match &era.skill_snapshot {
@@ -87,7 +101,8 @@ impl GameData {
             Some(f) => {
                 let p = data_dir.join("skill_history").join(f);
                 let s = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-                let snap: HashMap<String, SnapSkill> = serde_json::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))?;
+                let snap: HashMap<String, SnapSkill> =
+                    serde_json::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))?;
                 overlay_skills(&master.skill_data, &snap)?
             }
         };
@@ -103,7 +118,14 @@ impl GameData {
         };
         let course_event_params = JsonFiles::new(dirs("courseeventparam"))?;
         let course_paths = JsonFiles::new(dirs("coursepath"))?;
-        Ok(GameData { param, master, skills, course_event_params, course_paths, era })
+        Ok(GameData {
+            param,
+            master,
+            skills,
+            course_event_params,
+            course_paths,
+            era,
+        })
     }
 }
 
@@ -149,17 +171,29 @@ fn clear_ability(ab: &mut SkillAbilityData) {
 /// master.mdb rows with the snapshot's tracked fields overlaid. Untracked fields (cooldown, target_value,
 /// level usage, additional activate, priority, group) stay from master, by slot position. Details / ability slots
 /// the snapshot doesn't have are cleared (`clear_ability`). Master skills absent from the snapshot are kept unchanged.
-fn overlay_skills(master: &HashMap<i32, SkillData>, snap: &HashMap<String, SnapSkill>) -> Result<HashMap<i32, SkillData>, String> {
+fn overlay_skills(
+    master: &HashMap<i32, SkillData>,
+    snap: &HashMap<String, SnapSkill>,
+) -> Result<HashMap<i32, SkillData>, String> {
     let mut out = master.clone();
     for (id, s) in snap {
         let id: i32 = id.parse().map_err(|_| format!("bad skill id {id:?}"))?;
         if s.alternatives.len() > 2 || s.alternatives.iter().any(|a| a.effects.len() > 3) {
-            return Err(format!("skill {id}: more details/effects than master has slots"));
+            return Err(format!(
+                "skill {id}: more details/effects than master has slots"
+            ));
         }
-        let row = out.entry(id).or_insert_with(|| SkillData { id, ..Default::default() });
+        let row = out.entry(id).or_insert_with(|| SkillData {
+            id,
+            ..Default::default()
+        });
         row.rarity = s.rarity;
         if let Some(tags) = &s.tags {
-            row.tag_id = tags.iter().map(|t| t.to_string()).collect::<Vec<_>>().join("/");
+            row.tag_id = tags
+                .iter()
+                .map(|t| t.to_string())
+                .collect::<Vec<_>>()
+                .join("/");
         }
         row.activate_lot = s.wisdomCheck;
         for (d, detail) in row.details.iter_mut().enumerate() {
@@ -204,15 +238,30 @@ mod tests {
 
     #[test]
     fn era_for_date() {
-        assert_eq!(DataEra::for_date("20260217").unwrap().skill_snapshot.as_deref(), Some("2026-06-18-581abe20.json"));
-        assert_eq!(DataEra::for_date("20260630").unwrap(), DataEra { skill_snapshot: Some("2026-06-18-581abe20.json".into()), pre_2026_07_courses: true });
+        assert_eq!(
+            DataEra::for_date("20260217")
+                .unwrap()
+                .skill_snapshot
+                .as_deref(),
+            Some("2026-06-18-581abe20.json")
+        );
+        assert_eq!(
+            DataEra::for_date("20260630").unwrap(),
+            DataEra {
+                skill_snapshot: Some("2026-06-18-581abe20.json".into()),
+                pre_2026_07_courses: true
+            }
+        );
         assert_eq!(DataEra::for_date("20260814").unwrap(), DataEra::current());
         assert!(DataEra::for_date("20260301").is_err());
     }
 
     #[test]
     fn eras_table_matches_eras_json() {
-        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{DATA_DIR}/skill_history/eras.json")).unwrap()).unwrap();
+        let v: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(format!("{DATA_DIR}/skill_history/eras.json")).unwrap(),
+        )
+        .unwrap();
         let eras = v["eras"].as_array().unwrap();
         assert_eq!(eras.len(), SKILL_ERAS.len());
         let d = |x: &serde_json::Value| x.as_str().map(|s| s.replace('-', ""));
@@ -232,13 +281,17 @@ mod tests {
         assert_eq!(g.param.startDelayMax, 0.1f32);
         assert_eq!(g.master.race_motivation_rate[&5], 10400);
         assert_eq!(g.master.race_course_set[&11103].distance, 2000);
-        assert_eq!(g.course_event_params.get("10101").unwrap().courseParams[1]._values, vec![4, 259]);
+        assert_eq!(
+            g.course_event_params.get("10101").unwrap().courseParams[1]._values,
+            vec![4, 259]
+        );
         let cs = &g.master.race_course_set[&11103];
         let name = course::lane_path_name(cs.race_track_id, cs.distance, cs.ground, cs.inout, 0);
         assert_eq!(g.course_paths.get(&name).unwrap().Distance, 2000);
 
         // The 2026-10-08 snapshot equals master.mdb (eras.json), so overlaying it must be the identity.
-        let s = std::fs::read_to_string(dir.join("skill_history/2026-10-08-c330bbb7.json")).unwrap();
+        let s =
+            std::fs::read_to_string(dir.join("skill_history/2026-10-08-c330bbb7.json")).unwrap();
         let snap: HashMap<String, SnapSkill> = serde_json::from_str(&s).unwrap();
         let o = overlay_skills(&g.master.skill_data, &snap).unwrap();
         for (id, row) in &g.master.skill_data {
@@ -247,7 +300,10 @@ mod tests {
 
         // Old era: the pre-rework corner length (10101 2nd corner 275 m) and an old-snapshot skill.
         let old = GameData::load(dir, DataEra::for_date("20260625").unwrap()).unwrap();
-        assert_eq!(old.course_event_params.get("10101").unwrap().courseParams[1]._values, vec![4, 275]);
+        assert_eq!(
+            old.course_event_params.get("10101").unwrap().courseParams[1]._values,
+            vec![4, 275]
+        );
         assert_eq!(old.skills[&100011].tag_id, "401/403");
     }
 }

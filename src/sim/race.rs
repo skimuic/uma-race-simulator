@@ -1,14 +1,14 @@
 //! Race state and initialisation. The frame loop is [`crate::sim::tick`].
 
-use crate::sim::course::{self, CourseState, RaceEventManager};
-use crate::sim::course::lanes::{self, CourseLane};
-use crate::sim::field::{self, Field};
-use crate::sim::record::Recorder;
-use crate::sim::horse::Horse;
 use crate::api::RaceInput;
 use crate::data::GameData;
 use crate::data::master::{RaceCourseSet, RaceTrack};
 use crate::rng::RaceRandom;
+use crate::sim::course::lanes::{self, CourseLane};
+use crate::sim::course::{self, CourseState, RaceEventManager};
+use crate::sim::field::{self, Field};
+use crate::sim::horse::Horse;
+use crate::sim::record::Recorder;
 
 /// Frame step in seconds. The game's float literal, not 1/15.
 pub const DT: f32 = 0.0666;
@@ -71,7 +71,12 @@ pub struct RaceInfo {
 
 impl RaceInfo {
     pub fn new(input: &RaceInput, cs: RaceCourseSet, track: RaceTrack) -> RaceInfo {
-        let mut ri = RaceInfo { base_speed: -1.0, race_type: input.race_type, random_seed: input.random_seed, ..Default::default() };
+        let mut ri = RaceInfo {
+            base_speed: -1.0,
+            race_type: input.race_type,
+            random_seed: input.random_seed,
+            ..Default::default()
+        };
         ri.course_section_distance = cs.distance as f32 / 24.0;
         ri.initial_lane_type = track.initial_lane_type;
         ri.turf_vision_type = track.turf_vision_type;
@@ -91,7 +96,8 @@ impl RaceInfo {
         ri.weather = input.weather;
         ri.season = input.season;
         ri.time = input.time;
-        ri.phase_distances.init(cs.distance as f32, ri.course_section_distance);
+        ri.phase_distances
+            .init(cs.distance as f32, ri.course_section_distance);
         let enable_half_gate = track.enable_half_gate;
         let horse_num_gate_variation = track.horse_num_gate_variation;
         ri.race_course_set = cs;
@@ -103,7 +109,10 @@ impl RaceInfo {
         ri.horse_index_by_popularity = vec![0; input.horses.len()];
         for (i, h) in input.horses.iter().enumerate() {
             // Input popularity is 1-based; out-of-range values are skipped.
-            if let Some(slot) = usize::try_from(h.popularity - 1).ok().and_then(|p| ri.horse_index_by_popularity.get_mut(p)) {
+            if let Some(slot) = usize::try_from(h.popularity - 1)
+                .ok()
+                .and_then(|p| ri.horse_index_by_popularity.get_mut(p))
+            {
                 *slot = i as i32;
             }
         }
@@ -145,15 +154,33 @@ pub struct Race<'a> {
 }
 
 pub fn lookup_course_set(data: &GameData, course_set_id: i32) -> RaceCourseSet {
-    data.master.race_course_set.get(&course_set_id).unwrap_or_else(|| panic!("race_course_set {course_set_id} not in master")).clone()
+    data.master
+        .race_course_set
+        .get(&course_set_id)
+        .unwrap_or_else(|| panic!("race_course_set {course_set_id} not in master"))
+        .clone()
 }
 
 pub fn lookup_race_track(data: &GameData, race_track_id: i32) -> RaceTrack {
-    data.master.race_track.get(&race_track_id).unwrap_or_else(|| panic!("race_track {race_track_id} not in master")).clone()
+    data.master
+        .race_track
+        .get(&race_track_id)
+        .unwrap_or_else(|| panic!("race_track {race_track_id} not in master"))
+        .clone()
 }
 
 /// In the game's init order. View, sound and commentary steps are omitted.
 pub fn init<'a>(input: &'a RaceInput, data: &'a GameData) -> Race<'a> {
+    init_with(input, data, None)
+}
+
+/// Not game behaviour (analysis mode): `init` with one RNG stream per horse (`RaceRandom::new_per_horse`), salted per
+/// horse. Changing one horse's salt redraws only that horse's random events.
+pub fn init_per_horse_rng<'a>(input: &'a RaceInput, data: &'a GameData, salts: &[u64]) -> Race<'a> {
+    init_with(input, data, Some(salts))
+}
+
+fn init_with<'a>(input: &'a RaceInput, data: &'a GameData, salts: Option<&[u64]>) -> Race<'a> {
     let cs = lookup_course_set(data, input.course_set_id);
     let track = lookup_race_track(data, cs.race_track_id);
     let info = RaceInfo::new(input, cs, track);
@@ -163,7 +190,10 @@ pub fn init<'a>(input: &'a RaceInput, data: &'a GameData) -> Race<'a> {
         input,
         info,
         // The game seeds it a few steps later; nothing draws before then.
-        rng: RaceRandom::new(seed),
+        rng: match salts {
+            None => RaceRandom::new(seed),
+            Some(s) => RaceRandom::new_per_horse(seed, s),
+        },
         horses: Vec::new(),
         field: Field::default(),
         course: CourseState::default(),
@@ -183,9 +213,17 @@ pub fn init<'a>(input: &'a RaceInput, data: &'a GameData) -> Race<'a> {
     race.course = course::create_course_event(&params.courseParams);
     init_race_base_speed(&mut race);
     let (lane_anim, over_run_anim) = lanes::load_course_lane_anims(data, &race.info);
-    race.course_lane = CourseLane::new(race.info.rotation_category != 2, lane_anim, over_run_anim, race.info.race_course_set.distance);
+    race.course_lane = CourseLane::new(
+        race.info.rotation_category != 2,
+        lane_anim,
+        over_run_anim,
+        race.info.race_course_set.distance,
+    );
     course::cache_straights(&mut race.course);
-    race.course.corners = course::calc_corner_list(&race.course.event_param.course_event_corner, race.info.race_course_set.distance);
+    race.course.corners = course::calc_corner_list(
+        &race.course.event_param.course_event_corner,
+        race.info.race_course_set.distance,
+    );
     race.course.slopes = course::calc_slope_list(&race.course.event_param.course_event_slope);
     field::init(&mut race);
     course::init_event_manager(&mut race);
@@ -197,13 +235,15 @@ pub fn init<'a>(input: &'a RaceInput, data: &'a GameData) -> Race<'a> {
 pub fn init_race_base_speed(race: &mut Race) {
     let p = &race.data.param;
     let dist = race.info.race_course_set.distance as f32;
-    race.info.base_speed = p.raceBaseSpeedBaseSpeed - (dist - p.raceBaseSpeedBaseDistance) / p.raceBaseSpeedDistanceRate;
+    race.info.base_speed = p.raceBaseSpeedBaseSpeed
+        - (dist - p.raceBaseSpeedBaseDistance) / p.raceBaseSpeedDistanceRate;
     let pc = &race.info.phase_distances;
     let end_len = pc.course_distance - pc.phase_end_start_distance;
     // One f64 expression, rounded at the store.
     let f = |x: f32| x as f64;
-    race.info.border_time_scaled =
-        (((f(dist) - f(end_len)) / f(race.info.base_speed) + f(end_len) / f(p.Speed.ExpectLastSpurtSpeed)) * f(p.Global.FinishTimeCoef)) as f32;
+    race.info.border_time_scaled = (((f(dist) - f(end_len)) / f(race.info.base_speed)
+        + f(end_len) / f(p.Speed.ExpectLastSpurtSpeed))
+        * f(p.Global.FinishTimeCoef)) as f32;
 }
 
 /// World distance between course positions 0 and 1 on lane 0.
@@ -212,7 +252,8 @@ pub fn init_world_per_metre(race: &mut Race) {
     let p1 = lanes::world_position(&race.course_lane, 1.0, 0.0);
     let (dx, dy, dz) = (p0.x - p1.x, p0.y - p1.y, p0.z - p1.z);
     // The sum of squares in f64.
-    race.world_per_metre = ((dy as f64 * dy as f64 + dx as f64 * dx as f64) + dz as f64 * dz as f64).sqrt() as f32;
+    race.world_per_metre =
+        ((dy as f64 * dy as f64 + dx as f64 * dx as f64) + dz as f64 * dz as f64).sqrt() as f32;
 }
 
 pub fn update_distance_diff_max(race: &mut Race) {
@@ -241,8 +282,15 @@ pub fn record_interval(race: &Race) -> f32 {
     }
     let is_start_near = race.accumulate_time_since_start < 1.0;
     let goal = race.info.race_course_set.distance as f32;
-    let is_goal_near = race.horses.iter().any(|h| h.horse_data.viewer_id != 0 && (goal - h.distance).abs() <= 25.0);
-    if is_start_near || is_goal_near { 0.0666 } else { 1.0 }
+    let is_goal_near = race
+        .horses
+        .iter()
+        .any(|h| h.horse_data.viewer_id != 0 && (goal - h.distance).abs() <= 25.0);
+    if is_start_near || is_goal_near {
+        0.0666
+    } else {
+        1.0
+    }
 }
 
 #[cfg(test)]

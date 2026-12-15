@@ -70,7 +70,10 @@ impl<'a> Reader<'a> {
         Reader { buf, pos: 0 }
     }
     fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
-        let s = self.buf.get(self.pos..self.pos + n).ok_or_else(|| format!("replay truncated at {}", self.pos))?;
+        let s = self
+            .buf
+            .get(self.pos..self.pos + n)
+            .ok_or_else(|| format!("replay truncated at {}", self.pos))?;
         self.pos += n;
         Ok(s)
     }
@@ -102,7 +105,9 @@ impl<'a> Reader<'a> {
 
 /// `simDataBase64` → base64 → gzip (or zlib) → replay.
 pub fn decode_base64(b64: &str) -> Result<Replay, String> {
-    let raw = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|e| e.to_string())?;
+    let raw = base64::engine::general_purpose::STANDARD
+        .decode(b64.trim())
+        .map_err(|e| e.to_string())?;
     let mut data = Vec::new();
     let res = if raw.starts_with(&[0x1f, 0x8b]) {
         flate2::read::GzDecoder::new(&raw[..]).read_to_end(&mut data)
@@ -123,7 +128,9 @@ pub fn decode(data: &[u8]) -> Result<Replay, String> {
     let horse_frame_size = r.len()?;
     let horse_result_size = r.len()?;
     if horse_frame_size < 12 || horse_result_size < 31 {
-        return Err(format!("unexpected record sizes {horse_frame_size}/{horse_result_size}"));
+        return Err(format!(
+            "unexpected record sizes {horse_frame_size}/{horse_result_size}"
+        ));
     }
     r.block()?;
     let frame_count = r.len()?;
@@ -172,21 +179,40 @@ pub fn decode(data: &[u8]) -> Result<Replay, String> {
         let time = e.f32()?;
         let kind = e.u8()?;
         let param_count = e.u8()?;
-        let params = (0..param_count).map(|_| e.i32()).collect::<Result<_, _>>()?;
+        let params = (0..param_count)
+            .map(|_| e.i32())
+            .collect::<Result<_, _>>()?;
         events.push(Event { time, kind, params });
     }
-    Ok(Replay { version, distance_diff_max, horse_num, frames, results, events })
+    Ok(Replay {
+        version,
+        distance_diff_max,
+        horse_num,
+        frames,
+        results,
+        events,
+    })
 }
 
 /// `(int)f` as x86 does it: truncation; NaN / out of range → `i32::MIN`.
 pub fn cvtt(f: f32) -> i32 {
-    if f.is_nan() || f >= 2147483648.0 || f < -2147483648.0 { i32::MIN } else { f as i32 }
+    if f.is_nan() || f >= 2147483648.0 || f < -2147483648.0 {
+        i32::MIN
+    } else {
+        f as i32
+    }
 }
 
 /// One horse frame at replay precision. The `* 10000` / `* 100` products are evaluated in f64 before the
 /// truncation (an f32 product rounds 16.8299997f * 100 up to 1683; replays say 1682).
 pub fn quantize_frame(h: &HorseFrame) -> ReplayHorseFrame {
-    let cvtt64 = |d: f64| if d.is_nan() || d >= 2147483648.0 || d < -2147483648.0 { i32::MIN } else { d as i32 };
+    let cvtt64 = |d: f64| {
+        if d.is_nan() || d >= 2147483648.0 || d < -2147483648.0 {
+            i32::MIN
+        } else {
+            d as i32
+        }
+    };
     ReplayHorseFrame {
         distance: h.distance,
         lane_position: cvtt64(h.lane_position as f64 * 10000.0) as u16,
@@ -218,11 +244,17 @@ pub fn quantize(sim: &SimOutput) -> Replay {
     Replay {
         version: 0,
         distance_diff_max: 0.0,
-        horse_num: sim.frames.first().map_or(sim.results.len(), |f| f.horses.len()),
+        horse_num: sim
+            .frames
+            .first()
+            .map_or(sim.results.len(), |f| f.horses.len()),
         frames: sim
             .frames
             .iter()
-            .map(|f| ReplayFrame { time: f.time, horses: f.horses.iter().map(quantize_frame).collect() })
+            .map(|f| ReplayFrame {
+                time: f.time,
+                horses: f.horses.iter().map(quantize_frame).collect(),
+            })
             .collect(),
         results: sim.results.iter().map(quantize_result).collect(),
         events: sim.events.clone(),
@@ -255,7 +287,11 @@ impl fmt::Display for Divergence {
         if let Some(h) = self.horse {
             write!(f, " horse {h}")?;
         }
-        write!(f, " {}: sim {} vs replay {}", self.field, self.sim, self.replay)
+        write!(
+            f,
+            " {}: sim {} vs replay {}",
+            self.field, self.sim, self.replay
+        )
     }
 }
 
@@ -278,14 +314,34 @@ pub fn diff(sim: &SimOutput, replay: &Replay) -> Option<Divergence> {
 
 pub fn diff_quantized(q: &Replay, replay: &Replay) -> Option<Divergence> {
     let frames = |index, time, horse, field, sim, replay| Divergence {
-        section: Section::Frames, index, time, horse, field, sim, replay,
+        section: Section::Frames,
+        index,
+        time,
+        horse,
+        field,
+        sim,
+        replay,
     };
     for (i, (a, b)) in q.frames.iter().zip(&replay.frames).enumerate() {
         if !same_f32(a.time, b.time) {
-            return Some(frames(i, b.time, None, "time", format!("{:?}", a.time), format!("{:?}", b.time)));
+            return Some(frames(
+                i,
+                b.time,
+                None,
+                "time",
+                format!("{:?}", a.time),
+                format!("{:?}", b.time),
+            ));
         }
         if a.horses.len() != b.horses.len() {
-            return Some(frames(i, b.time, None, "horse_count", a.horses.len().to_string(), b.horses.len().to_string()));
+            return Some(frames(
+                i,
+                b.time,
+                None,
+                "horse_count",
+                a.horses.len().to_string(),
+                b.horses.len().to_string(),
+            ));
         }
         for (h, (x, y)) in a.horses.iter().zip(&b.horses).enumerate() {
             let mk = |field, s, r| frames(i, b.time, Some(h), field, s, r);
@@ -295,15 +351,40 @@ pub fn diff_quantized(q: &Replay, replay: &Replay) -> Option<Divergence> {
     }
     if q.frames.len() != replay.frames.len() {
         let n = q.frames.len().min(replay.frames.len());
-        let time = replay.frames.get(n).or(q.frames.get(n)).map_or(0.0, |f| f.time);
-        return Some(frames(n, time, None, "frame_count", q.frames.len().to_string(), replay.frames.len().to_string()));
+        let time = replay
+            .frames
+            .get(n)
+            .or(q.frames.get(n))
+            .map_or(0.0, |f| f.time);
+        return Some(frames(
+            n,
+            time,
+            None,
+            "frame_count",
+            q.frames.len().to_string(),
+            replay.frames.len().to_string(),
+        ));
     }
 
     let results = |horse, field, sim, replay| Divergence {
-        section: Section::Results, index: 0, time: 0.0, horse: Some(horse), field, sim, replay,
+        section: Section::Results,
+        index: 0,
+        time: 0.0,
+        horse: Some(horse),
+        field,
+        sim,
+        replay,
     };
     if q.results.len() != replay.results.len() {
-        return Some(Divergence { horse: None, ..results(0, "result_count", q.results.len().to_string(), replay.results.len().to_string()) });
+        return Some(Divergence {
+            horse: None,
+            ..results(
+                0,
+                "result_count",
+                q.results.len().to_string(),
+                replay.results.len().to_string(),
+            )
+        });
     }
     for (h, (x, y)) in q.results.iter().zip(&replay.results).enumerate() {
         let mk = |field, s, r| results(h, field, s, r);
@@ -315,16 +396,26 @@ pub fn diff_quantized(q: &Replay, replay: &Replay) -> Option<Divergence> {
     for (i, (a, b)) in q.events.iter().zip(&replay.events).enumerate() {
         if a != b {
             return Some(Divergence {
-                section: Section::Events, index: i, time: b.time, horse: b.params.first().map(|&h| h as usize),
-                field: "event", sim: format!("{a:?}"), replay: format!("{b:?}"),
+                section: Section::Events,
+                index: i,
+                time: b.time,
+                horse: b.params.first().map(|&h| h as usize),
+                field: "event",
+                sim: format!("{a:?}"),
+                replay: format!("{b:?}"),
             });
         }
     }
     if q.events.len() != replay.events.len() {
         let n = q.events.len().min(replay.events.len());
         return Some(Divergence {
-            section: Section::Events, index: n, time: replay.events.get(n).map_or(0.0, |e| e.time), horse: None,
-            field: "event_count", sim: q.events.len().to_string(), replay: replay.events.len().to_string(),
+            section: Section::Events,
+            index: n,
+            time: replay.events.get(n).map_or(0.0, |e| e.time),
+            horse: None,
+            field: "event_count",
+            sim: q.events.len().to_string(),
+            replay: replay.events.len().to_string(),
         });
     }
     None
@@ -336,7 +427,15 @@ mod tests {
 
     #[test]
     fn quantize_truncates() {
-        let h = HorseFrame { distance: 1.5, lane_position: 0.123456, speed: 19.999, hp: 1234.9, temptation_mode: 0, block_front_horse_index: -1, ..Default::default() };
+        let h = HorseFrame {
+            distance: 1.5,
+            lane_position: 0.123456,
+            speed: 19.999,
+            hp: 1234.9,
+            temptation_mode: 0,
+            block_front_horse_index: -1,
+            ..Default::default()
+        };
         let q = quantize_frame(&h);
         assert_eq!((q.lane_position, q.speed, q.hp), (1234, 1999, 1234));
         assert_eq!(cvtt(f32::NAN), i32::MIN);
@@ -345,9 +444,16 @@ mod tests {
     #[test]
     fn roundtrip_self_diff() {
         let sim = SimOutput {
-            frames: vec![crate::api::Frame { time: 0.0, horses: vec![HorseFrame::default(); 2] }],
+            frames: vec![crate::api::Frame {
+                time: 0.0,
+                horses: vec![HorseFrame::default(); 2],
+            }],
             results: vec![HorseResult::default(); 2],
-            events: vec![Event { time: 0.5, kind: 3, params: vec![1, 2] }],
+            events: vec![Event {
+                time: 0.5,
+                kind: 3,
+                params: vec![1, 2],
+            }],
             spans: vec![],
             skill_spans: vec![],
         };
@@ -355,6 +461,9 @@ mod tests {
         assert_eq!(diff(&sim, &rep), None);
         rep.frames[0].horses[1].hp = 5;
         let d = diff(&sim, &rep).unwrap();
-        assert_eq!((d.section, d.horse, d.field), (Section::Frames, Some(1), "hp"));
+        assert_eq!(
+            (d.section, d.horse, d.field),
+            (Section::Frames, Some(1), "hp")
+        );
     }
 }

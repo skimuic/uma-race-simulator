@@ -40,7 +40,10 @@ pub struct AroundHorses {
 impl AroundHorses {
     pub fn new(owner: usize, horse_num: usize) -> Self {
         assert!(horse_num <= MAX_HORSES, "at most {MAX_HORSES} horses");
-        let mut a = AroundHorses { len: horse_num - 1, ..Default::default() };
+        let mut a = AroundHorses {
+            len: horse_num - 1,
+            ..Default::default()
+        };
         for (k, r) in a.rows.iter_mut().enumerate() {
             r.info = k + (k >= owner) as usize;
         }
@@ -66,7 +69,10 @@ impl<'a> IntoIterator for &'a AroundHorses {
 #[cfg(test)]
 impl From<Vec<AroundHorse>> for AroundHorses {
     fn from(v: Vec<AroundHorse>) -> Self {
-        let mut a = AroundHorses { len: v.len(), ..Default::default() };
+        let mut a = AroundHorses {
+            len: v.len(),
+            ..Default::default()
+        };
         a.rows[..v.len()].copy_from_slice(&v);
         a
     }
@@ -109,7 +115,11 @@ pub fn snapshot_scan_view(race: &mut Race) {
         v.straight_last |= (is_straight_last(h) as u32) << j;
         let vd = visible_distance(h);
         v.visible_distance[j] = vd;
-        v.cone_slope[j] = if (1e-30..=1e30).contains(&vd) { 1.0 / vd * 0.638888896 * 0.5 } else { f32::NAN };
+        v.cone_slope[j] = if (1e-30..=1e30).contains(&vd) {
+            1.0 / vd * 0.638888896 * 0.5
+        } else {
+            f32::NAN
+        };
     }
     let n = race.horses.len();
     v.distance[n..].fill(f32::INFINITY);
@@ -126,7 +136,11 @@ struct Others {
 impl Others {
     fn new(v: &ScanView, i: usize) -> Self {
         let other = |a: &[f32; MAX_HORSES + 1]| std::array::from_fn(|k| a[k + (k >= i) as usize]);
-        Others { distance: other(&v.distance), lane_distance: other(&v.lane_distance), last_speed: other(&v.last_speed) }
+        Others {
+            distance: other(&v.distance),
+            lane_distance: other(&v.lane_distance),
+            last_speed: other(&v.last_speed),
+        }
     }
 
     /// From observer `i`'s view to observer `i + 1`'s: only around index `i` changes, to horse `i`.
@@ -166,7 +180,15 @@ pub fn update_around_horses(race: &mut Race, dt: f32) {
 pub fn update_around_horses_param(race: &mut Race, i: usize, dt: f32) {
     let p = &race.data.param;
     let view = &race.field.scan_view;
-    scan(p, &ScanConsts::new(p), &Others::new(view, i), view, &mut race.horses[i], i, dt);
+    scan(
+        p,
+        &ScanConsts::new(p),
+        &Others::new(view, i),
+        view,
+        &mut race.horses[i],
+        i,
+        dt,
+    );
 }
 
 /// Param-derived values of the scan, as 4-lane vectors.
@@ -199,9 +221,18 @@ impl ScanConsts {
     fn new(p: &ParamDefine) -> Self {
         use v4::F;
         let (block, s, cf) = (&p.Block, &p.Surrounded, &p.CompeteFight);
-        let d_max = [s.DistanceGapAbs1, s.DistanceGap2, p.Near.DistanceThreshold, cf.DistanceGap, block.FrontBlockDistanceGap, block.SideBlockDistanceGap]
-            .into_iter()
-            .fold(f32::NEG_INFINITY, |a, x| if x.is_nan() { f32::INFINITY } else { a.max(x) });
+        let d_max = [
+            s.DistanceGapAbs1,
+            s.DistanceGap2,
+            p.Near.DistanceThreshold,
+            cf.DistanceGap,
+            block.FrontBlockDistanceGap,
+            block.SideBlockDistanceGap,
+        ]
+        .into_iter()
+        .fold(f32::NEG_INFINITY, |a, x| {
+            if x.is_nan() { f32::INFINITY } else { a.max(x) }
+        });
         let (fd, fl) = (block.FrontBlockDistanceGap, block.FrontBlockLaneGap);
         let front_k = (-(0.6f32 as f64 / fd as f64) * fl as f64) as f32;
         let margin = fl.abs() * FRONT_MARGIN;
@@ -210,7 +241,11 @@ impl ScanConsts {
             d_max: F::splat(d_max),
             vis_floor: F::splat(if neg_side_d > 0.0 { neg_side_d } else { 0.0 }),
             // `x < d` is `x <= ` the float just below `d`.
-            front_floor: F::splat(if neg_side_d > 0.0 { f32::from_bits(neg_side_d.to_bits() - 1) } else { 0.0 }),
+            front_floor: F::splat(if neg_side_d > 0.0 {
+                f32::from_bits(neg_side_d.to_bits() - 1)
+            } else {
+                0.0
+            }),
             side_d: F::splat(block.SideBlockDistanceGap),
             side_l: F::splat(block.SideBlockLaneGap),
             front_d: F::splat(fd),
@@ -238,7 +273,15 @@ impl ScanConsts {
 /// index k), and the stateful parts (lists in around order, first / last match wins, running minima) walk the set
 /// bits in order.
 #[inline(always)]
-fn scan(p: &ParamDefine, k: &ScanConsts, o: &Others, view: &ScanView, h: &mut Horse, i: usize, dt: f32) {
+fn scan(
+    p: &ParamDefine,
+    k: &ScanConsts,
+    o: &Others,
+    view: &ScanView,
+    h: &mut Horse,
+    i: usize,
+    dt: f32,
+) {
     let vis_dist = view.visible_distance[i];
     let straight_last = view.straight_last;
     let (my_dist, my_lane, my_speed) = (h.distance, h.lane_distance, h.last_speed);
@@ -261,7 +304,10 @@ fn scan(p: &ParamDefine, k: &ScanConsts, o: &Others, view: &ScanView, h: &mut Ho
         let zero = F::splat(0.0);
         let vd = F::splat(vis_dist);
         let vis_a = F::splat(view.cone_slope[i]);
-        let (vis_lo, vis_hi) = (F::splat(0.111111112 * 0.5 - VIS_MARGIN), F::splat(0.111111112 * 0.5 + VIS_MARGIN));
+        let (vis_lo, vis_hi) = (
+            F::splat(0.111111112 * 0.5 - VIS_MARGIN),
+            F::splat(0.111111112 * 0.5 + VIS_MARGIN),
+        );
         let (mut sur_out, mut sur_ahead, mut sur_behind) = (M::none(), M::none(), M::none());
         let (mut in_space, mut out_space) = (F::splat(f32::INFINITY), F::splat(f32::INFINITY));
         // Perf: constant chunk starts unroll the loop (constant offsets, no index bookkeeping).
@@ -311,7 +357,8 @@ fn scan(p: &ParamDefine, k: &ScanConsts, o: &Others, view: &ScanView, h: &mut Ho
             in_space = lga.or_nan(no_space.or(lg.nlt(zero))).min(in_space);
             out_space = lga.or_nan(no_space.or(zero.nlt(lg))).min(out_space);
         }
-        (m.surround_out, m.surround_ahead, m.surround_behind) = (sur_out.bits(), sur_ahead.bits(), sur_behind.bits());
+        (m.surround_out, m.surround_ahead, m.surround_behind) =
+            (sur_out.bits(), sur_ahead.bits(), sur_behind.bits());
         (m.in_space, m.out_space) = (in_space.to_array(), out_space.to_array());
     }
 
@@ -337,7 +384,11 @@ fn scan(p: &ParamDefine, k: &ScanConsts, o: &Others, view: &ScanView, h: &mut Ho
     ai.block_horse = block_horse;
     let last = |mask: u32| (mask != 0).then(|| 31 - mask.leading_zeros() as usize);
     (ai.block_horse_in, ai.block_horse_out) = (last(m.side_in & others), last(m.side_out & others));
-    let least = |init: f32, lanes: [f32; 4]| lanes.into_iter().fold(init, |a, x| if a > x { x } else { a });
+    let least = |init: f32, lanes: [f32; 4]| {
+        lanes
+            .into_iter()
+            .fold(init, |a, x| if a > x { x } else { a })
+    };
     ai.in_lane_space = least(my_lane, m.in_space);
     ai.out_lane_space = least(h.lane_distance_max - my_lane, m.out_space);
     // The near / visible lists are not cleared: only their first `count` entries are ever read.
@@ -513,14 +564,31 @@ mod v4 {
     pub fn write_rows(rows: &mut [AroundHorse; MAX_HORSES], c: usize, a: [F; 4], b: [F; 2]) {
         let rows: &mut [AroundHorse; 4] = (&mut rows[c..c + 4]).try_into().unwrap();
         unsafe {
-            let (t0, t1) = (_mm_unpacklo_ps(a[0].0, a[1].0), _mm_unpackhi_ps(a[0].0, a[1].0));
-            let (t2, t3) = (_mm_unpacklo_ps(a[2].0, a[3].0), _mm_unpackhi_ps(a[2].0, a[3].0));
-            let ra = [_mm_movelh_ps(t0, t2), _mm_movehl_ps(t2, t0), _mm_movelh_ps(t1, t3), _mm_movehl_ps(t3, t1)];
-            let rb = [_mm_castps_pd(_mm_unpacklo_ps(b[0].0, b[1].0)), _mm_castps_pd(_mm_unpackhi_ps(b[0].0, b[1].0))];
+            let (t0, t1) = (
+                _mm_unpacklo_ps(a[0].0, a[1].0),
+                _mm_unpackhi_ps(a[0].0, a[1].0),
+            );
+            let (t2, t3) = (
+                _mm_unpacklo_ps(a[2].0, a[3].0),
+                _mm_unpackhi_ps(a[2].0, a[3].0),
+            );
+            let ra = [
+                _mm_movelh_ps(t0, t2),
+                _mm_movehl_ps(t2, t0),
+                _mm_movelh_ps(t1, t3),
+                _mm_movehl_ps(t3, t1),
+            ];
+            let rb = [
+                _mm_castps_pd(_mm_unpacklo_ps(b[0].0, b[1].0)),
+                _mm_castps_pd(_mm_unpackhi_ps(b[0].0, b[1].0)),
+            ];
             for (l, row) in rows.iter_mut().enumerate() {
                 let row = row as *mut AroundHorse as *mut u8;
                 // SAFETY: both stores stay inside the row (repr(C): 4 + 2 consecutive f32 fields).
-                _mm_storeu_ps(row.add(offset_of!(AroundHorse, distance_gap)) as *mut f32, ra[l]);
+                _mm_storeu_ps(
+                    row.add(offset_of!(AroundHorse, distance_gap)) as *mut f32,
+                    ra[l],
+                );
                 let pb = row.add(offset_of!(AroundHorse, speed_gap)) as *mut f64;
                 if l % 2 == 0 {
                     _mm_storel_pd(pb, rb[l / 2]);
@@ -569,10 +637,18 @@ mod v4 {
             M(std::array::from_fn(|l| !(self.0[l] < b.0[l])))
         }
         pub fn min(self, b: F) -> F {
-            F(std::array::from_fn(|l| if self.0[l] < b.0[l] { self.0[l] } else { b.0[l] }))
+            F(std::array::from_fn(|l| {
+                if self.0[l] < b.0[l] {
+                    self.0[l]
+                } else {
+                    b.0[l]
+                }
+            }))
         }
         pub fn or_nan(self, m: M) -> F {
-            F(std::array::from_fn(|l| if m.0[l] { f32::NAN } else { self.0[l] }))
+            F(std::array::from_fn(|l| {
+                if m.0[l] { f32::NAN } else { self.0[l] }
+            }))
         }
         pub fn to_array(self) -> [f32; 4] {
             self.0
@@ -603,10 +679,20 @@ mod v4 {
         }
     }
 
-    pub fn write_rows(rows: &mut [super::AroundHorse; super::MAX_HORSES], c: usize, a: [F; 4], b: [F; 2]) {
+    pub fn write_rows(
+        rows: &mut [super::AroundHorse; super::MAX_HORSES],
+        c: usize,
+        a: [F; 4],
+        b: [F; 2],
+    ) {
         for l in 0..4 {
             let r = &mut rows[c + l];
-            (r.distance_gap, r.distance_gap_abs, r.lane_gap, r.lane_gap_abs) = (a[0].0[l], a[1].0[l], a[2].0[l], a[3].0[l]);
+            (
+                r.distance_gap,
+                r.distance_gap_abs,
+                r.lane_gap,
+                r.lane_gap_abs,
+            ) = (a[0].0[l], a[1].0[l], a[2].0[l], a[3].0[l]);
             (r.speed_gap, r.speed_gap_abs) = (b[0].0[l], b[1].0[l]);
         }
     }
@@ -619,7 +705,8 @@ pub fn check_front_block(p: &ParamDefine, distance_gap: f32, lane_gap_abs: f32) 
         return false;
     }
     // Evaluated in f64 as one expression.
-    let tol = ((1.0 - (distance_gap as f64 / b.FrontBlockDistanceGap as f64) * 0.6f32 as f64) * b.FrontBlockLaneGap as f64) as f32;
+    let tol = ((1.0 - (distance_gap as f64 / b.FrontBlockDistanceGap as f64) * 0.6f32 as f64)
+        * b.FrontBlockLaneGap as f64) as f32;
     !(lane_gap_abs > tol)
 }
 
@@ -639,7 +726,8 @@ pub fn is_visible(v: f32, distance_gap: f32, lane_gap_abs: f32) -> bool {
         return false;
     }
     // Evaluated in f64 as one expression.
-    let w = (((distance_gap as f64 / v as f64) * 0.638888896f32 as f64 + 0.111111112f32 as f64) * 0.5) as f32;
+    let w = (((distance_gap as f64 / v as f64) * 0.638888896f32 as f64 + 0.111111112f32 as f64)
+        * 0.5) as f32;
     !(lane_gap_abs > w)
 }
 
@@ -652,12 +740,23 @@ pub fn update_block_time(race: &mut Race, i: usize, dt: f32) {
     if front.is_some() {
         h.block_front_accumulate_time += dt;
     }
-    h.block_front_continue_time = if front.is_some() { h.block_front_continue_time + dt } else { 0.0 };
-    h.block_front_hp_empty_continue_time = if front_hp_empty { h.block_front_hp_empty_continue_time + dt } else { 0.0 };
+    h.block_front_continue_time = if front.is_some() {
+        h.block_front_continue_time + dt
+    } else {
+        0.0
+    };
+    h.block_front_hp_empty_continue_time = if front_hp_empty {
+        h.block_front_hp_empty_continue_time + dt
+    } else {
+        0.0
+    };
     if side {
         h.block_side_continue_time += dt;
         // Per-phase maximum; Finished has no entry.
-        if let Some(stored) = h.block_side_max_continue_time_by_phase.get_mut(h.phase as usize) {
+        if let Some(stored) = h
+            .block_side_max_continue_time_by_phase
+            .get_mut(h.phase as usize)
+        {
             if *stored < h.block_side_continue_time {
                 *stored = h.block_side_continue_time;
             }
@@ -736,7 +835,10 @@ pub fn update_behind_horse_near_time_param_set(race: &mut Race, i: usize, dt: f3
             }
         }
     } else {
-        race.horses[i].behind_near_lane_times.iter_mut().for_each(|t| *t = 0.0);
+        race.horses[i]
+            .behind_near_lane_times
+            .iter_mut()
+            .for_each(|t| *t = 0.0);
     }
 }
 
@@ -753,7 +855,11 @@ pub fn is_straight_last(h: &Horse) -> bool {
 
 /// Vision depth after skills, at least 0 (NaN → 0).
 pub fn visible_distance(h: &Horse) -> f32 {
-    max(h.skill_modifier_receiver.apply_modifier(SkillModifierParam::VisibleDistance, h.base_visible_distance), 0.0)
+    max(
+        h.skill_modifier_receiver
+            .apply_modifier(SkillModifierParam::VisibleDistance, h.base_visible_distance),
+        0.0,
+    )
 }
 
 /// Free to move inward: no inside blocker and not at the inner limit.
@@ -815,13 +921,16 @@ mod tests {
     fn f32_vision_cone_within_margin() {
         let mut x = 12345u64;
         let mut rnd = || {
-            x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            x = x
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             (x >> 40) as f32 / (1u64 << 24) as f32
         };
         for _ in 0..1_000_000 {
             let v = 1e-3 + rnd() * 100.0;
             let dg = rnd() * v;
-            let exact = (((dg as f64 / v as f64) * 0.638888896f32 as f64 + 0.111111112f32 as f64) * 0.5) as f32;
+            let exact = (((dg as f64 / v as f64) * 0.638888896f32 as f64 + 0.111111112f32 as f64)
+                * 0.5) as f32;
             let approx = dg * (1.0 / v * 0.638888896 * 0.5) + 0.111111112 * 0.5;
             assert!((exact - approx).abs() < VIS_MARGIN / 3.0, "{dg} {v}");
         }
@@ -831,7 +940,9 @@ mod tests {
     fn f32_front_block_tolerance_within_margin() {
         let mut x = 12345u64;
         let mut rnd = || {
-            x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            x = x
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             (x >> 40) as f32 / (1u64 << 24) as f32
         };
         for _ in 0..1_000_000 {
@@ -841,7 +952,10 @@ mod tests {
             let exact = ((1.0 - (dg as f64 / fd as f64) * 0.6f32 as f64) * fl as f64) as f32;
             let k = (-(0.6f32 as f64 / fd as f64) * fl as f64) as f32;
             let approx = dg * k + fl;
-            assert!((exact - approx).abs() <= fl.abs() * FRONT_MARGIN / 10.0, "{dg} {fd} {fl}");
+            assert!(
+                (exact - approx).abs() <= fl.abs() * FRONT_MARGIN / 10.0,
+                "{dg} {fd} {fl}"
+            );
         }
     }
 
@@ -859,10 +973,14 @@ mod tests {
         let ai = &race.horses[0].ai;
         assert_eq!(block_horse_front(&race.horses[0]), Some(1));
         assert_eq!(ai.block_horse_in.map(|k| ai.around_horses[k].info), Some(4));
-        assert_eq!(ai.block_horse_out.map(|k| ai.around_horses[k].info), Some(2)); // 1.0 m < 1.05 m, lane +0.01
+        assert_eq!(
+            ai.block_horse_out.map(|k| ai.around_horses[k].info),
+            Some(2)
+        ); // 1.0 m < 1.05 m, lane +0.01
         assert!((ai.in_lane_space - 0.05).abs() < 1e-6);
         assert!((ai.out_lane_space - 0.01).abs() < 1e-6);
-        let vis: Vec<usize> = ai.visibility.visible_horses[..ai.visibility.visible_horse_count as usize]
+        let vis: Vec<usize> = ai.visibility.visible_horses
+            [..ai.visibility.visible_horse_count as usize]
             .iter()
             .map(|&k| ai.around_horses[k].info)
             .collect();

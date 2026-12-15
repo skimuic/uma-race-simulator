@@ -1,14 +1,14 @@
 //! Stat pipeline: base stats, aptitude coefs, ground modifier, course-set bonus, adjusted / live stats, max HP,
 //! guts/wiz order.
 
-use crate::sim::defs::{RunningStyle, RunningStyleEx, SkillModifierParam};
-use crate::sim::horse::Horse;
-use crate::sim::race::Race;
-use crate::sim::util::{approximately, clamp, intro_sort, max};
-use crate::sim::physics::speed;
 use crate::api::HorseInput;
 use crate::data::GameData;
 use crate::data::master::{CourseSetStatus, Master, RaceCourseSet};
+use crate::sim::defs::{RunningStyle, RunningStyleEx, SkillModifierParam};
+use crate::sim::horse::Horse;
+use crate::sim::physics::speed;
+use crate::sim::race::Race;
+use crate::sim::util::{approximately, clamp, intro_sort, max};
 
 /// Raw stats above 1200 are halved (`1200 + (raw - 1200) / 2`), in one of two forms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,8 +72,15 @@ impl RaceParameter {
     /// The raw fields keep the un-halved values.
     /// The team-rank bonus is added after halving.
     pub fn from_input(master: &Master, input: &HorseInput, halving: StatHalving) -> RaceParameter {
-        let bonus = if input.team_rank == 0 { 0 } else { team_status_bonus(master, input.team_rank) };
-        let coef = master.race_motivation_rate.get(&input.motivation).map_or(1.0, |&r| r as f32 * 0.0001);
+        let bonus = if input.team_rank == 0 {
+            0
+        } else {
+            team_status_bonus(master, input.team_rank)
+        };
+        let coef = master
+            .race_motivation_rate
+            .get(&input.motivation)
+            .map_or(1.0, |&r| r as f32 * 0.0001);
         let base = |raw: i32| clamp_stat((bonus as f32 + halved_raw(raw, halving)) * coef);
         RaceParameter {
             raw_speed: input.speed,
@@ -98,7 +105,9 @@ impl RaceParameter {
 fn team_status_bonus(master: &Master, team_rank: i32) -> i32 {
     let mut rows: Vec<_> = master.race_single_mode_team_status.iter().collect();
     rows.sort_by_key(|r| r.team_rank_threshold);
-    rows.iter().find(|r| team_rank < r.team_rank_threshold).map_or(0, |r| r.add_status)
+    rows.iter()
+        .find(|r| team_rank < r.team_rank_threshold)
+        .map_or(0, |r| r.add_status)
 }
 
 /// Ground-condition modifiers: speed / power add and the HP consumption multiplier.
@@ -118,7 +127,10 @@ fn rate(r: Option<&i32>) -> f32 {
 pub fn init_proper_distance(race: &mut Race, i: usize) {
     let data = race.data;
     let h = &mut race.horses[i];
-    let row = data.master.race_proper_distance_rate.get(&h.horse_data.active_proper_distance);
+    let row = data
+        .master
+        .race_proper_distance_rate
+        .get(&h.horse_data.active_proper_distance);
     h.proper_distance_coef_speed = rate(row.map(|r| &r.proper_rate_speed));
     h.proper_distance_coef_pow = rate(row.map(|r| &r.proper_rate_power));
 }
@@ -138,7 +150,11 @@ pub fn init_proper_running_style(race: &mut Race, i: usize) {
 pub fn init_proper_ground_type(race: &mut Race, i: usize) {
     let data = race.data;
     let h = &mut race.horses[i];
-    h.proper_ground_type_coef = rate(data.master.race_proper_ground_rate.get(&h.horse_data.active_proper_ground_type));
+    h.proper_ground_type_coef = rate(
+        data.master
+            .race_proper_ground_rate
+            .get(&h.horse_data.active_proper_ground_type),
+    );
 }
 
 /// Ground-condition modifiers for turf / dirt. Out of range or another ground: left unchanged.
@@ -146,13 +162,23 @@ pub fn init_ground_condition_param(race: &mut Race, i: usize) {
     let p = &race.data.param;
     let k = race.info.ground_condition - 1;
     let gm = match race.info.race_course_set.ground {
-        1 => usize::try_from(k).ok().and_then(|k| p._groundModifierParamTurf.get(k)).map(|g| (g.addSpeed, g.addPower, g.multiHpSub)),
-        2 => usize::try_from(k).ok().and_then(|k| p._groundModifierParamDirt.get(k)).map(|g| (g.addSpeed, g.addPower, g.multiHpSub)),
+        1 => usize::try_from(k)
+            .ok()
+            .and_then(|k| p._groundModifierParamTurf.get(k))
+            .map(|g| (g.addSpeed, g.addPower, g.multiHpSub)),
+        2 => usize::try_from(k)
+            .ok()
+            .and_then(|k| p._groundModifierParamDirt.get(k))
+            .map(|g| (g.addSpeed, g.addPower, g.multiHpSub)),
         _ => None,
     };
     if let Some((add_speed, add_power, multi_hp_sub)) = gm {
         let h = &mut race.horses[i];
-        h.ground_modifier_param = GroundModifierParam { add_speed, add_power, multi_hp_sub };
+        h.ground_modifier_param = GroundModifierParam {
+            add_speed,
+            add_power,
+            multi_hp_sub,
+        };
     }
 }
 
@@ -163,7 +189,10 @@ pub fn course_set_status(data: &GameData, c: &RaceCourseSet) -> Option<CourseSet
     if data.era.pre_2026_07_courses && c.race_track_id == 10101 {
         return None;
     }
-    data.master.race_course_set_status.get(&c.course_set_status_id).copied()
+    data.master
+        .race_course_set_status
+        .get(&c.course_set_status_id)
+        .copied()
 }
 
 /// Course-set speed bonus coef: 1 + the mean threshold coef of the course's target stats.
@@ -190,7 +219,13 @@ pub fn init_course_set_status(race: &mut Race, i: usize) {
                             5 => base_wiz_for(h, crate::api::wiz_mechanic::COURSE_BONUS),
                             _ => f32::NAN, // unknown target stat: coef 0
                         };
-                        let c = data.param.CourseSetAdjust.CoefAndThresholdArray.iter().find(|e| e.StatusThreshold as f32 >= s).map_or(0.0, |e| e.Coef);
+                        let c = data
+                            .param
+                            .CourseSetAdjust
+                            .CoefAndThresholdArray
+                            .iter()
+                            .find(|e| e.StatusThreshold as f32 >= s)
+                            .map_or(0.0, |e| e.Coef);
                         coef += c / n as f32;
                     }
                 }
@@ -207,7 +242,13 @@ pub fn init_base_status_adjust(race: &mut Race, i: usize) {
     let g = &race.data.param.Global;
     // Career races (race types 6, 7) add a flat bonus.
     let (sp, st, po, gu, wi) = if race.info.race_type == 6 || race.info.race_type == 7 {
-        (0.0 + g.SingleModeAddSpeed, 0.0 + g.SingleModeAddStamina, 0.0 + g.SingleModeAddPow, 0.0 + g.SingleModeAddGuts, 0.0 + g.SingleModeAddWiz)
+        (
+            0.0 + g.SingleModeAddSpeed,
+            0.0 + g.SingleModeAddStamina,
+            0.0 + g.SingleModeAddPow,
+            0.0 + g.SingleModeAddGuts,
+            0.0 + g.SingleModeAddWiz,
+        )
     } else {
         (0.0, 0.0, 0.0, 0.0, 0.0)
     };
@@ -216,33 +257,51 @@ pub fn init_base_status_adjust(race: &mut Race, i: usize) {
     let gm = h.ground_modifier_param;
     // Each multi-op sum is one f64 expression, rounded once at the clamp argument.
     let f = |x: f32| x as f64;
-    h.base_speed_adjusted = clamp_stat((f(rp.base_speed) * f(h.base_speed_coef) + f(gm.add_speed) + f(sp)) as f32);
+    h.base_speed_adjusted =
+        clamp_stat((f(rp.base_speed) * f(h.base_speed_coef) + f(gm.add_speed) + f(sp)) as f32);
     h.base_stamina_adjusted = clamp_stat(rp.base_stamina + st);
     h.base_pow_adjusted = clamp_stat((f(rp.base_pow) + f(gm.add_power) + f(po)) as f32);
     h.base_guts_adjusted = clamp_stat(rp.base_guts + gu);
-    h.base_wiz_adjusted = clamp_stat((f(rp.base_wiz) * f(h.proper_running_style_coef) + f(wi)) as f32);
-    h.base_wiz_adjusted_alt = clamp_stat((f(rp.base_wiz_alt) * f(h.proper_running_style_coef) + f(wi)) as f32);
+    h.base_wiz_adjusted =
+        clamp_stat((f(rp.base_wiz) * f(h.proper_running_style_coef) + f(wi)) as f32);
+    h.base_wiz_adjusted_alt =
+        clamp_stat((f(rp.base_wiz_alt) * f(h.proper_running_style_coef) + f(wi)) as f32);
 }
 
 /// Live Speed: the adjusted stat with skill modifiers, clamped.
 pub fn speed(h: &Horse) -> f32 {
-    clamp_stat(h.skill_modifier_receiver.apply_modifier(SkillModifierParam::Speed, h.base_speed_adjusted))
+    clamp_stat(
+        h.skill_modifier_receiver
+            .apply_modifier(SkillModifierParam::Speed, h.base_speed_adjusted),
+    )
 }
 
 pub fn stamina(h: &Horse) -> f32 {
-    clamp_stat(h.skill_modifier_receiver.apply_modifier(SkillModifierParam::Stamina, h.base_stamina_adjusted))
+    clamp_stat(
+        h.skill_modifier_receiver
+            .apply_modifier(SkillModifierParam::Stamina, h.base_stamina_adjusted),
+    )
 }
 
 pub fn pow(h: &Horse) -> f32 {
-    clamp_stat(h.skill_modifier_receiver.apply_modifier(SkillModifierParam::Power, h.base_pow_adjusted))
+    clamp_stat(
+        h.skill_modifier_receiver
+            .apply_modifier(SkillModifierParam::Power, h.base_pow_adjusted),
+    )
 }
 
 pub fn guts(h: &Horse) -> f32 {
-    clamp_stat(h.skill_modifier_receiver.apply_modifier(SkillModifierParam::Guts, h.base_guts_adjusted))
+    clamp_stat(
+        h.skill_modifier_receiver
+            .apply_modifier(SkillModifierParam::Guts, h.base_guts_adjusted),
+    )
 }
 
 pub fn wiz(h: &Horse) -> f32 {
-    clamp_stat(h.skill_modifier_receiver.apply_modifier(SkillModifierParam::Wiz, h.base_wiz_adjusted))
+    clamp_stat(
+        h.skill_modifier_receiver
+            .apply_modifier(SkillModifierParam::Wiz, h.base_wiz_adjusted),
+    )
 }
 
 fn uses_alt(h: &Horse, m: u8) -> bool {
@@ -251,18 +310,35 @@ fn uses_alt(h: &Horse, m: u8) -> bool {
 
 /// Live Wit as mechanic `m` (a [`crate::api::wiz_mechanic`] bit) reads it: [`wiz`], or from `HorseInput::wiz_alt`.
 pub fn wiz_for(h: &Horse, m: u8) -> f32 {
-    let base = if uses_alt(h, m) { h.base_wiz_adjusted_alt } else { h.base_wiz_adjusted };
-    clamp_stat(h.skill_modifier_receiver.apply_modifier(SkillModifierParam::Wiz, base))
+    let base = if uses_alt(h, m) {
+        h.base_wiz_adjusted_alt
+    } else {
+        h.base_wiz_adjusted
+    };
+    clamp_stat(
+        h.skill_modifier_receiver
+            .apply_modifier(SkillModifierParam::Wiz, base),
+    )
 }
 
 /// `race_param.base_wiz` as mechanic `m` reads it (see [`wiz_for`]).
 pub fn base_wiz_for(h: &Horse, m: u8) -> f32 {
     let rp = &h.horse_data.race_param;
-    if uses_alt(h, m) { rp.base_wiz_alt } else { rp.base_wiz }
+    if uses_alt(h, m) {
+        rp.base_wiz_alt
+    } else {
+        rp.base_wiz
+    }
 }
 
 /// Max HP: `stamina * HpInitialVal1 * style coef + course distance`.
-pub fn calc_max_hp(p: &crate::data::param::Hp, stamina: f32, style: RunningStyle, style_ex: RunningStyleEx, course_distance: i32) -> f32 {
+pub fn calc_max_hp(
+    p: &crate::data::param::Hp,
+    stamina: f32,
+    style: RunningStyle,
+    style_ex: RunningStyleEx,
+    course_distance: i32,
+) -> f32 {
     let coef = if style_ex == RunningStyleEx::Oonige {
         p.HpMaxCoefOoNige
     } else {
@@ -285,7 +361,13 @@ pub fn recalc_params(race: &mut Race, i: usize) {
     let d = race.info.race_course_set.distance;
     let h = &mut race.horses[i];
     let st = stamina(h);
-    h.max_hp = calc_max_hp(&p.Hp, st, h.horse_data.running_style, h.horse_data.running_style_ex, d);
+    h.max_hp = calc_max_hp(
+        &p.Hp,
+        st,
+        h.horse_data.running_style,
+        h.horse_data.running_style_ex,
+        d,
+    );
     h.hp = h.max_hp;
     speed::update_min_speed(race, i);
     let h = &mut race.horses[i];

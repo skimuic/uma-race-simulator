@@ -14,14 +14,28 @@ use crate::sim::skill::SkillBase;
 /// The current era's full game data, loaded once.
 pub fn data() -> &'static GameData {
     static D: OnceLock<GameData> = OnceLock::new();
-    D.get_or_init(|| GameData::load(std::path::Path::new(crate::data::DATA_DIR), DataEra::current()).unwrap())
+    D.get_or_init(|| {
+        GameData::load(
+            std::path::Path::new(crate::data::DATA_DIR),
+            DataEra::current(),
+        )
+        .unwrap()
+    })
 }
 
 pub fn input(n: usize) -> RaceInput {
-    RaceInput { horses: vec![HorseInput::default(); n], ..Default::default() }
+    RaceInput {
+        horses: vec![HorseInput::default(); n],
+        ..Default::default()
+    }
 }
 
-fn bare_race<'a>(data: &'a GameData, input: &'a RaceInput, seed: i32, horses: Vec<Horse>) -> Race<'a> {
+fn bare_race<'a>(
+    data: &'a GameData,
+    input: &'a RaceInput,
+    seed: i32,
+    horses: Vec<Horse>,
+) -> Race<'a> {
     Race {
         data,
         input,
@@ -47,8 +61,12 @@ fn bare_race<'a>(data: &'a GameData, input: &'a RaceInput, seed: i32, horses: Ve
 /// `n` default horses with only `race_paramdefine.json` loaded, course max lane 1.5, and the AI state's no-RNG
 /// parts built (around horses, visible/near arrays).
 pub fn ai_race(n: usize) -> Race<'static> {
-    let s = std::fs::read_to_string(format!("{}/race_paramdefine.json", crate::data::DATA_DIR)).unwrap();
-    let data: &'static GameData = Box::leak(Box::new(GameData { param: serde_json::from_str(&s).unwrap(), ..Default::default() }));
+    let s = std::fs::read_to_string(format!("{}/race_paramdefine.json", crate::data::DATA_DIR))
+        .unwrap();
+    let data: &'static GameData = Box::leak(Box::new(GameData {
+        param: serde_json::from_str(&s).unwrap(),
+        ..Default::default()
+    }));
     let input: &'static RaceInput = Box::leak(Box::new(RaceInput::default()));
     let mut race = bare_race(data, input, 1, vec![Horse::default(); n]);
     race.info.lane_distance_max = 1.5;
