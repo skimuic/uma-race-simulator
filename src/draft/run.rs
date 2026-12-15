@@ -464,3 +464,25 @@ pub fn team_points(rows: &[RunnerResult]) -> [i32; 2] {
     }
     p
 }
+
+/// `std::fs::rename`, retried for a few seconds on "access denied": on Windows a virus scanner or indexer can hold a
+/// freshly written file open for a moment, which makes renaming it (or its directory) fail with os error 5.
+pub fn rename_retry(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    let mut tries = 0;
+    loop {
+        match std::fs::rename(from, to) {
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && tries < 40 => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            }
+            r => {
+                return r.map_err(|e| {
+                    std::io::Error::new(
+                        e.kind(),
+                        format!("rename {} -> {}: {e}", from.display(), to.display()),
+                    )
+                })
+            }
+        }
+    }
+}

@@ -1014,7 +1014,7 @@ pub fn run_chunked(
         }
         let t = std::time::Instant::now();
         let races = run_part(cfg, data, prov, &tmp, threads, Some((k, n)))?;
-        std::fs::rename(&tmp, &done)?;
+        crate::draft::run::rename_retry(&tmp, &done)?;
         total += races;
         progress(k, n, races, t.elapsed().as_secs_f64());
     }

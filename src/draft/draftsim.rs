@@ -1934,7 +1934,7 @@ pub fn run_draft_chunked(
                         &tmp,
                         serde_json::to_string(&table).map_err(std::io::Error::other)?,
                     )?;
-                    std::fs::rename(&tmp, &p)?;
+                    crate::draft::run::rename_retry(&tmp, &p)?;
                     if chunks.is_some() {
                         println!(
                             "value table arm {}/{} replicate {rep}: {} races in {:.1}s",
@@ -2036,6 +2036,9 @@ pub fn run_draft_chunked(
         for f in [&mut acts, &mut runners, &mut matches] {
             f.flush()?;
         }
+        // Close the files before the directory rename: Windows refuses to rename a directory holding open files
+        // (os error 5, seen on the first pilot chunk).
+        drop((acts, runners, matches));
         let mut s = format!("{TALLY_HEADER}\n");
         for (g, t) in tally.iter().enumerate().filter(|(_, t)| t.n > 0) {
             let _ = writeln!(
@@ -2056,7 +2059,7 @@ pub fn run_draft_chunked(
             }
         }
         std::fs::write(tmp.join("sources.csv"), s)?;
-        std::fs::rename(&tmp, &done)?;
+        crate::draft::run::rename_retry(&tmp, &done)?;
         races += chunk_races;
         progress(k, n_chunks, chunk_races, t.elapsed().as_secs_f64());
     }
