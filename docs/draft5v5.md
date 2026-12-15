@@ -290,11 +290,14 @@ out at run time, the executable hash and a hash over every file in the data dire
   on all of them with current data: 688 bit-exact, 1 diverges (2026-07-18), 1 panics (course 11504). So the engine data
   for Then is the current data: no skill value changed between 2026-07-03 and the end of Then. Evolved skills never
   appear in Then logs, so Then kits hold none. 8 races carry 2 Runaways (all 2026-08-24) and all 8 replay bit-exact.
-- `configs/draft5v5/drafter_umas_then.json`: the Drafter outfits seen in any Then log (94 of 119). An outfit absent from
-  the logs may still have been released before 2026-12-01; the 25 unseen outfits need a release-date check (open, named in
-  the Then manifest). Twin Turbo is unseen, so Then has 3 Runaway-capable outfits (Suzuka, Helios, Palmer).
+- `configs/draft5v5/drafter_umas_then.json`: the Drafter outfits released on Global by 2026-11-30, a static
+  end-of-Then roster (116 of 119). 94 appear in the Then logs. The other 25 were checked for release dates (ChatGPT R1,
+  runaway-paper research/R1-outfit-dates-chatgpt.md): 22 were out by 2026-11-30, and Mr. C.B. (105701) and Twin Turbo
+  (106601, 2026-12-01) and Daiichi Ruby (108501, 2026-12-14) were not. So Then has 3 Runaway-capable outfits
+  (Suzuka, Helios, Palmer). Six outfits came out during Then (2026-07-27 to 11-21); the static roster includes them.
 - `configs/draft5v5/then_roster.json`: `build_roster.py` on templates from the logs dated 2026-07-22 to 2026-11-30 only
-  (575 files, 528 races; the DESIGN Then window), with the Then outfit list. 94 outfits, 201 builds.
+  (575 files, 528 races; the DESIGN Then window), with the Then outfit list. 116 outfits, 246 builds. Outfits missing
+  from the logs use the character's or the pooled template (same rule as the Now roster).
 - `configs/draft5v5/draft_then.json`: `draft_global.json` with that roster; maps, conditions, arms and sizes unchanged
   (courses and field held fixed across metas, RQ0).
 
