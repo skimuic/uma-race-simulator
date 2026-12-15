@@ -1010,6 +1010,7 @@ fn rng_interventions_resalt_only_runaways() {
     cfg.opponents = CompSel::List(vec!["R0F1P2L1E1".into()]);
     cfg.races = None;
     cfg.matches = None;
+    cfg.match_rng_interventions = None;
     cfg.stamina_solver = None;
     cfg.rng_interventions = Some(crate::draft::config::RngInterventionBlock {
         reps: 3,
