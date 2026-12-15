@@ -379,8 +379,25 @@ Not modelled in P2/P4 contexts: the goddess (no Barb conditions or Arabian limit
 
 `configs/draft5v5/study_now.json` and `study_then.json` use the representative role rosters
 (`roles/*_representative.json`), the 103 runnable courses, the open, ban and `isolated` arms (`isolated` = no ban, at
-most 1 Runaway per race, for the k = 0 / k = 1 value table), 2 pre-bans, greedy drafter, and equal course weights
-(Drafter pick frequencies are not in the repo yet). Seeds: Now from 0, Then from 200,000,000 (audited together).
+most 1 Runaway per race, for the k = 0 / k = 1 value table), 2 pre-bans, greedy drafter, and course weights = ranked
+Drafter pick counts. Seeds: Now from 0, Then from 200,000,000 (audited together).
+
+### Course weights (Drafter pick frequency)
+
+`tools/map_weights.py <stats.json> <config.json> <out.json> [--basis picks|races]` turns a Drafter stats snapshot
+(`drafter-api.uma.guide/api/stats/umas?season=<id>`, ranked only) into `course_weights`. Snapshots (2026-12-15,
+trimmed to `summary` and `trackEntries`) and outputs are in `configs/draft5v5/map_weights/`:
+
+| Meta | Drafter season | Ranked matches | Picks | Courses at 0 | 11504 share (`--missing-weight`) |
+|---|---|---|---|---|---|
+| Now | Season 3 (Grandmasters) | 247 | 1,482 | 22 | 0.0040 |
+| Then | Season 2 (Grand Concert) | 2,152 | 12,912 | 7 | 0.0012 |
+
+`*_picks.json` (rankedPicks) is the primary basis and is copied into `study.course_weights`; `*_races.json`
+(rankedRaces, races actually run including tiebreakers) is a sensitivity. The Then meta = Drafter Season 2 is an
+assumption to confirm. Pass the matching `missing_weight` to `tools/analyze_study.py --missing-weight`.
+Courses with weight 0 are never drawn for P2/P4 and add nothing to the shortlist, so the equal-weight sensitivity
+can only be recomputed for P1 (which runs every course) unless the run is repeated with equal weights.
 
 | Stage | Sizes | Races at most (Now / Then) |
 |---|---|---|
