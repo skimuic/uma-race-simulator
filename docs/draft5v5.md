@@ -388,14 +388,15 @@ Drafter pick counts. Seeds: Now from 0, Then from 200,000,000 (audited together)
 (`drafter-api.uma.guide/api/stats/umas?season=<id>`, ranked only) into `course_weights`. Snapshots (2026-12-15,
 trimmed to `summary` and `trackEntries`) and outputs are in `configs/draft5v5/map_weights/`:
 
-| Meta | Drafter season | Ranked matches | Picks | Courses at 0 | 11504 share (`--missing-weight`) |
+| Meta | Drafter season | Ranked matches | Picks | Courses at 0 | 11504 share (`--missing-weight-now` / `-then`) |
 |---|---|---|---|---|---|
 | Now | Season 3 (Grandmasters) | 247 | 1,482 | 22 | 0.0040 |
 | Then | Season 2 (Grand Concert) | 2,152 | 12,912 | 7 | 0.0012 |
 
 `*_picks.json` (rankedPicks) is the primary basis and is copied into `study.course_weights`; `*_races.json`
 (rankedRaces, races actually run including tiebreakers) is a sensitivity. Sean confirmed (2026-12-15) that the
-Then meta = Drafter Season 2. Pass the matching `missing_weight` to `tools/analyze_study.py --missing-weight`.
+Then meta = Drafter Season 2. Pass each meta's `missing_weight` to `tools/analyze_study.py --missing-weight-now` / `--missing-weight-then`
+(Now 6/1482, Then 16/12912).
 Courses with weight 0 are never drawn for P2/P4 and add nothing to the shortlist, so the equal-weight sensitivity
 can only be recomputed for P1 (which runs every course) unless the run is repeated with equal weights.
 

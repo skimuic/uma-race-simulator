@@ -3,7 +3,10 @@
 
 Usage:
     python3 -I tools/analyze_study.py --now NOW_DIR --then THEN_DIR [--domain MAIN] [--method eb|hoeffding|normal]
-        [--alpha 0.05] [--missing-weight W] [--out report.json]
+        [--alpha 0.05] [--missing-weight W] [--missing-weight-now W] [--missing-weight-then W] [--out report.json]
+
+With course weights from Drafter picks the 11504 share differs by meta (configs/draft5v5/map_weights/*.json
+missing_weight): pass --missing-weight-now and --missing-weight-then; each defaults to --missing-weight.
 
 Each DIR is a study --out folder (config.json, selection.json, p1/p2/p3/p4_<domain>.csv). Only the standard
 library is used, so ChatGPT/Codex can re-derive every number from the raw CSVs.
@@ -282,11 +285,18 @@ def main():
     ap.add_argument("--alpha", type=float, default=0.05)
     ap.add_argument("--missing-weight", type=float, default=1 / 104,
                     help="full-pool weight of the course without engine data (11504); default 1/104 = equal weights")
+    ap.add_argument("--missing-weight-now", type=float, help="Now-meta 11504 share (default --missing-weight)")
+    ap.add_argument("--missing-weight-then", type=float, help="Then-meta 11504 share (default --missing-weight)")
     ap.add_argument("--out")
     a = ap.parse_args()
-    metas = {"now": Meta(a.now, a.domain, a.missing_weight)}
+    mw_now = a.missing_weight if a.missing_weight_now is None else a.missing_weight_now
+    mw_then = a.missing_weight if a.missing_weight_then is None else a.missing_weight_then
+    for v in (mw_now, mw_then):
+        if not 0 <= v < 1:
+            sys.exit("missing weights must be in [0, 1)")
+    metas = {"now": Meta(a.now, a.domain, mw_now)}
     if a.then:
-        metas["then"] = Meta(a.then, a.domain, a.missing_weight)
+        metas["then"] = Meta(a.then, a.domain, mw_then)
     m = family_size(list(metas.values()))
     fam = Family(a.method, a.alpha, m)
     rep = {"method": a.method, "alpha": a.alpha, "family_size_M": m, "domain": a.domain, "metas": {}}
