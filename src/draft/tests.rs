@@ -513,6 +513,7 @@ mod draft {
                     table: &table,
                     map_table: &table,
                     salt: 99,
+                    ablate: &[],
                 };
                 for p1 in &c.policies {
                     for p2 in &c.policies {
@@ -645,6 +646,7 @@ mod draft {
                 table: &table,
                 map_table: &table,
                 salt: 0,
+                ablate: &[],
             };
             (0..c.maps.len()).map(|m| ctx.runaway_edge(m)).collect()
         };
@@ -1530,4 +1532,167 @@ fn unknown_skills_are_refused() {
     assert!(run::check_skills_known(data(), [("x", 202051)]).is_ok());
     let e = run::check_skills_known(data(), [("Daiichi Ruby", 100851), ("y", 202542)]).unwrap_err();
     assert!(e.contains("100851") && e.contains("202542"), "{e}");
+}
+
+mod study {
+    use super::*;
+    use crate::draft::draftsim::{self, DraftConfig, Rng};
+    use crate::draft::study;
+
+    fn cfg() -> DraftConfig {
+        let s = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/configs/draft5v5/draft_smoke.json"
+        ))
+        .unwrap();
+        let mut c = DraftConfig::from_json(&s).unwrap();
+        c.matches = 0;
+        c.value_table.races_per_map = 40;
+        c.value_table.replicates = 2;
+        let d = |p1, p2, p4| study::DomainSizes {
+            p1_blocks: p1,
+            p2_matches: p2,
+            p4_matches: p4,
+        };
+        c.study = Some(study::StudySpec {
+            arm: "open".into(),
+            format: "2ban".into(),
+            policy: "greedy".into(),
+            k: Some(1),
+            shortlist_factor: 1,
+            course_weights: Default::default(),
+            cal_select: d(2, 0, 2),
+            cal_confirm: d(2, 2, 2),
+            main: d(2, 2, 2),
+            p2_reruns: 2,
+            p3_drafts: 3,
+        });
+        c.validate().unwrap();
+        c
+    }
+
+    fn files(dir: &Path) -> BTreeMap<String, Vec<u8>> {
+        std::fs::read_dir(dir)
+            .unwrap()
+            .flatten()
+            .filter(|e| {
+                e.file_name().to_string_lossy().ends_with(".csv")
+                    || e.file_name() == "selection.json"
+            })
+            .map(|e| {
+                (
+                    e.file_name().to_string_lossy().into_owned(),
+                    std::fs::read(e.path()).unwrap(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn study_seed_domains_are_disjoint_and_follow_the_draft_domains() {
+        let c = cfg();
+        let ds = draftsim::seed_domains(&c);
+        let names: Vec<&str> = ds.iter().map(|d| d.0.as_str()).collect();
+        assert_eq!(
+            &names[..3],
+            &["value_table", "draft_races", "CAL_SELECT.p1"]
+        );
+        assert_eq!(names.len(), 2 + 9);
+        let (_, bad) = experiment::seed_audit(&ds);
+        assert_eq!(bad, 0);
+        assert_eq!(ds[2].2, c.maps.len() as u64 * 2);
+        assert_eq!(ds[4].2, 2 * c.rules.max_races as u64);
+    }
+
+    #[test]
+    fn study_output_same_for_any_thread_count_and_replacements_are_legal() {
+        let c = cfg();
+        let prov = Provenance::default();
+        let (d1, d3) = (tmp("study1"), tmp("study3"));
+        study::run_stage(&c, data(), &prov, &d1, 1, "all").unwrap();
+        study::run_stage(&c, data(), &prov, &d3, 3, "all").unwrap();
+        let (f1, f3) = (files(&d1), files(&d3));
+        assert!(f1.contains_key("p1_main.csv") && f1.contains_key("p3_main.csv"));
+        assert_eq!(f1, f3);
+        let sel: study::Selection = serde_json::from_slice(&f1["selection.json"]).unwrap();
+        assert_eq!(sel.groups.len(), 6);
+        assert_eq!(sel.groups[0].name, "runaway");
+        assert!(
+            sel.groups[0]
+                .members
+                .iter()
+                .all(|r| r.style == Style::Runaway)
+        );
+        for g in &sel.groups[1..] {
+            assert_eq!(g.members.len(), 1);
+            assert!(g.members.iter().all(|r| r.style != Style::Runaway));
+        }
+        for name in ["p1_cal_select.csv", "p1_cal_confirm.csv", "p1_main.csv"] {
+            let rows = read_csv(&d1.join(name));
+            assert!(!rows.is_empty());
+            for r in rows {
+                assert_ne!(r["focal"], r["replacement"]);
+                assert!(!r["replacement"].ends_with(":runaway"), "{r:?}");
+                assert_eq!(
+                    r["focal"].ends_with(":runaway"),
+                    r["unit"] == "runaway" || r["unit"].ends_with(":runaway")
+                );
+                for (a, b) in [("team_f", "opp_f"), ("team_r", "opp_r")] {
+                    let s: i32 = r[a].parse::<i32>().unwrap() + r[b].parse::<i32>().unwrap();
+                    assert_eq!(s, 7, "{r:?}");
+                }
+            }
+        }
+        // P4: every group has the no-counter row and at most one other, on the same block.
+        for r in read_csv(&d1.join("p4_main.csv")) {
+            assert_eq!(r["modified"] == "1", r["action"] != "none");
+        }
+        // A second select on the same folder is refused.
+        assert!(study::run_stage(&c, data(), &prov, &d1, 1, "select").is_err());
+    }
+
+    #[test]
+    fn p3_ablation_records_prebans_and_does_not_change_the_draft() {
+        let c = cfg();
+        let arm = &c.arms[0];
+        let table = draftsim::build_value_table(&c, data(), 0, 4);
+        let runaways: Vec<draftsim::Variant> = (0..c.roster.len())
+            .filter(|&u| c.roster[u].runaway_capable())
+            .map(|u| draftsim::Variant {
+                uma: u,
+                style: Style::Runaway,
+            })
+            .collect();
+        let groups = vec![runaways];
+        let pol = c.policies.iter().find(|p| p.name == "greedy").unwrap();
+        for d in 0..4u64 {
+            let mk = |ablate| draftsim::Ctx {
+                cfg: &c,
+                arm,
+                format: &c.formats[0],
+                table: &table,
+                map_table: &table,
+                salt: d,
+                ablate,
+            };
+            let a = draftsim::run_draft(&mk(&[]), data(), [pol, pol], &mut Rng::new(d)).unwrap();
+            let b =
+                draftsim::run_draft(&mk(&groups), data(), [pol, pol], &mut Rng::new(d)).unwrap();
+            assert_eq!(a.log, b.log);
+            assert!(a.p3.is_empty());
+            assert_eq!(b.p3.len(), c.formats[0].ban_steps().len());
+            for (_, u, alts) in &b.p3 {
+                // Disabling the Runaway roles changes the choice only if a Runaway-only outfit was chosen, or values moved.
+                if let Some(x) = alts[0] {
+                    assert!(
+                        c.roster[x]
+                            .styles(false)
+                            .iter()
+                            .any(|&s| s != Style::Runaway)
+                    );
+                }
+                let _ = u;
+            }
+        }
+    }
 }

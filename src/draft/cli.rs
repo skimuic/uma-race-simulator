@@ -33,6 +33,8 @@ pub struct Args {
     pub against: Vec<PathBuf>,
     /// `run --chunks N --resume`: continue a chunked run in an existing `--out`, skipping finished chunks.
     pub resume: bool,
+    /// `study --stage value|select|confirm|main|all`.
+    pub stage: Option<String>,
 }
 
 /// Parses `args` (without the program name). An option's value may not be empty or start with `-`, so
@@ -45,7 +47,7 @@ pub fn parse_from(
     let mut it = args.iter();
     let cmd = it
         .next()
-        .ok_or("usage: draft5v5 plan|run|stamina|draft|draft-plan|seeds <config.json> [options]")?
+        .ok_or("usage: draft5v5 plan|run|stamina|draft|draft-plan|study|study-plan|seeds <config.json> [options]")?
         .clone();
     let config = PathBuf::from(it.next().ok_or("missing config path")?);
     let mut a = Args {
@@ -63,6 +65,7 @@ pub fn parse_from(
         against: Vec::new(),
         only: None,
         prereg_dir: None,
+        stage: None,
     };
     while let Some(f) = it.next() {
         let mut val = || -> Result<String, String> {
@@ -107,6 +110,7 @@ pub fn parse_from(
                 a.only = Some((x, y))
             }
             "--against" => a.against.push(PathBuf::from(val()?)),
+            "--stage" => a.stage = Some(val()?),
             _ => return Err(format!("unknown option {f}")),
         }
     }
@@ -321,7 +325,11 @@ mod tests {
         assert!(p(&["run", "c.json", "--smoke", "--prereg-tag", "prereg-v1"]).is_err());
         assert!(p(&["run", "c.json", "--pilot", "--smoke"]).is_err());
         assert!(p(&["draft", "c.json", "--pilot", "--prereg-tag", "prereg-v1"]).is_err());
-        assert!(p(&["draft", "c.json", "--pilot", "--out", "o"]).unwrap().pilot);
+        assert!(
+            p(&["draft", "c.json", "--pilot", "--out", "o"])
+                .unwrap()
+                .pilot
+        );
         assert!(p(&["run", "c.json", "--prereg-tag", ""]).is_err());
         assert!(p(&["run", "c.json", "--prereg-tag"]).is_err());
         assert!(p(&["run", "c.json", "--out", "--smoke"]).is_err());
