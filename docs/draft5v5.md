@@ -25,13 +25,18 @@ example config: `configs/draft5v5/smoke.json`.
 
 ## Seeds and pairing
 
-`race_key(base_seed, tag, i, j, 0)` is a SplitMix64 chain (`src/draft/run.rs`):
+Seeds are allocated, not hashed (A6b S-29, `src/draft/run.rs`): `alloc_key(base_seed, index)` puts
+`permute31(index)` in the top 31 bits (a fixed-key 4-round Feistel permutation of [0, 2^31), so distinct indices
+always give distinct engine seeds) and a SplitMix hash of (base_seed, index) in the low 33 bits (gate draw and
+popularity). Each config lays its seed domains out as consecutive index ranges starting at `seed_offset`:
 
-- race mode: `tag = 0x52414345`, `i` = course index in `courses`, `j` = rep;
-- match mode: `tag = 0x4D415443`, `i` = match number, `j` = race number - 1;
-- stamina solver: `tag = 0x5354414D`, `i` = course index, `j` = rep.
+- `run`: `races` = course rank x race reps (shared by single races, counterfactuals and RNG interventions),
+  `matches` = match x race number, `stamina` = course rank x rep;
+- `draft`: `value_table` = replicate x map rank x race, `draft_races` = match x race number.
 
-The engine seed is `(key >> 33) & 0x7fffffff`. The gate draw (which slot gets which gate) is a Fisher-Yates
+Course and map rank follow sorted `course_set_id`. `draft5v5 seeds <config> [--against other.json ...]` prints the
+ranges and fails if two ranges overlap (inside one config or across configs) or run past 2^31. Every stage of the
+main plan gets its own `seed_offset`. The engine seed is `(key >> 33) & 0x7fffffff`. The gate draw (which slot gets which gate) is a Fisher-Yates
 shuffle driven by SplitMix64 from the same key. Neither depends on the comps or the arm, so every comp pair sees the
 same seeds and gate draws: differences between cells are paired. `Comp::slots` orders Runaways first, so the
 Runaway-to-Front counterfactual (`with_runaway_as_front`) changes the last Runaway slot (index R-1) and nothing else,
@@ -50,15 +55,27 @@ therefore pair races, not events. Two analysis tools, neither of them the game:
 
 An independent-seed sensitivity rerun is a second run with another `base_seed`.
 
+**Match-level P2 (A6b S-11).** `match_rng_interventions {matches, variants}`: for each open-arm match cell holding a
+Runaway, the race keys of all 7 races are drawn up front; each variant reruns the match in per-horse mode with only the
+Runaways' streams re-salted, and each trajectory stops at 25 on its own. Outputs `match_rng_matches.csv`
+(`...,match,variant,races_played,points_a,points_b,winner,reached_target,race_keys`) and `match_rng_runners.csv`.
+
+**Draw log (A6b S-09).** `rng_interventions {..., draw_log: true}` writes `rng_draws.csv`: one row per random draw
+(`stream, draw_index, phase, frame, recipient_slot, recipient_style, intervened`), where `phase` names the engine step
+that drew it and `intervened` marks draws from a re-salted Runaway stream. Turning the log on does not change results
+(GM replay compare unchanged: 447 match).
+
 **Events (A5-13).** `races: {reps, events: true}` also writes `race_events.csv`
 (`arm,course,comp_a,comp_b,rep,race_key,team,slot,style,kind,skill_id,start,end`): every runner's mode spans
 (`pace_up`, `pace_down`, `pace_up_ex`, `speed_up`, `overtake`, `spot_struggle`, `duel`, `rushed`, `blocked`,
 `downhill`, `conserve_power`) and skill effects (`skill` with its id). RNG draw indices are not exported.
 
-**P1 counterfactuals (A5-03).** `counterfactuals {reps, kinds}` runs every open-arm race cell holding a Runaway once per
-kind with the same key: `base`; `skill_only` = each Runaway slot's exact input minus skill 202051 (tested: nothing else
-differs; the engine then runs it as a plain Front Runner); `front_build` = the configured Front build in the slot.
-Output `counterfactual_runners.csv`. The third P1 counterfactual (best legal non-Runaway alternative) is a
+**P1 counterfactuals (A5-03, A6b S-07).** `counterfactuals {reps, kinds}` runs every open-arm race cell holding a
+Runaway once per kind with the same key: `base`; `skill_only_all` (alias `skill_only`) = every Runaway slot's exact
+input minus skill 202051 (tested: nothing else differs; the engine then runs it as a plain Front Runner);
+`front_build_all` (alias `front_build`) = the configured Front build in every Runaway slot; `skill_only_slot` and
+`front_build_slot` change one Runaway slot at a time (one race per slot, `target_slot` column). Output
+`counterfactual_runners.csv`. The third P1 counterfactual (best legal non-Runaway alternative) is a
 character-level choice and comes from the draft sim.
 
 Output is byte-identical for any `--threads` (tested).
@@ -74,7 +91,15 @@ $B stamina configs/draft5v5/smoke.json --out out/stamina   # per course x style 
 ```
 
 `run` refuses without `--smoke` (capped at 50,000 races) or `--prereg-tag TAG`. Main runs pass the frozen design
-tag (`prereg-v1`), which goes into every file header.
+tag (`prereg-v1`), which goes into every file header. Both `run` and `draft` refuse a config whose builds hold a skill
+the engine data doesn't know (A6b S-20: every Dec 14 GM replay that diverged held such a skill).
+
+**Chunked, resumable runs.** `run` and `draft` take `--chunks N`: the work is split into N contiguous chunks written
+to `out/chunks/NNNN/` (via a `.tmp` rename, so a killed chunk is redone). `--resume` with the same N skips finished
+chunks; `run_header.txt` (provenance plus N) must match, so a changed binary, data or config is refused. `--only A..B`
+runs chunks A to B-1 only, to split one run across machines; copy every `chunks/NNNN/` into one folder and run once
+more with `--resume` to merge. The merge happens only when no chunk is missing, and the merged files are byte for byte
+the unchunked output (tested). Draft value tables are checkpointed in `out/tables/`.
 
 ## Output files
 
@@ -107,6 +132,8 @@ Everything in the summaries can be recomputed from the runner files alone:
 - `p_first_a`: share of races whose `place == 1` runner is on team A;
 - Runaway marginal value: for a comp X with a Runaway, `points_a(X, Y) - points_a(X', Y)` where X' is X with one R
   turned into F, matched on (`arm, course, comp_b, rep`) (same `race_key`);
+- value lookups: `value_sources.csv` gives, per arm and other-Runaway count, how many greedy lookups used the exact
+  cell, the pooled k >= 3 cells, the (variant, map) mean or the 0.7 default, plus an `all` row (A6b S-27);
 - matches: sum points per (`arm, comp_a, comp_b, match, race_no`), accumulate in `race_no` order; the match ends
   at the first race where a team reaches 25, so no race rows exist after that one.
 
@@ -162,7 +189,18 @@ opponent's highest-valued pick and chooses the lineup (bench and styles) that ma
 opponent's Runaways from the opponent's own predicted lineup under its declared policy (A5-08). Ties go to a seeded
 tie key, never to list order (Runaway sorts first in style order, A5-07); `draft_matches.csv` counts ties per match.
 The table keeps other-Runaway counts 0..9 apart; a sparse cell falls back to the pooled 3+ cells (for k >= 3), then
-the (variant, map) mean, then 0.7, and `value_sources.csv` counts each source (A5-06). Map preferences for
+the (variant, map) mean, then 0.7, and `value_sources.csv` counts each source per k (A5-06, A6b S-27).
+
+Value-table design (A6b S-27). With `value_table.focal_per_stratum: N` the table is targeted: on each map, races cycle
+through the Runaway counts whose races still feed an unfilled feasible (variant, k) cell; each slot takes the
+least-sampled variant for the stratum it lands in (seeded ties), the Runaways split between teams within the per-team
+cap; races stop when every feasible cell has N appearances, with `races_per_map` as the cap. A stratum is feasible
+when the arm's per-team and per-race caps and the roster allow it (a Runaway outfit never faces itself, so a Runaway
+outfit running Front sees at most 3 other Runaways). Without `focal_per_stratum` the legacy random fields are used.
+`value_table.replicates: K` builds K independent tables on disjoint seed ranges; `policy_replicate` drives the
+drafters and every replicate is written to `value_table.csv` (`replicate` column), so values can be checked out of
+sample. `map_edge` (A6b S-28): `best_vs_best` (default, symmetric: best Runaway against best non-Runaway on the map)
+or `best_vs_mean` (the older rule) decides `pro_runaway`/`anti_runaway` map preferences. Map preferences for
 `pro_runaway`/`anti_runaway` come from one reference table, the first arm without the ban, in every arm
 (`map_reference: common`, A5-05); `own_arm` makes them adaptive per arm, to be reported apart. `map: random`,
 `pro_runaway` (pick maps where the best Runaway gains most over the average non-Runaway, veto the reverse) or
@@ -170,9 +208,9 @@ the (variant, map) mean, then 0.7, and `value_sources.csv` counts each source (A
 plain value rule, and the composition grid stays the tool for equilibrium questions.
 
 Outputs: `value_table.csv`, `draft_actions.csv` (every draft step), `draft_runners.csv` (runner rows, with `uma`),
-`draft_matches.csv` (goddess, maps, lineups, Runaway counts, result), `draft_summary.csv`. Seeds: draft decisions
-use `race_key(base_seed, 0x44524654, matchup, match)`, races `race_key(base_seed, 0x44525243, match, race-1)`, value
-table `race_key(base_seed, 0x56414C55, map, rep)`; all independent of arm and format, so arms are paired.
+`draft_matches.csv` (goddess, maps, lineups, Runaway counts, result), `draft_summary.csv`. Seeds: value-table
+and draft races come from the allocated ranges above (`seeds` prints them); draft decisions use a seeded key per
+(matchup, match). None depend on arm or format, so arms are paired.
 
 ## GM build templates from race logs (D6)
 
@@ -214,8 +252,12 @@ are absent and use the pooled Front template.
 
 ## Running a main grid (pre-registration guard, A5-01)
 
-`--prereg-tag prereg-v<N>` needs `prereg/prereg-v<N>.json` in this repository: `{tag, design_repo, design_commit (40
-hex), configs: {file: fnv1a64 hex}}`. The run refuses unless the config's hash is listed. An option value may not
+`--prereg-tag prereg-v<N>` needs `prereg-v<N>.json`, looked up in `--prereg-dir`, then `./prereg`, then beside the
+executable, then this repository's `prereg/` (A6b S-32). Fields: `tag`, `design_repo`, `design_commit` (40 hex),
+`configs` ({file: fnv1a64 hex}), `engine_commit` (the binary must be built from it, clean), `data_manifest_fnv64` (the
+data directory's hash), `allowed_overrides` (e.g. `"spot_entry=m5"`; any other command-line override is refused) and
+`analysis_commit` (paper-repo commit, recorded). The run refuses unless the config's hash is listed, every listed
+config sits beside it with its hash, and all of them together pass the seed-range audit. An option value may not
 start with `-` (so `--prereg-tag --smoke` fails), `--smoke` and `--prereg-tag` exclude each other, and `--out` must be
 new or empty. Provenance records the commit and dirty flag the binary was built from (`build.rs`), the commit checked
 out at run time, the executable hash and a hash over every file in the data directory.
@@ -232,9 +274,15 @@ out at run time, the executable hash and a hash over every file in the data dire
   three matchups, 2,000 matches and 2,000 value-table races per map (580k races; sizes are placeholders until the
   pre-registration fixes them). `draft_global_smoke.json` is the same at smoke size.
 
-## Not yet decided (DESIGN.md)
+## Decided in DESIGN.md §3 (A6b) and still open
 
-Before main runs, DESIGN.md needs: sample sizes; the stamina estimand and the handling of infeasible Runaway builds
-(A5-09/10: runner-level share with race-clustered uncertainty, or race-level); whether builds get per-distance stamina
-(the roster uses one build per Uma and style on every map); the skill-kit rule (GM-log skills held by half the
-builds, or Hakuraku); and the multi-Runaway replay gate.
+Sample sizes are fixed in DESIGN.md §3 (A6b stats review): composition screen 126x126 at 32 races, confirmation 16x16
+at 3,072 races plus 32 one-slot R->F contrasts, 32,768 draft matches per matchup x arm x format x meta, P1 32,768
+paired matches plus 8,192 races per course, P2 16,384 baselines x 4 reruns, value table 2,048 focal appearances per
+stratum plus a replicate table. The frozen configs carry these sizes, one `seed_offset` per stage, and are listed in
+the prereg manifest.
+
+Stamina: the solver already scores runner-level success (share of the style's runners with full spurt and HP left).
+The 90% target and the 80%/95% sensitivities are three runs with `target_share` 0.9 / 0.8 / 0.95; the 2,048-seed search
+and 8,192-seed confirmation are two runs with different `seed_offset`. A cell with no feasible stamina reports `none`
+and stays in the grid, flagged. Race-clustered uncertainty is left to the analysis code.

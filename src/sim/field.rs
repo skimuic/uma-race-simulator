@@ -75,14 +75,18 @@ pub fn init(race: &mut Race) {
     // Skill triggers draw from the RNG, then the AI's target speed calculators, each in horse order.
     for i in 0..race.horses.len() {
         race.rng.owner = Some(i);
+        race.rng.phase = "create_skill";
         skill::create_skill(race, i);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     for i in 0..race.horses.len() {
         race.rng.owner = Some(i);
+        race.rng.phase = "create_ai";
         ai::create_ai(race, i);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     race.field.standings = Standings::new(race.horses.len());
     race.field.teams = create_team_info(race);
     race.field.horse_index_by_finish_order = vec![0; n as usize];
@@ -141,45 +145,59 @@ pub fn init_before_start(race: &mut Race) {
     // Wiz lot RNG.
     for i in 0..n {
         race.rng.owner = Some(i);
+        race.rng.phase = "lot_activate_skill";
         skill::lot_activate_skill(race, i);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     // First trigger group for all horses, then the second.
     for i in 0..n {
         race.rng.owner = Some(i);
+        race.rng.phase = "check_skill_trigger_and_activate_first_group";
         skill::check_skill_trigger_and_activate_first_group(race, i);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     for i in 0..n {
         race.rng.owner = Some(i);
+        race.rng.phase = "check_skill_trigger_and_activate_second_group";
         skill::check_skill_trigger_and_activate_second_group(race, i);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     for i in 0..n {
         race.rng.owner = Some(i);
+        race.rng.phase = "use_item";
         horse::use_item(race, i);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     for i in 0..n {
         race.rng.owner = Some(i);
+        race.rng.phase = "update_activate_status";
         conserve_power::update_activate_status(race, i);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     // Start-delay RNG.
     let max = race.data.param.startDelayMax;
     for i in 0..n {
         race.rng.owner = Some(i);
+        race.rng.phase = "calc_delay_time";
         horse::calc_delay_time(race, i, max);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     // Base-target-speed RNG inside.
     recalc_params(race);
     // Rushed RNG.
     for i in 0..n {
         race.rng.owner = Some(i);
+        race.rng.phase = "lot_temptation";
         temptation::lot_temptation(race, i);
     }
     race.rng.owner = None;
+    race.rng.phase = "field";
     for i in 0..n {
         horse::update_world_transform_by_distance(race, i);
     }
@@ -188,8 +206,10 @@ pub fn init_before_start(race: &mut Race) {
 pub fn recalc_params(race: &mut Race) {
     for i in 0..race.horses.len() {
         let prev = race.rng.owner.replace(i);
+        let prev_phase = std::mem::replace(&mut race.rng.phase, "recalc_params");
         stats::recalc_params(race, i);
         race.rng.owner = prev;
+        race.rng.phase = prev_phase;
     }
     stats::calc_guts_order(race);
     stats::calc_wiz_order(race);

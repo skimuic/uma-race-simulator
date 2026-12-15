@@ -107,13 +107,40 @@ pub struct HorseStreams {
     pub unowned_draws: u64,
 }
 
+/// One RNG draw (A6b S-09): which stream it came from (`None` = the shared stream), its stable index in that stream
+/// (draws taken from the stream before it), the engine step that asked, the frame (0 = setup) and the horse being
+/// updated (`None` = no horse owned the RNG).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DrawRecord {
+    pub stream: Option<usize>,
+    pub index: u64,
+    pub phase: &'static str,
+    pub frame: u32,
+    pub recipient: Option<usize>,
+}
+
+thread_local! {
+    static LOG_DRAWS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Analysis hook: races created on this thread while on log every RNG draw in `RaceRandom::log`.
+pub fn set_draw_logging(on: bool) {
+    LOG_DRAWS.with(|c| c.set(on));
+}
+
 #[derive(Clone, Debug)]
 pub struct RaceRandom {
     pub random: NetRandom,
     /// `None` (default): the game's single shared stream. `Some`: controlled-RNG analysis mode.
     pub per_horse: Option<Box<HorseStreams>>,
-    /// The horse whose update is running (set by the tick and init loops; only read in per-horse mode).
+    /// The horse whose update is running (set by the tick and init loops; read in per-horse mode and by the log).
     pub owner: Option<usize>,
+    /// The engine step running (labels logged draws; never changes a draw).
+    pub phase: &'static str,
+    /// Frame counter for logged draws (0 = setup).
+    pub frame: u32,
+    /// Every draw, when draw logging was on at creation (A6b S-09).
+    pub log: Option<Vec<DrawRecord>>,
 }
 
 /// Seed of horse `i`'s stream in per-horse mode: a SplitMix64 mix of the race seed, the horse and a salt, cut to i32.
@@ -134,6 +161,9 @@ impl RaceRandom {
             random: NetRandom::new(seed),
             per_horse: None,
             owner: None,
+            phase: "setup",
+            frame: 0,
+            log: LOG_DRAWS.with(|c| c.get()).then(Vec::new),
         }
     }
 
@@ -151,10 +181,30 @@ impl RaceRandom {
                 unowned_draws: 0,
             })),
             owner: None,
+            phase: "setup",
+            frame: 0,
+            log: LOG_DRAWS.with(|c| c.get()).then(Vec::new),
         }
     }
 
     fn src(&mut self) -> &mut NetRandom {
+        if let Some(log) = self.log.as_mut() {
+            let stream = match (&self.per_horse, self.owner) {
+                (Some(ph), Some(i)) if i < ph.streams.len() => Some(i),
+                _ => None,
+            };
+            let index = match stream {
+                Some(i) => self.per_horse.as_ref().unwrap().streams[i].draws,
+                None => self.random.draws,
+            };
+            log.push(DrawRecord {
+                stream,
+                index,
+                phase: self.phase,
+                frame: self.frame,
+                recipient: self.owner,
+            });
+        }
         let Some(ph) = self.per_horse.as_deref_mut() else {
             return &mut self.random;
         };

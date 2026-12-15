@@ -13,8 +13,11 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use uma_race_sim::data::{DataEra, GameData};
-use uma_race_sim::draft::cli::{Args, SMOKE_CAP, check_fresh_out, check_prereg, parse_from};
-use uma_race_sim::draft::config::{Config, SpotStruggleEntry};
+use uma_race_sim::draft::cli::{
+    Args, RuntimeFacts, SMOKE_CAP, check_fresh_out, check_prereg, parse_from, prereg_dir,
+    verify_runtime,
+};
+use uma_race_sim::draft::config::{Config, SpotStruggleEntry, Style};
 use uma_race_sim::draft::experiment::{self, Provenance, fnv1a64};
 use uma_race_sim::draft::run;
 
@@ -32,8 +35,42 @@ fn design_tag(a: &Args, planned: u64, config_text: &str) -> Result<String, Strin
         (true, None) => Ok("UNFROZEN-smoke (not for the paper)".to_string()),
         (false, Some(t)) => {
             let h = format!("{:016x}", fnv1a64(config_text.as_bytes()));
-            let m = check_prereg(t, &h, &Path::new(env!("CARGO_MANIFEST_DIR")).join("prereg"))?;
-            Ok(format!("{t} (design {}@{})", m.design_repo, m.design_commit))
+            let m = check_prereg(t, &h, &prereg_dir(a.prereg_dir.as_deref()))?;
+            // A6b S-32: the binary, data and overrides must be the frozen ones.
+            let facts = RuntimeFacts {
+                engine_commit: env!("UMA_BUILD_COMMIT").into(),
+                engine_dirty: env!("UMA_BUILD_DIRTY").into(),
+                data_manifest_fnv64: dir_manifest_hash(&a.data_dir).split_whitespace().next().unwrap_or("").to_string(),
+                overrides: a
+                    .spot
+                    .map(|s| format!("spot_entry={}", serde_json::to_value(s).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or(format!("{s:?}"))))
+                    .into_iter()
+                    .collect(),
+            };
+            verify_runtime(&m, &facts)?;
+            // Every frozen config sits beside this one with its frozen hash, and their seed ranges are disjoint.
+            let dir = a.config.parent().unwrap_or(Path::new("."));
+            let mut ranges = Vec::new();
+            for (file, want) in &m.configs {
+                let text = std::fs::read_to_string(dir.join(file)).map_err(|e| format!("frozen config {file}: {e}"))?;
+                let got = format!("{:016x}", fnv1a64(text.as_bytes()));
+                if !got.eq_ignore_ascii_case(want) {
+                    return Err(format!("frozen config {file}: hash {got} != {want} (edited, or line endings changed)"));
+                }
+                let ds = match uma_race_sim::draft::draftsim::DraftConfig::from_json(&text) {
+                    Ok(c) => uma_race_sim::draft::draftsim::seed_domains(&c),
+                    Err(_) => experiment::seed_domains(&Config::from_json(&text)?),
+                };
+                ranges.extend(ds.into_iter().map(|(d, s, n)| (format!("{file}:{d}"), s, n)));
+            }
+            let (report, bad) = experiment::seed_audit(&ranges);
+            if bad > 0 {
+                return Err(format!("frozen configs fail the seed audit:\n{report}"));
+            }
+            Ok(format!(
+                "{t} (design {}@{}, engine {}, analysis {})",
+                m.design_repo, m.design_commit, m.engine_commit, m.analysis_commit
+            ))
         }
         (false, None) => Err("refusing to run without --smoke or --prereg-tag TAG (DESIGN.md must be frozen before main runs)".into()),
     }
@@ -102,6 +139,9 @@ fn real_main() -> Result<(), String> {
     if a.cmd == "draft" || a.cmd == "draft-plan" {
         return draft_main(&a, &text);
     }
+    if a.cmd == "seeds" {
+        return seeds_main(&a);
+    }
     let mut cfg = Config::from_json(&text)?;
     if let Some(s) = a.spot {
         cfg.spot_struggle_entry = s;
@@ -133,7 +173,11 @@ fn real_main() -> Result<(), String> {
         "run" => design_tag(&a, plan.total_max(), &text)?,
         c => return Err(format!("unknown command {c}")),
     };
-    check_fresh_out(&out)?;
+    if !a.resume {
+        check_fresh_out(&out)?;
+    } else if !out.join(experiment::RUN_HEADER_FILE).exists() {
+        return Err(format!("--resume: {} holds no chunked run", out.display()));
+    }
 
     let (data, mut prov) = load_and_provenance(
         &a,
@@ -153,6 +197,16 @@ fn real_main() -> Result<(), String> {
     );
     prov.push("race_type", cfg.race_type);
     prov.push("base_seed", cfg.base_seed);
+    run::check_skills_known(
+        &data,
+        Style::ALL.iter().flat_map(|&st| {
+            cfg.builds
+                .get(st)
+                .skills
+                .iter()
+                .map(move |k| (st.name(), k.id))
+        }),
+    )?;
 
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     std::fs::write(out.join("config.json"), &text).map_err(|e| e.to_string())?;
@@ -178,6 +232,32 @@ fn real_main() -> Result<(), String> {
             t.elapsed().as_secs_f64(),
             out.join("stamina.csv").display()
         );
+    } else if let Some(chunks) = a.chunks {
+        let cells = (plan.race_cells + plan.match_cells) as f64 / chunks as f64;
+        if cells < 4.0 * a.threads as f64 {
+            eprintln!(
+                "note: about {cells:.0} cells per chunk for {} threads; fewer chunks keep every thread busy",
+                a.threads
+            );
+        }
+        let n = experiment::run_chunked(&cfg, &data, &prov, &out, a.threads, chunks, a.only, |k, n, races, secs| {
+            let done = std::fs::read_dir(out.join("chunks")).map_or(0, |d| d.filter_map(|e| e.ok()).filter(|e| !e.file_name().to_string_lossy().ends_with(".tmp")).count());
+            println!(
+                "chunk {}/{n}: {races} races in {secs:.1}s ({:.3} ms/race wall); {done}/{n} chunks done, about {:.1} h left at this pace",
+                k + 1,
+                secs * 1e3 / races.max(1) as f64,
+                secs * (n - done) as f64 / 3600.0
+            );
+        })
+        .map_err(|e| e.to_string())?;
+        let secs = t.elapsed().as_secs_f64();
+        println!(
+            "{n} races this session in {secs:.1}s ({} threads), merged -> {}",
+            a.threads,
+            out.display()
+        );
+        prov.push("chunks", chunks);
+        report_missing(&out, chunks);
     } else {
         let n = experiment::run(&cfg, &data, &prov, &out, a.threads).map_err(|e| e.to_string())?;
         let secs = t.elapsed().as_secs_f64();
@@ -241,10 +321,50 @@ fn load_and_provenance(
         "spot_struggle_exit_gap_m",
         data.param.CompeteTop.DistanceGap2,
     );
-    prov.push("seed_scheme", "splitmix64 race_key(base_seed, tag, i, j, 0); engine seed = key>>33 & 0x7fffffff; see docs/draft5v5.md");
+    prov.push("seed_scheme", "race key = alloc_key(base_seed, seed index): engine seed = permute31(index) (Feistel, fixed key), low 33 bits = splitmix64 of (base_seed, index) for gates and popularity; index ranges per domain from seed_offset; see docs/draft5v5.md");
     prov.push("config_fnv64", format!("{:016x}", fnv1a64(text.as_bytes())));
     prov.push("config_file", a.config.display());
     Ok((data, prov))
+}
+
+/// `seeds <cfg> [--against other.json]...`: audits the seed-index ranges of one or more configs (stages) together
+/// (A6b S-29). Fails when ranges overlap or pass 2^31.
+fn seeds_main(a: &Args) -> Result<(), String> {
+    use uma_race_sim::draft::draftsim::{self, DraftConfig};
+    let mut domains = Vec::new();
+    for p in std::iter::once(&a.config).chain(&a.against) {
+        let text = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
+        let name = p
+            .file_stem()
+            .map_or("config".into(), |s| s.to_string_lossy().into_owned());
+        let ds = match DraftConfig::from_json(&text) {
+            Ok(c) => draftsim::seed_domains(&c),
+            Err(_) => experiment::seed_domains(&Config::from_json(&text)?),
+        };
+        domains.extend(
+            ds.into_iter()
+                .map(|(d, s, n)| (format!("{name}:{d}"), s, n)),
+        );
+    }
+    let (report, bad) = experiment::seed_audit(&domains);
+    print!("{report}");
+    if bad > 0 {
+        return Err(format!(
+            "{bad} seed-range problems; give overlapping stages disjoint seed_offset ranges"
+        ));
+    }
+    Ok(())
+}
+
+/// After a partial (`--only`) run: says which chunks are still missing before the merge can happen.
+fn report_missing(out: &Path, n: usize) {
+    let missing = experiment::missing_chunks(&out.join("chunks"), n);
+    if missing > 0 {
+        println!(
+            "{missing} of {n} chunks are not here yet. Copy the other machine's chunks/NNNN folders into {} and run again with --resume to merge.",
+            out.join("chunks").display()
+        );
+    }
 }
 
 fn draft_main(a: &Args, text: &str) -> Result<(), String> {
@@ -260,7 +380,11 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
     }
     let design_tag = design_tag(a, planned, text)?;
     let out = a.out.clone().ok_or("--out DIR is required")?;
-    check_fresh_out(&out)?;
+    if !a.resume {
+        check_fresh_out(&out)?;
+    } else if !out.join(experiment::RUN_HEADER_FILE).exists() {
+        return Err(format!("--resume: {} holds no chunked run", out.display()));
+    }
     let (data, mut prov) = load_and_provenance(
         a,
         text,
@@ -277,6 +401,14 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
             cfg.rules.points, cfg.rules.target, cfg.rules.max_races, cfg.rules.team_size
         ),
     );
+    run::check_skills_known(
+        &data,
+        cfg.roster.iter().flat_map(|u| {
+            u.builds
+                .values()
+                .flat_map(move |b| b.skills.iter().map(move |k| (u.name.as_str(), k.id)))
+        }),
+    )?;
     prov.push("motivation", cfg.motivation);
     prov.push("roster_model", &cfg.roster_model);
     prov.push("first_side", format!("{:?}", cfg.first_side));
@@ -289,6 +421,7 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
         ),
     );
     prov.push("map_reference", format!("{:?}", cfg.map_reference));
+    prov.push("map_edge", format!("{:?}", cfg.map_edge));
     prov.push(
         "conditions",
         if cfg.conditions.is_empty() {
@@ -305,7 +438,27 @@ fn draft_main(a: &Args, text: &str) -> Result<(), String> {
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     std::fs::write(out.join("config.json"), text).map_err(|e| e.to_string())?;
     let t = Instant::now();
-    let n = draftsim::run_all(&cfg, &data, &prov, &out, a.threads).map_err(|e| e.to_string())?;
+    let n = draftsim::run_draft_chunked(
+        &cfg,
+        &data,
+        &prov,
+        &out,
+        a.threads,
+        a.chunks,
+        a.only,
+        |k, n, races, secs| {
+            println!(
+                "chunk {}/{n}: {races} races in {secs:.1}s; about {:.1} h left at this pace",
+                k + 1,
+                secs * (n - k - 1) as f64 / 3600.0
+            );
+        },
+    )
+    .map_err(|e| e.to_string())?;
+    if let Some(c) = a.chunks {
+        prov.push("chunks", c);
+        report_missing(&out, c);
+    }
     println!(
         "draft: {n} races in {:.1}s -> {}",
         t.elapsed().as_secs_f64(),

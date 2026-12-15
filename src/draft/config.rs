@@ -276,10 +276,26 @@ pub fn without_runaway_skill(input: &HorseInput) -> HorseInput {
 pub enum Counterfactual {
     /// The race as configured (Runaway slots run the Runaway build).
     Base,
-    /// Each Runaway slot keeps its exact input minus skill 202051.
-    SkillOnly,
-    /// Each Runaway slot gets the configured Front build instead.
-    FrontBuild,
+    /// Every Runaway slot keeps its exact input minus skill 202051 (all-slot; "skill_only" is accepted).
+    #[serde(rename = "skill_only_all", alias = "skill_only")]
+    SkillOnlyAll,
+    /// Every Runaway slot gets the configured Front build (all-slot; "front_build" is accepted).
+    #[serde(rename = "front_build_all", alias = "front_build")]
+    FrontBuildAll,
+    /// One Runaway slot at a time loses skill 202051; one race per Runaway slot, the others unchanged (A6b S-07).
+    SkillOnlySlot,
+    /// One Runaway slot at a time gets the Front build; one race per Runaway slot (A6b S-07).
+    FrontBuildSlot,
+}
+
+impl Counterfactual {
+    /// Whether the kind changes one slot per race (else all Runaway slots, or none for `Base`).
+    pub fn single_slot(self) -> bool {
+        matches!(
+            self,
+            Counterfactual::SkillOnlySlot | Counterfactual::FrontBuildSlot
+        )
+    }
 }
 
 /// Paired P1 counterfactual races: every open-arm cell with at least one Runaway, `reps` seeds, each seed run once per
@@ -309,6 +325,20 @@ pub enum RngMode {
 #[serde(deny_unknown_fields)]
 pub struct RngInterventionBlock {
     pub reps: u32,
+    pub variants: u32,
+    /// Write every RNG draw of these races to rng_draws.csv (A6b S-09; large, use on a sample).
+    #[serde(default)]
+    pub draw_log: bool,
+}
+
+/// Match-level P2 (A6b S-11): for every open-arm match cell with a Runaway, `matches` baseline matches in per-horse
+/// RNG mode, each rerun `variants` times with only the Runaways' streams re-salted. The keys of all `max_races` races
+/// are fixed in advance (the `matches` block's keys), and every trajectory is played and stopped at the target on
+/// its own.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MatchRngInterventionBlock {
+    pub matches: u32,
     pub variants: u32,
 }
 
@@ -475,6 +505,10 @@ pub struct Config {
     #[serde(default = "room_match")]
     pub race_type: i32,
     pub base_seed: u64,
+    /// First engine-seed index of this config (A6b S-29). Stages that must not share seeds (screen, confirmation,
+    /// value tables, ...) get disjoint ranges; `draft5v5 seeds` checks them.
+    #[serde(default)]
+    pub seed_offset: u64,
     #[serde(default)]
     pub spot_struggle_entry: SpotStruggleEntry,
     pub courses: Vec<CourseSpec>,
@@ -497,6 +531,8 @@ pub struct Config {
     pub counterfactuals: Option<CounterfactualBlock>,
     #[serde(default)]
     pub rng_interventions: Option<RngInterventionBlock>,
+    #[serde(default)]
+    pub match_rng_interventions: Option<MatchRngInterventionBlock>,
 }
 
 fn room_match() -> i32 {
@@ -516,9 +552,17 @@ impl Config {
             return Err("no courses".into());
         }
         let mut names = std::collections::HashSet::new();
+        let mut ids = std::collections::HashSet::new();
         for c in &self.courses {
             if !names.insert(&c.name) {
                 return Err(format!("duplicate course name {:?}", c.name));
+            }
+            // Seeds are keyed by course_set_id (stable across config order, A6b S-29), so it must be unique.
+            if !ids.insert(c.course_set_id) {
+                return Err(format!(
+                    "duplicate course_set_id {} ({:?})",
+                    c.course_set_id, c.name
+                ));
             }
         }
         if self.arms.is_empty() {
@@ -564,6 +608,14 @@ impl Config {
         if let Some(cf) = &self.counterfactuals {
             if cf.reps == 0 || cf.kinds.is_empty() {
                 return Err("counterfactuals: reps and kinds must be non-empty".into());
+            }
+        }
+        if let Some(mi) = &self.match_rng_interventions {
+            if mi.matches == 0 || mi.variants == 0 {
+                return Err("match_rng_interventions: matches and variants must be > 0".into());
+            }
+            if self.matches.is_none() {
+                return Err("match_rng_interventions needs a matches block (its course_order and match cells)".into());
             }
         }
         if let Some(ri) = &self.rng_interventions {

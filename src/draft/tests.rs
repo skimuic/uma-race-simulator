@@ -634,6 +634,110 @@ mod draft {
     }
 
     #[test]
+    fn symmetric_map_edge_is_never_above_the_best_vs_mean_edge() {
+        let mut c = cfg();
+        let table = draftsim::build_value_table(&c, data(), 0, 4);
+        let edges = |c: &DraftConfig| -> Vec<Option<f64>> {
+            let ctx = draftsim::Ctx {
+                cfg: c,
+                arm: &c.arms[0],
+                format: &c.formats[0],
+                table: &table,
+                map_table: &table,
+                salt: 0,
+            };
+            (0..c.maps.len()).map(|m| ctx.runaway_edge(m)).collect()
+        };
+        assert_eq!(c.map_edge, draftsim::MapEdge::BestVsBest);
+        let sym = edges(&c);
+        c.map_edge = draftsim::MapEdge::BestVsMean;
+        let mean = edges(&c);
+        assert!(sym.iter().any(|e| e.is_some()));
+        for (a, b) in sym.iter().zip(&mean) {
+            if let (Some(a), Some(b)) = (a, b) {
+                assert!(a <= b, "{a} > {b}");
+            }
+        }
+    }
+
+    #[test]
+    fn chunked_draft_resumes_and_merges_to_the_unchunked_output() {
+        let c = cfg();
+        let mut prov = Provenance::default();
+        prov.push("label", "draft-chunk-test");
+        let (whole, parts) = (tmp("draft_whole"), tmp("draft_parts"));
+        let n_whole = draftsim::run_all(&c, data(), &prov, &whole, 3).unwrap();
+        // First session stops after 2 of 7 chunks (simulated by a panic-free early return: run, then delete the rest).
+        let mut seen = Vec::new();
+        let n_first = draftsim::run_draft_chunked(
+            &c,
+            data(),
+            &prov,
+            &parts,
+            2,
+            Some(7),
+            None,
+            |k, _, _, _| seen.push(k),
+        )
+        .unwrap();
+        assert_eq!(seen, (0..7).collect::<Vec<_>>());
+        for k in 2..7 {
+            std::fs::remove_dir_all(parts.join("chunks").join(format!("{k:04}"))).unwrap();
+        }
+        std::fs::create_dir_all(parts.join("chunks/0002.tmp")).unwrap();
+        for f in ["draft_matches.csv", "draft_summary.csv"] {
+            std::fs::remove_file(parts.join(f)).unwrap();
+        }
+        let mut seen = Vec::new();
+        let n_rest = draftsim::run_draft_chunked(
+            &c,
+            data(),
+            &prov,
+            &parts,
+            2,
+            Some(7),
+            None,
+            |k, _, _, _| seen.push(k),
+        )
+        .unwrap();
+        assert_eq!(
+            seen,
+            vec![2, 3, 4, 5, 6],
+            "finished chunks and the value tables are reused"
+        );
+        assert!(n_rest < n_first && n_first == n_whole);
+        for f in [
+            "value_table.csv",
+            "draft_actions.csv",
+            "draft_runners.csv",
+            "draft_matches.csv",
+            "draft_summary.csv",
+            "value_sources.csv",
+        ] {
+            assert_eq!(
+                std::fs::read(whole.join(f)).unwrap(),
+                std::fs::read(parts.join(f)).unwrap(),
+                "{f}"
+            );
+        }
+        assert!(!whole.join(".work").exists() && !whole.join("tables").exists());
+        // Another chunk count is refused.
+        assert!(
+            draftsim::run_draft_chunked(
+                &c,
+                data(),
+                &prov,
+                &parts,
+                2,
+                Some(6),
+                None,
+                |_, _, _, _| {}
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
     fn draft_output_same_for_any_thread_count_and_recomputes() {
         let c = cfg();
         let (d1, d3) = (tmp("draft1"), tmp("draft3"));
@@ -790,8 +894,8 @@ fn skill_only_counterfactual_removes_only_the_runaway_skill() {
     let c = &cfg.courses[2];
     let key = run::race_key(cfg.base_seed, run::TAG_RACE, 2, 3, 0);
     let (a, b) = (Comp([2, 0, 1, 1, 1]), Comp([1, 1, 1, 1, 1]));
-    let base = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::Base);
-    let so = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::SkillOnly);
+    let base = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::Base, None);
+    let so = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::SkillOnlyAll, None);
     assert_eq!(base.gate_of_slot, so.gate_of_slot);
     for slot in 0..10 {
         let g = base.gate_of_slot[slot];
@@ -818,6 +922,46 @@ fn skill_only_counterfactual_removes_only_the_runaway_skill() {
 }
 
 #[test]
+fn single_slot_counterfactuals_change_exactly_one_slot() {
+    use crate::draft::config::Counterfactual;
+    let cfg = smoke_config();
+    let c = &cfg.courses[2];
+    let key = run::race_key(cfg.base_seed, run::TAG_RACE, 2, 5, 0);
+    let (a, b) = (Comp([2, 0, 1, 1, 1]), Comp([1, 1, 1, 1, 1]));
+    let base = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::Base, None);
+    let rslots: Vec<usize> = (0..10)
+        .filter(|&s| base.style_of_slot[s] == Style::Runaway)
+        .collect();
+    assert_eq!(rslots.len(), 3);
+    for kind in [
+        Counterfactual::SkillOnlySlot,
+        Counterfactual::FrontBuildSlot,
+    ] {
+        for &t in &rslots {
+            let cf = run::build_counterfactual(&cfg, c, a, b, key, kind, Some(t));
+            assert_eq!(cf.gate_of_slot, base.gate_of_slot);
+            assert_eq!(cf.input.random_seed, base.input.random_seed);
+            for slot in 0..10 {
+                let g = base.gate_of_slot[slot];
+                let same =
+                    format!("{:?}", base.input.horses[g]) == format!("{:?}", cf.input.horses[g]);
+                assert_eq!(same, slot != t, "{kind:?} target {t} slot {slot}");
+            }
+        }
+    }
+    // All-slot kinds change every Runaway slot and nothing else.
+    let all = run::build_counterfactual(&cfg, c, a, b, key, Counterfactual::SkillOnlyAll, None);
+    for slot in 0..10 {
+        let g = base.gate_of_slot[slot];
+        let same = format!("{:?}", base.input.horses[g]) == format!("{:?}", all.input.horses[g]);
+        assert_eq!(same, !rslots.contains(&slot));
+    }
+    // Old config names still parse.
+    let k: Counterfactual = serde_json::from_str("\"skill_only\"").unwrap();
+    assert_eq!(k, Counterfactual::SkillOnlyAll);
+}
+
+#[test]
 fn per_horse_rng_keeps_other_horses_draws_when_one_horse_changes() {
     use crate::draft::config::Counterfactual;
     let cfg = smoke_config();
@@ -827,7 +971,7 @@ fn per_horse_rng_keeps_other_horses_draws_when_one_horse_changes() {
     for rep in 0..10 {
         let key = run::race_key(cfg.base_seed, run::TAG_RACE, 2, rep, 0);
         let delays = |kind, per_horse: bool| {
-            let mut s = run::build_counterfactual(&cfg, c, a, b, key, kind);
+            let mut s = run::build_counterfactual(&cfg, c, a, b, key, kind, None);
             if per_horse {
                 s = s.per_horse_rng();
             }
@@ -838,7 +982,7 @@ fn per_horse_rng_keeps_other_horses_draws_when_one_horse_changes() {
         };
         let (pb, ps) = (
             delays(Counterfactual::Base, true),
-            delays(Counterfactual::SkillOnly, true),
+            delays(Counterfactual::SkillOnlyAll, true),
         );
         for i in 1..10 {
             assert_eq!(
@@ -849,7 +993,7 @@ fn per_horse_rng_keeps_other_horses_draws_when_one_horse_changes() {
         }
         let (sb, ss) = (
             delays(Counterfactual::Base, false),
-            delays(Counterfactual::SkillOnly, false),
+            delays(Counterfactual::SkillOnlyAll, false),
         );
         shared_shifted += (1..10).any(|i| sb[i].1.to_bits() != ss[i].1.to_bits()) as u32;
     }
@@ -866,10 +1010,12 @@ fn rng_interventions_resalt_only_runaways() {
     cfg.opponents = CompSel::List(vec!["R0F1P2L1E1".into()]);
     cfg.races = None;
     cfg.matches = None;
+    cfg.match_rng_interventions = None;
     cfg.stamina_solver = None;
     cfg.rng_interventions = Some(crate::draft::config::RngInterventionBlock {
         reps: 3,
         variants: 2,
+        draw_log: false,
     });
     let out = tmp("rngint");
     experiment::run(&cfg, data(), &Provenance::default(), &out, 2).unwrap();
@@ -1020,7 +1166,368 @@ mod draft_rules {
             compared += 1;
         }
         assert!(compared > 0);
+        // Fallback exposure: one row per other-Runaway count plus an "all" row per arm, and "all" sums the rest.
         let src = read_csv(&d.join("value_sources.csv"));
-        assert_eq!(src.len(), c.arms.len());
+        assert_eq!(src.len(), c.arms.len() * (draftsim::K_BUCKETS + 1));
+        for arm in ["open", "ban"] {
+            let rows: Vec<_> = src.iter().filter(|r| r["arm"] == arm).collect();
+            let num = |r: &std::collections::HashMap<String, String>, f: &str| {
+                r[f].parse::<u64>().unwrap()
+            };
+            for f in ["exact", "pooled_k3plus", "map_mean", "default"] {
+                let per_k: u64 = rows
+                    .iter()
+                    .filter(|r| r["other_runaways"] != "all")
+                    .map(|r| num(r, f))
+                    .sum();
+                let all = rows.iter().find(|r| r["other_runaways"] == "all").unwrap();
+                assert_eq!(per_k, num(all, f), "{arm} {f}");
+            }
+        }
     }
+
+    #[test]
+    fn targeted_value_table_fills_feasible_strata_only() {
+        let mut c = cfg();
+        c.maps.truncate(1);
+        c.value_table.focal_per_stratum = Some(3);
+        c.value_table.races_per_map = 5_000;
+        for (ai, arm) in c.arms.iter().enumerate() {
+            let r_max = draftsim::max_runaways_in_race(&c, arm);
+            let t = draftsim::build_value_table_rep(&c, data(), ai, 4, 0);
+            assert!(
+                t.races < 5_000,
+                "{}: stopped early ({} races)",
+                arm.name,
+                t.races
+            );
+            let mut infeasible_seen = 0u64;
+            for (i, v) in t.variants.iter().enumerate() {
+                for k in 0..draftsim::K_BUCKETS {
+                    let n = t.cell_n(i, 0, k);
+                    if draftsim::feasible_stratum(&c, *v, k, r_max) {
+                        assert!(n >= 3, "{} {:?} k={k}: {n} < 3", arm.name, v);
+                    } else {
+                        infeasible_seen += n;
+                    }
+                }
+            }
+            assert_eq!(
+                infeasible_seen, 0,
+                "{}: infeasible strata got samples",
+                arm.name
+            );
+            if arm.runaway_ban {
+                assert_eq!(r_max, 0);
+            }
+        }
+    }
+
+    #[test]
+    fn replicate_value_tables_use_disjoint_seeds_and_are_all_written() {
+        let mut c = cfg();
+        c.value_table.races_per_map = 10;
+        c.value_table.replicates = 2;
+        c.value_table.policy_replicate = 1;
+        let keys = |rep| -> std::collections::BTreeSet<u64> {
+            (0..c.maps.len())
+                .flat_map(|m| (0..10).map(move |r| (m, r)))
+                .map(|(m, r)| draftsim::value_seed_key(&c, rep, m, r))
+                .collect()
+        };
+        let (a, b) = (keys(0), keys(1));
+        assert_eq!(a.len(), c.maps.len() * 10);
+        assert!(a.is_disjoint(&b));
+        let draft: std::collections::BTreeSet<u64> = (0..c.matches)
+            .flat_map(|m| (0..c.rules.max_races as usize).map(move |k| (m, k)))
+            .map(|(m, k)| draftsim::draft_seed_key(&c, m, k))
+            .collect();
+        assert!(draft.is_disjoint(&a) && draft.is_disjoint(&b));
+        let mut bad = c.clone();
+        bad.value_table.policy_replicate = 2;
+        assert!(bad.validate().is_err());
+        c.matches = 2;
+        let d = tmp("replicates");
+        draftsim::run_all(&c, data(), &Provenance::default(), &d, 4).unwrap();
+        let vt = read_csv(&d.join("value_table.csv"));
+        for arm in ["open", "ban"] {
+            for rep in ["0", "1"] {
+                assert!(
+                    vt.iter().any(|r| r["arm"] == arm && r["replicate"] == rep),
+                    "{arm} rep {rep}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn chunked_run_resumes_and_merges_to_the_unchunked_output() {
+    let mut cfg = smoke_config();
+    cfg.races.as_mut().unwrap().reps = 2;
+    if let Some(m) = &mut cfg.matches {
+        m.count = 2;
+    }
+    if let Some(c) = &mut cfg.counterfactuals {
+        c.reps = 2;
+    }
+    if let Some(r) = &mut cfg.rng_interventions {
+        r.reps = 2;
+    }
+    let mut prov = Provenance::default();
+    prov.push("label", "chunk-test");
+    let (whole, chunked) = (tmp("chunk_whole"), tmp("chunk_parts"));
+    let n_whole = experiment::run(&cfg, data(), &prov, &whole, 3).unwrap();
+    // First session: stop after chunk 2 of 5 by running parts by hand, then leave a half-written chunk 3.
+    std::fs::create_dir_all(chunked.join("chunks")).unwrap();
+    std::fs::write(
+        chunked.join(experiment::RUN_HEADER_FILE),
+        format!("{}# chunks=5\n", prov.header()),
+    )
+    .unwrap();
+    let mut first = 0;
+    for k in 0..2 {
+        let d = chunked.join("chunks").join(format!("{k:04}"));
+        first += experiment::run_part(&cfg, data(), &prov, &d, 2, Some((k, 5))).unwrap();
+    }
+    std::fs::create_dir_all(chunked.join("chunks/0002.tmp")).unwrap();
+    std::fs::write(chunked.join("chunks/0002.tmp/race_runners.csv"), "garbage").unwrap();
+    // Resume: chunks 0-1 are skipped, 2 is redone, all are merged.
+    let mut seen = Vec::new();
+    let rest = experiment::run_chunked(&cfg, data(), &prov, &chunked, 2, 5, None, |k, _, _, _| {
+        seen.push(k)
+    })
+    .unwrap();
+    assert_eq!(seen, vec![2, 3, 4]);
+    assert_eq!(first + rest, n_whole);
+    let mut files: Vec<String> = std::fs::read_dir(&whole)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|f| f.ends_with(".csv"))
+        .collect();
+    files.sort();
+    assert!(files.len() >= 5, "{files:?}");
+    for f in &files {
+        assert_eq!(
+            std::fs::read(whole.join(f)).unwrap(),
+            std::fs::read(chunked.join(f)).unwrap(),
+            "{f}"
+        );
+    }
+    // Split over two machines: each runs half, the chunk folders are copied together, a resume merges.
+    let (m1, m2) = (tmp("chunk_m1"), tmp("chunk_m2"));
+    experiment::run_chunked(
+        &cfg,
+        data(),
+        &prov,
+        &m1,
+        2,
+        5,
+        Some((0, 3)),
+        |_, _, _, _| {},
+    )
+    .unwrap();
+    experiment::run_chunked(
+        &cfg,
+        data(),
+        &prov,
+        &m2,
+        2,
+        5,
+        Some((3, 5)),
+        |_, _, _, _| {},
+    )
+    .unwrap();
+    assert!(
+        !m1.join("race_runners.csv").exists(),
+        "no merge before every chunk is there"
+    );
+    for k in 3..5 {
+        std::fs::rename(
+            m2.join("chunks").join(format!("{k:04}")),
+            m1.join("chunks").join(format!("{k:04}")),
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        experiment::run_chunked(&cfg, data(), &prov, &m1, 2, 5, None, |_, _, _, _| {}).unwrap(),
+        0
+    );
+    for f in &files {
+        assert_eq!(
+            std::fs::read(whole.join(f)).unwrap(),
+            std::fs::read(m1.join(f)).unwrap(),
+            "split {f}"
+        );
+    }
+    // A resume with another header (changed config, binary, data or chunk count) is refused.
+    assert!(
+        experiment::run_chunked(&cfg, data(), &prov, &chunked, 2, 4, None, |_, _, _, _| {})
+            .is_err()
+    );
+}
+
+#[test]
+fn allocated_seeds_are_distinct_and_ranges_are_checked() {
+    // permute31 is a bijection of [0, 2^31): no repeats over a block, every value in range.
+    let mut seen = std::collections::HashSet::new();
+    for i in 0..200_000u64 {
+        let s = run::permute31(i);
+        assert!(s >= 0);
+        assert!(seen.insert(s), "repeat at {i}");
+    }
+    assert_eq!(
+        run::engine_seed(run::alloc_key(7, 12345)),
+        run::permute31(12345)
+    );
+    // Overlapping or oversized ranges are refused.
+    let (_, bad) = experiment::seed_audit(&[("a".into(), 0, 100), ("b".into(), 100, 50)]);
+    assert_eq!(bad, 0);
+    let (_, bad) = experiment::seed_audit(&[("a".into(), 0, 100), ("b".into(), 99, 50)]);
+    assert_eq!(bad, 1);
+    let (_, bad) = experiment::seed_audit(&[("a".into(), (1 << 31) - 10, 11)]);
+    assert_eq!(bad, 1);
+    // A config's domains are disjoint, and keys follow course_set_id, not config order.
+    let mut cfg = smoke_config();
+    let (_, bad) = experiment::seed_audit(&experiment::seed_domains(&cfg));
+    assert_eq!(bad, 0);
+    let k = |c: &Config, id: i32| {
+        let ci = c
+            .courses
+            .iter()
+            .position(|x| x.course_set_id == id)
+            .unwrap();
+        experiment::race_seed_key(c, ci, 3)
+    };
+    let id = cfg.courses[1].course_set_id;
+    let before = k(&cfg, id);
+    cfg.courses.reverse();
+    assert_eq!(k(&cfg, id), before);
+    // Two stages with the same offset overlap; a shifted offset clears it.
+    let mut stage2 = smoke_config();
+    let mut all = experiment::seed_domains(&cfg);
+    all.extend(experiment::seed_domains(&stage2));
+    assert!(experiment::seed_audit(&all).1 > 0);
+    stage2.seed_offset = 1 << 20;
+    let mut all = experiment::seed_domains(&cfg);
+    all.extend(experiment::seed_domains(&stage2));
+    assert_eq!(experiment::seed_audit(&all).1, 0);
+    let mut dup = smoke_config();
+    dup.courses[1].course_set_id = dup.courses[0].course_set_id;
+    assert!(dup.validate().unwrap_err().contains("course_set_id"));
+}
+
+#[test]
+fn match_rng_interventions_replay_fixed_keys_and_stop_independently() {
+    use crate::draft::config::MatchRngInterventionBlock;
+    let mut cfg = smoke_config();
+    cfg.races = None;
+    cfg.counterfactuals = None;
+    cfg.rng_interventions = None;
+    cfg.compositions = CompSel::List(vec!["R2F1P1L1E0".into()]);
+    cfg.opponents = CompSel::List(vec!["R1F1P1L1E1".into(), "R0F2P1L1E1".into()]);
+    if let Some(m) = &mut cfg.matches {
+        m.count = 1;
+    }
+    cfg.match_rng_interventions = Some(MatchRngInterventionBlock {
+        matches: 4,
+        variants: 3,
+    });
+    cfg.validate().unwrap();
+    let d = tmp("match_rng");
+    experiment::run(&cfg, data(), &Provenance::default(), &d, 3).unwrap();
+    let ms = read_csv(&d.join("match_rng_matches.csv"));
+    let rs = read_csv(&d.join("match_rng_runners.csv"));
+    let open_cells = ms
+        .iter()
+        .map(|r| (r["arm"].clone(), r["comp_b"].clone()))
+        .collect::<std::collections::BTreeSet<_>>();
+    assert!(
+        open_cells.iter().all(|(a, _)| a == "open"),
+        "ban arm has no Runaways"
+    );
+    assert_eq!(ms.len(), open_cells.len() * 4 * 4);
+    let mut keys: BTreeMap<(String, String), String> = BTreeMap::new();
+    for m in &ms {
+        let id = (m["comp_b"].clone(), m["match"].clone());
+        let k = keys.entry(id).or_insert_with(|| m["race_keys"].clone());
+        assert_eq!(
+            k, &m["race_keys"],
+            "every variant replays the same pre-generated keys"
+        );
+        let n = rs
+            .iter()
+            .filter(|r| {
+                r["comp_b"] == m["comp_b"]
+                    && r["match"] == m["match"]
+                    && r["variant"] == m["variant"]
+            })
+            .count();
+        let played: usize = m["races_played"].parse().unwrap();
+        assert_eq!(n, played * 10, "each trajectory stops on its own");
+        let (pa, pb): (i32, i32) = (
+            m["points_a"].parse().unwrap(),
+            m["points_b"].parse().unwrap(),
+        );
+        assert!(pa.max(pb) >= 25 || played == 7);
+    }
+    for r in &rs {
+        let list = &keys[&(r["comp_b"].clone(), r["match"].clone())];
+        let k: usize = r["race"].parse().unwrap();
+        assert_eq!(list.split(';').nth(k - 1).unwrap(), r["race_key"]);
+    }
+}
+
+#[test]
+fn draw_log_has_stable_ids_and_flags_only_runaway_streams() {
+    let mut cfg = smoke_config();
+    cfg.courses.truncate(1);
+    cfg.arms.retain(|a| !a.runaway_ban);
+    cfg.compositions = CompSel::List(vec!["R1F0P2L1E1".into()]);
+    cfg.opponents = CompSel::List(vec!["R0F1P2L1E1".into()]);
+    cfg.races = None;
+    cfg.matches = None;
+    cfg.match_rng_interventions = None;
+    cfg.counterfactuals = None;
+    cfg.stamina_solver = None;
+    let block = |log| crate::draft::config::RngInterventionBlock {
+        reps: 2,
+        variants: 2,
+        draw_log: log,
+    };
+    cfg.rng_interventions = Some(block(false));
+    let plain = tmp("draws_off");
+    experiment::run(&cfg, data(), &Provenance::default(), &plain, 2).unwrap();
+    cfg.rng_interventions = Some(block(true));
+    let logged = tmp("draws_on");
+    experiment::run(&cfg, data(), &Provenance::default(), &logged, 2).unwrap();
+    // Logging never changes a race.
+    assert_eq!(
+        std::fs::read(plain.join("rng_intervention_runners.csv")).unwrap(),
+        std::fs::read(logged.join("rng_intervention_runners.csv")).unwrap()
+    );
+    let draws = read_csv(&logged.join("rng_draws.csv"));
+    assert!(draws.len() > 100);
+    // Draw IDs: per (race, stream) the indices run 0, 1, 2, ... in order.
+    let mut next: BTreeMap<(String, String, String), u64> = BTreeMap::new();
+    for d in &draws {
+        let k = (d["rep"].clone(), d["variant"].clone(), d["stream"].clone());
+        let n = next.entry(k).or_insert(0);
+        assert_eq!(d["draw_index"].parse::<u64>().unwrap(), *n);
+        *n += 1;
+        let hit = d["intervened"] == "1";
+        let own = d["recipient_style"] == "runaway"
+            && d["stream"] == format!("horse{}", d["recipient_slot"]);
+        assert_eq!(hit, own && d["variant"] != "0");
+        assert!(!d["phase"].is_empty() && d["phase"] != "unknown");
+    }
+    assert!(draws.iter().any(|d| d["intervened"] == "1"));
+    assert!(draws.iter().any(|d| d["frame"] == "0") && draws.iter().any(|d| d["frame"] != "0"));
+}
+
+#[test]
+fn unknown_skills_are_refused() {
+    assert!(run::check_skills_known(data(), [("x", 202051)]).is_ok());
+    let e = run::check_skills_known(data(), [("Daiichi Ruby", 100851), ("y", 202542)]).unwrap_err();
+    assert!(e.contains("100851") && e.contains("202542"), "{e}");
 }

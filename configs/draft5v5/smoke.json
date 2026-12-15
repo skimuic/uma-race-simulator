@@ -237,12 +237,18 @@
   "reps": 20,
   "kinds": [
    "base",
-   "skill_only",
-   "front_build"
+   "skill_only_all",
+   "front_build_all",
+   "skill_only_slot",
+   "front_build_slot"
   ]
  },
  "rng_interventions": {
   "reps": 10,
   "variants": 4
+ },
+ "match_rng_interventions": {
+  "matches": 2,
+  "variants": 2
  }
 }

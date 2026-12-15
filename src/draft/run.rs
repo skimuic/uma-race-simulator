@@ -32,6 +32,75 @@ pub fn race_key(base: u64, tag: u64, a: u64, b: u64, c: u64) -> u64 {
     h
 }
 
+/// Fixed key of the engine-seed permutation (A6b S-29). It is the same for every config and stage, so disjoint
+/// `seed_offset` ranges give disjoint engine seeds across stages.
+pub const SEED_PERMUTATION_KEY: u64 = 0x5255_4E41_5741_5931; // "RUNAWAY1"
+
+fn feistel32(x: u32) -> u32 {
+    let (mut l, mut r) = (x >> 16, x & 0xFFFF);
+    for round in 0..4u64 {
+        let f = (splitmix64(SEED_PERMUTATION_KEY ^ (round << 32) ^ r as u64) & 0xFFFF) as u32;
+        (l, r) = (r, l ^ f);
+    }
+    (l << 16) | r
+}
+
+/// A keyed bijection of [0, 2^31): a 4-round Feistel permutation of u32, cycle-walked into the 31-bit range.
+pub fn permute31(i: u64) -> i32 {
+    assert!(i < 1 << 31, "seed index {i} is past 2^31");
+    let mut x = i as u32;
+    loop {
+        x = feistel32(x);
+        if x < 1 << 31 {
+            return x as i32;
+        }
+    }
+}
+
+/// A race key for allocated seed index `index` (A6b S-29): the top 31 bits are `permute31(index)`, so
+/// `engine_seed` of distinct indices never collide; the low 33 bits are a hash of (base, index) for gates and
+/// popularity.
+pub fn alloc_key(base: u64, index: u64) -> u64 {
+    let low = splitmix64(base ^ splitmix64(index ^ 0x4741_5445)) & ((1 << 33) - 1);
+    ((permute31(index) as u64) << 33) | low
+}
+
+/// Seed-index ranges of a config: (domain, first index, size). Ranges are laid out from `offset` in order.
+pub fn seed_ranges(offset: u64, domains: &[(&str, u64)]) -> Vec<(String, u64, u64)> {
+    let mut at = offset;
+    domains
+        .iter()
+        .map(|&(d, n)| {
+            let r = (d.to_string(), at, n);
+            at += n;
+            r
+        })
+        .collect()
+}
+
+/// Every skill id must exist in the engine data (A6b S-20): the Dec 14 replays that diverge all hold skills the
+/// 2026-12-02 data lacks (Daiichi Ruby's unique, 202542), and an unknown skill silently changes the RNG draws.
+pub fn check_skills_known<'a>(
+    data: &GameData,
+    skills: impl IntoIterator<Item = (&'a str, i32)>,
+) -> Result<(), String> {
+    let mut bad: Vec<String> = skills
+        .into_iter()
+        .filter(|(_, id)| !data.master.skill_data.contains_key(id))
+        .map(|(who, id)| format!("{who}: {id}"))
+        .collect();
+    bad.sort();
+    bad.dedup();
+    if bad.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "skills unknown to the engine data: {}",
+            bad.join(", ")
+        ))
+    }
+}
+
 /// The engine seed for a race key: a non-negative i32 (the game's System.Random seed).
 pub fn engine_seed(key: u64) -> i32 {
     (key >> 33) as i32 & 0x7FFF_FFFF
@@ -78,8 +147,10 @@ pub fn build_race(cfg: &Config, course: &CourseSpec, a: Comp, b: Comp, key: u64)
     }
 }
 
-/// A P1 counterfactual of `build_race` (A5-03): same key, slots, gates and popularity; only the Runaway slots change.
-/// `SkillOnly` removes exactly skill 202051 from each Runaway slot's input (asserted: nothing else differs).
+/// A P1 counterfactual of `build_race` (A5-03): same key, slots, gates and popularity; only Runaway slots change.
+/// All-slot kinds change every Runaway slot; single-slot kinds change only slot `target` (which must be a Runaway
+/// slot), and every other slot is left exactly as in `Base` (A6b S-07). Skill kinds remove exactly skill 202051
+/// (asserted: nothing else differs).
 pub fn build_counterfactual(
     cfg: &Config,
     course: &CourseSpec,
@@ -87,22 +158,35 @@ pub fn build_counterfactual(
     b: Comp,
     key: u64,
     kind: Counterfactual,
+    target: Option<usize>,
 ) -> RaceSetup {
     let mut s = build_race(cfg, course, a, b, key);
+    assert_eq!(
+        kind.single_slot(),
+        target.is_some(),
+        "{kind:?} with target {target:?}"
+    );
+    if let Some(t) = target {
+        assert_eq!(
+            s.style_of_slot[t],
+            Style::Runaway,
+            "target slot {t} is not a Runaway"
+        );
+    }
     for slot in 0..s.style_of_slot.len() {
-        if s.style_of_slot[slot] != Style::Runaway {
+        if s.style_of_slot[slot] != Style::Runaway || target.is_some_and(|t| t != slot) {
             continue;
         }
         let g = s.gate_of_slot[slot];
         let old = s.input.horses[g].clone();
         let new = match kind {
             Counterfactual::Base => continue,
-            Counterfactual::SkillOnly => {
+            Counterfactual::SkillOnlyAll | Counterfactual::SkillOnlySlot => {
                 let n = crate::draft::config::without_runaway_skill(&old);
-                debug_assert_eq!(n.skills.len() + 1, old.skills.len());
+                assert_eq!(n.skills.len() + 1, old.skills.len());
                 n
             }
-            Counterfactual::FrontBuild => cfg
+            Counterfactual::FrontBuildAll | Counterfactual::FrontBuildSlot => cfg
                 .builds
                 .get(Style::Front)
                 .horse_input(Style::Front, &course.name),
@@ -264,6 +348,25 @@ pub fn run_race(data: &GameData, rules: &Rules, setup: &RaceSetup) -> Vec<Runner
     run_race_full(data, rules, setup, false).0
 }
 
+thread_local! {
+    static LAST_DRAW_LOG: std::cell::RefCell<Option<Vec<crate::rng::DrawRecord>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs a race with every RNG draw logged (A6b S-09): results plus the draw records.
+pub fn run_race_logged(
+    data: &GameData,
+    rules: &Rules,
+    setup: &RaceSetup,
+) -> (Vec<RunnerResult>, Vec<crate::rng::DrawRecord>) {
+    crate::rng::set_draw_logging(true);
+    let res = run_race(data, rules, setup);
+    crate::rng::set_draw_logging(false);
+    let log = LAST_DRAW_LOG
+        .with(|c| c.borrow_mut().take())
+        .unwrap_or_default();
+    (res, log)
+}
+
 /// `run_race`, plus every runner's mode spans and skill effects when `events` is set.
 pub fn run_race_full(
     data: &GameData,
@@ -276,6 +379,9 @@ pub fn run_race_full(
         Some(salts) => crate::sim::race::init_per_horse_rng(&setup.input, data, salts),
     };
     crate::sim::tick::run(&mut race);
+    if let Some(log) = race.rng.log.take() {
+        LAST_DRAW_LOG.with(|c| *c.borrow_mut() = Some(log));
+    }
     let n = setup.style_of_slot.len();
     let mut spot = vec![0f32; n];
     let mut rushed = vec![0f32; n];
