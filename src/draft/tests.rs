@@ -1567,6 +1567,7 @@ mod study {
             p2_reruns: 2,
             p3_drafts: 3,
             p3_arm: None,
+            recovery_off_courses: Vec::new(),
         });
         c.validate().unwrap();
         c
@@ -1651,6 +1652,84 @@ mod study {
         }
         // A second select on the same folder is refused.
         assert!(study::run_stage(&c, data(), &prov, &d1, 1, "select").is_err());
+    }
+
+    #[test]
+    fn recovery_off_removes_the_heal_from_real_kits() {
+        // Then representative roster: Oguri Cap (Christmas) late carries several recovery skills.
+        let s = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/configs/draft5v5/study_then.json"
+        ))
+        .unwrap();
+        let c = DraftConfig::from_json(&s).unwrap();
+        let nr = draftsim::without_recovery(data());
+        let rec = draftsim::recovery_skill_ids(data());
+        let map = c.maps.iter().find(|m| m.course_set_id == 10811).unwrap();
+        let lineup: Vec<draftsim::Variant> = c
+            .roster
+            .iter()
+            .enumerate()
+            .filter(|(_, u)| {
+                u.builds
+                    .get(&Style::Late)
+                    .is_some_and(|b| b.skills.iter().filter(|k| rec.contains(&k.id)).count() >= 2)
+            })
+            .take(5)
+            .map(|(uma, _)| draftsim::Variant {
+                uma,
+                style: Style::Late,
+            })
+            .collect();
+        assert_eq!(lineup.len(), 5);
+        let (mut hp_on, mut hp_off) = (0.0f64, 0.0f64);
+        for key in 0..20u64 {
+            for (d, acc) in [(data(), &mut hp_on), (&nr, &mut hp_off)] {
+                let res = draftsim::run_lineups(&c, d, &c.arms[0], map, &lineup, &[], key);
+                *acc += res.iter().map(|r| r.hp_at_goal as f64).sum::<f64>();
+            }
+        }
+        assert!(
+            hp_off < hp_on,
+            "HP at goal with recovery {hp_on}, without {hp_off}"
+        );
+    }
+
+    #[test]
+    fn recovery_off_p1_is_paired_with_main_on_its_courses() {
+        let nr = draftsim::without_recovery(data());
+        assert!(!draftsim::recovery_skill_ids(data()).is_empty());
+        assert!(draftsim::recovery_skill_ids(&nr).is_empty());
+        let mut c = cfg();
+        let ids: Vec<i32> = c.maps.iter().take(2).map(|m| m.course_set_id).collect();
+        c.study.as_mut().unwrap().recovery_off_courses = ids.clone();
+        c.validate().unwrap();
+        let prov = Provenance::default();
+        let d = tmp("study_norec");
+        study::run_stage(&c, data(), &prov, &d, 2, "all").unwrap();
+        let main = read_csv(&d.join("p1_main.csv"));
+        let off = read_csv(&d.join("p1_main_norec.csv"));
+        assert!(!off.is_empty());
+        let key =
+            |r: &HashMap<String, String>| (r["map"].clone(), r["block"].clone(), r["unit"].clone());
+        let on: BTreeMap<_, _> = main.iter().map(|r| (key(r), r)).collect();
+        for r in &off {
+            assert!(ids.iter().any(|i| i.to_string() == r["course_set_id"]));
+            let m = on[&key(r)];
+            assert_eq!(
+                (&m["focal"], &m["replacement"]),
+                (&r["focal"], &r["replacement"])
+            );
+        }
+        assert_eq!(
+            off.len(),
+            main.iter()
+                .filter(|r| ids.iter().any(|i| i.to_string() == r["course_set_id"]))
+                .count()
+        );
+        let mut bad = c.clone();
+        bad.study.as_mut().unwrap().recovery_off_courses = vec![-1];
+        assert!(bad.validate().is_err());
     }
 
     #[test]
@@ -1739,17 +1818,29 @@ mod std_stats {
         assert_eq!(rows.len(), c.maps.len() * Style::ALL.len());
         // Same answer with one thread (seeded per cell).
         let rows1 = draftsim::solve_std_stamina(&c, data(), 1).unwrap();
-        assert!(rows.iter().zip(&rows1).all(|(a, b)| a.stamina == b.stamina && a.n == b.n));
+        assert!(
+            rows.iter()
+                .zip(&rows1)
+                .all(|(a, b)| a.stamina == b.stamina && a.n == b.n)
+        );
         let o = c.stat_override.as_mut().unwrap();
         for r in &rows {
             let v = r.stamina.unwrap_or(o.solver.max);
             assert!((o.solver.min..=o.solver.max).contains(&v));
-            o.stamina.entry(r.course_set_id).or_default().insert(r.style, v);
+            o.stamina
+                .entry(r.course_set_id)
+                .or_default()
+                .insert(r.style, v);
         }
         c.validate().unwrap();
         let o = c.stat_override.clone().unwrap();
         let map = &c.maps[0];
-        let (ui, u) = c.roster.iter().enumerate().find(|(_, u)| u.builds.contains_key(&Style::Pace)).unwrap();
+        let (ui, u) = c
+            .roster
+            .iter()
+            .enumerate()
+            .find(|(_, u)| u.builds.contains_key(&Style::Pace))
+            .unwrap();
         let logged = u.horse_input(Style::Pace, 5, true);
         let std = u.horse_input_on(Style::Pace, 5, true, Some(&o), data(), map);
         let (sp, sta, ..) = o.line(Style::Pace, map.course_set_id).unwrap();
@@ -1762,11 +1853,18 @@ mod std_stats {
             assert_eq!(x.speed, o.line(Style::Front, map.course_set_id).unwrap().0);
         }
         // run_lineups takes the override.
-        let v = Variant { uma: ui, style: Style::Pace };
+        let v = Variant {
+            uma: ui,
+            style: Style::Pace,
+        };
         let _ = draftsim::run_lineups(&c, data(), &c.arms[0], map, &[v], &[], 7);
         // A partial table is rejected.
         let mut bad = c.clone();
-        bad.stat_override.as_mut().unwrap().stamina.remove(&map.course_set_id);
+        bad.stat_override
+            .as_mut()
+            .unwrap()
+            .stamina
+            .remove(&map.course_set_id);
         assert!(bad.validate().is_err());
         // Aptitude rule: only the map's distance and surface; E..S become A, grades below the threshold stay.
         let mut o2 = o.clone();
@@ -1785,13 +1883,21 @@ mod std_stats {
                 for (&st, b) in &u.builds {
                     let x = u.horse_input_on(st, 5, true, Some(&o2), data(), m);
                     let y = u.horse_input_on(st, 5, true, Some(&o), data(), m);
-                    for (i, (&got, &was)) in x.proper_distance.iter().zip(&b.proper_distance).enumerate() {
+                    for (i, (&got, &was)) in
+                        x.proper_distance.iter().zip(&b.proper_distance).enumerate()
+                    {
                         let want = if i == cat && was >= 3 { 7 } else { was };
                         assert_eq!(got, want);
                         seen += (want != was) as usize;
                     }
-                    for (i, (&got, &was)) in x.proper_ground.iter().zip(&b.proper_ground).enumerate() {
-                        let want = if i == dirt as usize && was >= 3 { 7 } else { was };
+                    for (i, (&got, &was)) in
+                        x.proper_ground.iter().zip(&b.proper_ground).enumerate()
+                    {
+                        let want = if i == dirt as usize && was >= 3 {
+                            7
+                        } else {
+                            was
+                        };
                         assert_eq!(got, want);
                     }
                     assert_eq!(y.proper_distance, b.proper_distance);
@@ -1801,7 +1907,7 @@ mod std_stats {
         }
         assert!(seen > 0, "fixture has no aptitude to raise");
         // Spark budget (grades: 3 E, 5 C, 7 A, 8 S).
-        use draftsim::{raise_aptitudes as ra, AptitudeOrder::*};
+        use draftsim::{AptitudeOrder::*, raise_aptitudes as ra};
         assert_eq!(ra(3, 3, 3, Some(4), CloserFirst), (7, 3)); // E medium + E dirt: one to A
         assert_eq!(ra(3, 3, 3, Some(4), Even), (5, 5));
         assert_eq!(ra(4, 6, 3, Some(4), CloserFirst), (7, 7)); // D + B: 3 + 1

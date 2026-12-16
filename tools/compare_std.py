@@ -14,7 +14,9 @@ read against both intervals; it is descriptive, not a registered test.
 import argparse
 import json
 import os
+import math
 import sqlite3
+from collections import defaultdict
 
 CONSTRUCTS = ("P1", "P2", "P3", "P4", "P1m")
 
@@ -49,6 +51,60 @@ def members(study_dir, rec):
     return out
 
 
+def read_p1(path, courses):
+    """{(course, block): {unit: team_f - team_r}} for the given courses."""
+    out = defaultdict(dict)
+    with open(path, encoding="utf-8") as f:
+        rows = [l for l in f if not l.startswith("#")]
+    head = rows[0].strip().split(",")
+    ix = {h: i for i, h in enumerate(head)}
+    for l in rows[1:]:
+        r = l.strip().split(",")
+        c = int(r[ix["course_set_id"]])
+        if c in courses:
+            out[(c, int(r[ix["block"]]))][r[ix["unit"]]] = float(r[ix["team_f"]]) - float(r[ix["team_r"]])
+    return out
+
+
+def recovery_off(std_dir):
+    """Recovery-off check (Sean, 2026-12-16): Runaway P1 excess over each group on the long courses, with recovery
+    on (p1_main.csv) and off (p1_main_norec.csv), paired on the same blocks; course-weighted with the study's course
+    weights renormalized over these courses (equal if all zero). Mean and normal 95% half-width."""
+    norec = os.path.join(std_dir, "p1_main_norec.csv")
+    if not os.path.exists(norec):
+        return []
+    cfg = json.load(open(os.path.join(std_dir, "config.json"), encoding="utf-8"))
+    courses = set(cfg["study"]["recovery_off_courses"])
+    cw = {int(k): v for k, v in cfg["study"].get("course_weights", {}).items()}
+    tot = sum(cw.get(c, 0) for c in courses)
+    w = {c: (cw.get(c, 0) / tot if tot > 0 else 1 / len(courses)) for c in courses}
+    on, off = read_p1(os.path.join(std_dir, "p1_main.csv"), courses), read_p1(norec, courses)
+    groups = sorted({u for d in off.values() for u in d} - {"runaway"})
+    lines = ["## Recovery-off check (P1, long courses)", "",
+             f"Courses: {', '.join(map(str, sorted(courses)))}. Excess = Runaway lift minus the group's lift (team "
+             "points, focal minus replacement), paired on blocks. Recovery share of the lead = (on - off) excess.", "",
+             "| Group | Excess, recovery on | Excess, recovery off | Change (off - on) |", "|---|---|---|---|"]
+
+    def est(src, g, sub=None):
+        m = v = 0.0
+        for c in courses:
+            xs = [d["runaway"] - d[g] - (sub[k]["runaway"] - sub[k][g] if sub else 0)
+                  for k, d in src.items() if k[0] == c and "runaway" in d and g in d
+                  and (sub is None or k in sub)]
+            if not xs or w[c] == 0:
+                continue
+            mu = sum(xs) / len(xs)
+            var = sum((x - mu) ** 2 for x in xs) / max(1, len(xs) - 1)
+            m += w[c] * mu
+            v += w[c] ** 2 * var / len(xs)
+        return m, 1.96 * math.sqrt(v)
+
+    for g in groups:
+        a, b, d = est(on, g), est(off, g), est(off, g, on)
+        lines.append(f"| {g} | {a[0]:+.3f} ± {a[1]:.3f} | {b[0]:+.3f} ± {b[1]:.3f} | {d[0]:+.3f} ± {d[1]:.3f} |")
+    return lines + [""]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("logged")
@@ -77,6 +133,7 @@ def main():
         for g, ms in members(d, rec).items():
             lines.append(f"- {g}: " + "; ".join(ms))
         lines.append("")
+    lines += recovery_off(a.std_dir)
     text = "\n".join(lines)
     if a.out:
         open(a.out, "w", encoding="utf-8").write(text + "\n")

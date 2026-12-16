@@ -668,7 +668,13 @@ pub fn raise_aptitudes(
             v[i] = orig[i];
         }
     }
-    let need = |v: &[i32; 2], i: usize| if orig[i] >= from { APTITUDE_A - v[i] } else { 0 };
+    let need = |v: &[i32; 2], i: usize| {
+        if orig[i] >= from {
+            APTITUDE_A - v[i]
+        } else {
+            0
+        }
+    };
     let mut left = budget.unwrap_or(i32::MAX);
     match order {
         AptitudeOrder::CloserFirst => {
@@ -747,12 +753,18 @@ impl DraftConfig {
         self.rules.validate()?;
         if let Some(o) = &self.stat_override {
             let sv = &o.solver;
-            if sv.reps == 0 || !(sv.target_share > 0.0 && sv.target_share <= 1.0) || sv.step <= 0 || sv.min > sv.max {
+            if sv.reps == 0
+                || !(sv.target_share > 0.0 && sv.target_share <= 1.0)
+                || sv.step <= 0
+                || sv.min > sv.max
+            {
                 return Err("stat_override.solver: bad reps, target_share or grid".into());
             }
             if let Some(g) = o.raise_aptitude_from {
                 if !(1..=APTITUDE_A).contains(&g) {
-                    return Err("stat_override.raise_aptitude_from: grade must be 1 (G) ..= 7 (A)".into());
+                    return Err(
+                        "stat_override.raise_aptitude_from: grade must be 1 (G) ..= 7 (A)".into(),
+                    );
                 }
             }
             if o.aptitude_budget.is_some_and(|b| b < 0) {
@@ -766,7 +778,11 @@ impl DraftConfig {
             if !o.stamina.is_empty() {
                 for m in &self.maps {
                     for s in Style::ALL {
-                        if o.stamina.get(&m.course_set_id).and_then(|x| x.get(&s)).is_none() {
+                        if o.stamina
+                            .get(&m.course_set_id)
+                            .and_then(|x| x.get(&s))
+                            .is_none()
+                        {
                             return Err(format!(
                                 "stat_override.stamina: no value for {} {}",
                                 m.course_set_id,
@@ -2525,6 +2541,44 @@ pub fn value_seed_key(cfg: &DraftConfig, rep: u32, m: usize, r: u32) -> u64 {
     )
 }
 
+/// HP-recovery ability: `ability_type` 9 with a positive value on the runner itself (`target_type` 1).
+pub fn is_recovery(a: &crate::data::master::SkillAbilityData) -> bool {
+    a.ability_type == 9 && a.float_ability_value > 0 && a.target_type == 1
+}
+
+/// Ids of skills with an HP-recovery ability (era-effective table).
+pub fn recovery_skill_ids(data: &GameData) -> std::collections::BTreeSet<i32> {
+    data.skills
+        .iter()
+        .filter(|(_, s)| {
+            s.details
+                .iter()
+                .any(|d| d.abilities.iter().any(is_recovery))
+        })
+        .map(|(&id, _)| id)
+        .collect()
+}
+
+/// The same data with every HP-recovery ability set to 0 (Sean, 2026-12-16: recovery-off check). Skills still
+/// trigger and keep their other abilities, so their RNG draws and paired seeds are unchanged; only the heal is gone.
+pub fn without_recovery(data: &GameData) -> GameData {
+    let mut d = data.clone();
+    for s in d
+        .skills
+        .values_mut()
+        .chain(d.master.skill_data.values_mut())
+    {
+        for det in s.details.iter_mut() {
+            for a in det.abilities.iter_mut() {
+                if is_recovery(a) {
+                    a.float_ability_value = 0;
+                }
+            }
+        }
+    }
+    d
+}
+
 /// One solved cell of the standardized arm's stamina table.
 #[derive(Clone, Debug)]
 pub struct StdStaminaRow {
@@ -2561,7 +2615,10 @@ fn std_probe_field(cfg: &DraftConfig) -> Result<Vec<(usize, Style)>, String> {
             }
         }
         if got < n {
-            return Err(format!("std-stamina: roster has too few {} builds", st.name()));
+            return Err(format!(
+                "std-stamina: roster has too few {} builds",
+                st.name()
+            ));
         }
     }
     Ok(field)
@@ -2616,7 +2673,9 @@ pub fn solve_std_stamina(
                         b.proper_distance[cat] = APTITUDE_A;
                         b.proper_ground[dirt as usize] = APTITUDE_A;
                         b.proper_running_style = [APTITUDE_A; 4];
-                        b.skills.retain(|x| st == Style::Runaway && x.id == crate::draft::config::RUNAWAY_SKILL_ID);
+                        b.skills.retain(|x| {
+                            st == Style::Runaway && x.id == crate::draft::config::RUNAWAY_SKILL_ID
+                        });
                         let mut probe = u.clone();
                         probe.builds.insert(st, b);
                         slots.push(run::SlotSpec {
