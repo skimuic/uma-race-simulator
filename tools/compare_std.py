@@ -5,7 +5,7 @@ Usage: python3 -I tools/compare_std.py <logged_report.json> <std_report.json> <l
            [--meta now] [--data data/master_sim.db] [--out compare.md]
 
 Reports, per construct and comparator group, Runaway's paired excess (R - k, mean and simultaneous interval) under
-logged builds and under standardized stats, and the change in the comparator's lead (logged - std excess: positive =
+logged builds and under standardized stats, and the change in the comparator's lead (std - logged excess: positive =
 the comparator's lead over Runaway shrank under standardized stats). Each comparator member is listed with its count
 of self HP-recovery skills (skill_data ability_type 9 with a positive value on target_type 1), from each study's
 config.json roster. Both reports come from tools/analyze_study.py. The two arms use independent seeds, so a change is
@@ -82,7 +82,7 @@ def recovery_off(std_dir):
     groups = sorted({u for d in off.values() for u in d} - {"runaway"})
     lines = ["## Recovery-off check (P1, long courses)", "",
              f"Courses: {', '.join(map(str, sorted(courses)))}. Excess = Runaway lift minus the group's lift (team "
-             "points, focal minus replacement), paired on blocks. Recovery share of the lead = (on - off) excess.", "",
+             "points, focal minus replacement), paired on blocks. Change (off - on) > 0: the comparator's lead over the Runaway shrinks without healing, i.e. that much of it came from recovery.", "",
              "| Group | Excess, recovery on | Excess, recovery off | Change (off - on) |", "|---|---|---|---|"]
 
     def est(src, g, sub=None):
@@ -119,14 +119,14 @@ def main():
     S = json.load(open(a.std))["metas"][a.meta]["constructs"]
     rec = recovery_skills(a.data)
     lines = ["# Standardized stats vs logged builds", "",
-             "Excess = Runaway minus comparator (mean [simultaneous interval]). Lead change = logged - std excess "
+             "Excess = Runaway minus comparator (mean [simultaneous interval]). Lead change = std - logged excess "
              "(positive: the comparator's lead over Runaway shrank with standardized stats).", ""]
     for c in CONSTRUCTS:
         lines += [f"## {c}", "", "| Comparator | Logged excess | Std excess | Lead change |", "|---|---|---|---|"]
         for k, e in L[c]["paired_excess_by_comparator"].items():
             s = S[c]["paired_excess_by_comparator"].get(k)
             f = lambda x: f"{x['mean']:+.3f} [{x['lower']:+.3f}, {x['upper']:+.3f}]"
-            lines.append(f"| {k} | {f(e)} | {f(s) if s else '-'} | {(e['mean'] - s['mean']) if s else float('nan'):+.3f} |")
+            lines.append(f"| {k} | {f(e)} | {f(s) if s else '-'} | {(s['mean'] - e['mean']) if s else float('nan'):+.3f} |")
         lines += ["", f"Verdict: logged {L[c]['verdict']}, std {S[c]['verdict']}", ""]
     for lab, d in (("Logged", a.logged_dir), ("Standardized", a.std_dir)):
         lines += [f"## {lab} comparator members", ""]

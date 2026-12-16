@@ -2559,8 +2559,14 @@ pub fn recovery_skill_ids(data: &GameData) -> std::collections::BTreeSet<i32> {
         .collect()
 }
 
-/// The same data with every HP-recovery ability set to 0 (Sean, 2026-12-16: recovery-off check). Skills still
-/// trigger and keep their other abilities, so their RNG draws and paired seeds are unchanged; only the heal is gone.
+/// Heal value left on each HP-recovery ability by `without_recovery`: 1 / 10,000 of max HP (about 0.2 HP), kept
+/// positive so the engine still counts the skill as a heal (`activate_heal_skill_count`), which skills such as
+/// 110061 (`activate_count_heal>=3`) and 110041 (`activate_count_heal>=1`) need to trigger (Codex, PR 14).
+pub const RECOVERY_OFF_VALUE: i32 = 1;
+
+/// The same data with every HP-recovery ability cut to `RECOVERY_OFF_VALUE` (Sean, 2026-12-16: recovery-off check).
+/// Skills still trigger, keep their other abilities and still count as heals, so RNG draws, paired seeds and
+/// heal-count conditions are unchanged; only the HP is (almost entirely) gone.
 pub fn without_recovery(data: &GameData) -> GameData {
     let mut d = data.clone();
     for s in d
@@ -2571,7 +2577,7 @@ pub fn without_recovery(data: &GameData) -> GameData {
         for det in s.details.iter_mut() {
             for a in det.abilities.iter_mut() {
                 if is_recovery(a) {
-                    a.float_ability_value = 0;
+                    a.float_ability_value = RECOVERY_OFF_VALUE;
                 }
             }
         }

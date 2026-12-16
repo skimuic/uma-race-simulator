@@ -1699,7 +1699,11 @@ mod study {
     fn recovery_off_p1_is_paired_with_main_on_its_courses() {
         let nr = draftsim::without_recovery(data());
         assert!(!draftsim::recovery_skill_ids(data()).is_empty());
-        assert!(draftsim::recovery_skill_ids(&nr).is_empty());
+        // Same recovery skills (still counted as heals), each heal cut to 1/10,000 of max HP.
+        assert_eq!(draftsim::recovery_skill_ids(&nr), draftsim::recovery_skill_ids(data()));
+        assert!(nr.skills.values().flat_map(|s| s.details.iter()).flat_map(|d| d.abilities.iter())
+            .filter(|a| draftsim::is_recovery(a))
+            .all(|a| a.float_ability_value == draftsim::RECOVERY_OFF_VALUE));
         let mut c = cfg();
         let ids: Vec<i32> = c.maps.iter().take(2).map(|m| m.course_set_id).collect();
         c.study.as_mut().unwrap().recovery_off_courses = ids.clone();

@@ -454,13 +454,14 @@ The block is `stat_override` in the config (`label`, `stats`, `stamina`, `solver
 exactly as before, so prereg-v1 outputs are unchanged. The arm runs the same study stages with its own seeds
 (Now from 400,000,000, Then from 500,000,000; the solver uses the `std_stamina` domain at the end of each layout).
 Recovery-off check (Sean, 2026-12-16): `study.recovery_off_courses` (the 11 courses of 2600 m or more, 6% of
-the common pick weight) makes the MAIN stage rerun P1 on those courses with every HP-recovery ability set to 0
-(`draftsim::without_recovery`; skills still trigger and keep their other effects, so RNG draws match), on the same
+the common pick weight) makes the MAIN stage rerun P1 on those courses with every HP-recovery ability cut to 1/10,000 of max HP
+(`draftsim::without_recovery`; skills still trigger, keep their other effects and still count as heals, so RNG draws
+and heal-count conditions such as 110061 `activate_count_heal>=3` are unchanged), on the same
 MAIN.p1 keys, into `p1_main_norec.csv`. The comparator roles and replacements are the arm's own, so each row is
 paired with the same block in `p1_main.csv`; the difference is the share of each lead that comes from healing. Long
 courses are also reported apart because the stamina cap binds there.
 `tools/compare_std.py LOGGED_REPORT STD_REPORT LOGGED_DIR STD_DIR` prints, per construct and comparator group, the
-logged and standardized excess, the lead change (logged minus standardized), and the recovery skills
+logged and standardized excess, the lead change (standardized minus logged excess; positive = the comparator's lead shrank), and the recovery skills
 (`ability_type` 9, positive, self-target) each comparator role holds, and the recovery-off table (Runaway's P1
 excess on the long courses with recovery on and off, paired, course-weighted). Then is exploratory because its logged-stats
 results were seen before this arm was registered.
