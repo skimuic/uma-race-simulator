@@ -116,6 +116,57 @@ impl RosterUma {
             .expect("style checked by styles()")
     }
 
+    /// Engine input on a course, with the standardized stat line when `ovr` is set (keyed by the style the runner
+    /// actually runs: a banned Runaway runs the Front line).
+    pub fn horse_input_on(
+        &self,
+        style: Style,
+        motivation: i32,
+        runaway_skill: bool,
+        ovr: Option<&StatOverride>,
+        data: &GameData,
+        map: &CourseSpec,
+    ) -> crate::api::HorseInput {
+        match ovr {
+            None => self.horse_input(style, motivation, runaway_skill),
+            Some(o) => {
+                let run_style = if style == Style::Runaway && !runaway_skill {
+                    Style::Front
+                } else {
+                    style
+                };
+                let (sp, sta, pw, gu, wi) = o
+                    .line(run_style, map.course_set_id)
+                    .expect("stat_override checked by validate()");
+                let mut u = self.clone();
+                let key = if u.builds.contains_key(&style) {
+                    style
+                } else {
+                    Style::Runaway
+                };
+                let b = u.builds.get_mut(&key).expect("style checked by styles()");
+                b.speed = sp;
+                b.stamina = sta;
+                b.pow = pw;
+                b.guts = gu;
+                b.wiz = wi;
+                if let Some(from) = o.raise_aptitude_from {
+                    let (cat, dirt) = map_class(data, map);
+                    let (d, g) = raise_aptitudes(
+                        b.proper_distance[cat],
+                        b.proper_ground[dirt as usize],
+                        from,
+                        o.aptitude_budget,
+                        o.aptitude_order,
+                    );
+                    b.proper_distance[cat] = d;
+                    b.proper_ground[dirt as usize] = g;
+                }
+                u.horse_input(style, motivation, runaway_skill)
+            }
+        }
+    }
+
     /// Engine input. Without `runaway_skill` (the ban) a Runaway runs as a Front: same build, no Runaway skill.
     pub fn horse_input(
         &self,
@@ -558,6 +609,118 @@ pub struct DraftConfig {
     /// D1 study stages (`draft5v5 study`): comparator groups, P1-P4 and their seed domains. Unset: a plain draft run.
     #[serde(default)]
     pub study: Option<crate::draft::study::StudySpec>,
+    /// Standardized-stats arm (secondary, Sean 2026-12-16): every build runs one stat line per style, with stamina per
+    /// (course, style) from `draft5v5 std-stamina`. Aptitudes and skills stay as logged. Unset: logged stats.
+    #[serde(default)]
+    pub stat_override: Option<StatOverride>,
+}
+
+/// One stat line per style; stamina per course and style (solved so that `target_share` of skill-less runners of
+/// that style reach full spurt without running out of HP, so recovery skills are not needed to spurt).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StatOverride {
+    pub label: String,
+    /// [speed, pow, guts, wiz] per style.
+    pub stats: BTreeMap<Style, [i32; 4]>,
+    /// course_set_id -> style -> stamina. Empty until `std-stamina` fills it; runs refuse an empty table.
+    #[serde(default)]
+    pub stamina: BTreeMap<i32, BTreeMap<Style, i32>>,
+    /// If set (grade 1 G .. 8 S), on each map the role's aptitude for that map's distance category and surface is set
+    /// to A when it is at least this grade: lower grades rise to A (players spark them up) and S drops to A, so no
+    /// role gets an S bonus (Sean, 2026-12-16). Grades below the threshold stay as logged.
+    #[serde(default)]
+    pub raise_aptitude_from: Option<i32>,
+    /// Spark budget: grades of raise toward A per map, summed over distance and surface (None = unlimited). S still
+    /// counts as A and costs nothing.
+    #[serde(default)]
+    pub aptitude_budget: Option<i32>,
+    /// How a budget too small for both raises is spent.
+    #[serde(default)]
+    pub aptitude_order: AptitudeOrder,
+    pub solver: StdSolver,
+}
+
+/// Order in which a limited spark budget raises a map's distance and surface aptitudes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AptitudeOrder {
+    /// The aptitude closer to A is raised fully first (distance on a tie), the other gets what is left.
+    #[default]
+    CloserFirst,
+    /// One grade at a time to whichever aptitude is further from A (distance on a tie).
+    Even,
+}
+
+/// Map aptitudes in the standardized arm (Sean, 2026-12-16): grades at or above `from` count toward A (S becomes A at
+/// no cost); raises below A share `budget` grades. Grades below `from` stay. Returns (distance, surface).
+pub fn raise_aptitudes(
+    dist: i32,
+    surf: i32,
+    from: i32,
+    budget: Option<i32>,
+    order: AptitudeOrder,
+) -> (i32, i32) {
+    let mut v = [dist.min(APTITUDE_A), surf.min(APTITUDE_A)];
+    let orig = [dist, surf];
+    for i in 0..2 {
+        if orig[i] < from {
+            v[i] = orig[i];
+        }
+    }
+    let need = |v: &[i32; 2], i: usize| {
+        if orig[i] >= from {
+            APTITUDE_A - v[i]
+        } else {
+            0
+        }
+    };
+    let mut left = budget.unwrap_or(i32::MAX);
+    match order {
+        AptitudeOrder::CloserFirst => {
+            let first = if need(&v, 1) < need(&v, 0) { 1 } else { 0 };
+            for i in [first, 1 - first] {
+                let r = need(&v, i).min(left);
+                v[i] += r;
+                left -= r;
+            }
+        }
+        AptitudeOrder::Even => {
+            while left > 0 && (need(&v, 0) > 0 || need(&v, 1) > 0) {
+                let i = if need(&v, 1) > need(&v, 0) { 1 } else { 0 };
+                v[i] += 1;
+                left -= 1;
+            }
+        }
+    }
+    (v[0], v[1])
+}
+
+/// Aptitude grade A (1 G .. 8 S).
+pub const APTITUDE_A: i32 = 7;
+
+/// Stamina solver for the standardized arm: per (course, style), the lowest stamina on `min..=max` by `step` at which
+/// `target_share` of the tested style's runners reach full spurt with HP left, in a 10-runner field (Runaway 1,
+/// Front 2, Pace 3, Late 2, End 2) of skill-less probe Umas (Runaways keep only the Runaway skill), every other
+/// runner at `others_stamina`. `reps` races per candidate on a dedicated seed domain (`std_stamina`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StdSolver {
+    pub reps: u32,
+    pub target_share: f64,
+    pub min: i32,
+    pub max: i32,
+    pub step: i32,
+    pub others_stamina: i32,
+}
+
+impl StatOverride {
+    /// (speed, stamina, pow, guts, wiz) for `style` on course `course_set_id`.
+    pub fn line(&self, style: Style, course_set_id: i32) -> Option<(i32, i32, i32, i32, i32)> {
+        let st = self.stats.get(&style)?;
+        let sta = *self.stamina.get(&course_set_id)?.get(&style)?;
+        Some((st[0], sta, st[1], st[2], st[3]))
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -588,6 +751,48 @@ impl DraftConfig {
 
     pub fn validate(&self) -> Result<(), String> {
         self.rules.validate()?;
+        if let Some(o) = &self.stat_override {
+            let sv = &o.solver;
+            if sv.reps == 0
+                || !(sv.target_share > 0.0 && sv.target_share <= 1.0)
+                || sv.step <= 0
+                || sv.min > sv.max
+            {
+                return Err("stat_override.solver: bad reps, target_share or grid".into());
+            }
+            if let Some(g) = o.raise_aptitude_from {
+                if !(1..=APTITUDE_A).contains(&g) {
+                    return Err(
+                        "stat_override.raise_aptitude_from: grade must be 1 (G) ..= 7 (A)".into(),
+                    );
+                }
+            }
+            if o.aptitude_budget.is_some_and(|b| b < 0) {
+                return Err("stat_override.aptitude_budget must be >= 0".into());
+            }
+            for s in Style::ALL {
+                if !o.stats.contains_key(&s) {
+                    return Err(format!("stat_override: no stat line for {}", s.name()));
+                }
+            }
+            if !o.stamina.is_empty() {
+                for m in &self.maps {
+                    for s in Style::ALL {
+                        if o.stamina
+                            .get(&m.course_set_id)
+                            .and_then(|x| x.get(&s))
+                            .is_none()
+                        {
+                            return Err(format!(
+                                "stat_override.stamina: no value for {} {}",
+                                m.course_set_id,
+                                s.name()
+                            ));
+                        }
+                    }
+                }
+            }
+        }
         let vt = &self.value_table;
         if vt.replicates == 0 || vt.policy_replicate >= vt.replicates {
             return Err(
@@ -1172,7 +1377,14 @@ pub fn run_lineups(
     let mut slots = Vec::new();
     for (t, l) in [(Team::A, a), (Team::B, b)] {
         for v in l {
-            let input = cfg.roster[v.uma].horse_input(v.style, cfg.motivation, !arm.runaway_ban);
+            let input = cfg.roster[v.uma].horse_input_on(
+                v.style,
+                cfg.motivation,
+                !arm.runaway_ban,
+                cfg.stat_override.as_ref(),
+                data,
+                map,
+            );
             slots.push(SlotSpec {
                 team: t,
                 style: v.style,
@@ -2301,6 +2513,12 @@ pub fn seed_domains(cfg: &DraftConfig) -> Vec<(String, u64, u64)> {
     if let Some(st) = &cfg.study {
         ds.extend(st.domain_sizes(cfg));
     }
+    if let Some(o) = &cfg.stat_override {
+        ds.push((
+            "std_stamina".into(),
+            cfg.maps.len() as u64 * Style::ALL.len() as u64 * o.solver.reps as u64,
+        ));
+    }
     let refs: Vec<(&str, u64)> = ds.iter().map(|(n, x)| (n.as_str(), *x)).collect();
     run::seed_ranges(cfg.seed_offset, &refs)
 }
@@ -2321,6 +2539,196 @@ pub fn value_seed_key(cfg: &DraftConfig, rep: u32, m: usize, r: u32) -> u64 {
             + map_rank(cfg, m) * cfg.value_table.races_per_map as u64
             + r as u64,
     )
+}
+
+/// HP-recovery ability: `ability_type` 9 with a positive value on the runner itself (`target_type` 1).
+pub fn is_recovery(a: &crate::data::master::SkillAbilityData) -> bool {
+    a.ability_type == 9 && a.float_ability_value > 0 && a.target_type == 1
+}
+
+/// Ids of skills with an HP-recovery ability (era-effective table).
+pub fn recovery_skill_ids(data: &GameData) -> std::collections::BTreeSet<i32> {
+    data.skills
+        .iter()
+        .filter(|(_, s)| {
+            s.details
+                .iter()
+                .any(|d| d.abilities.iter().any(is_recovery))
+        })
+        .map(|(&id, _)| id)
+        .collect()
+}
+
+/// Heal value left on each HP-recovery ability by `without_recovery`: 1 / 10,000 of max HP (about 0.2 HP), kept
+/// positive so the engine still counts the skill as a heal (`activate_heal_skill_count`), which skills such as
+/// 110061 (`activate_count_heal>=3`) and 110041 (`activate_count_heal>=1`) need to trigger (Codex, PR 14).
+pub const RECOVERY_OFF_VALUE: i32 = 1;
+
+/// The same data with every HP-recovery ability cut to `RECOVERY_OFF_VALUE` (Sean, 2026-12-16: recovery-off check).
+/// Skills still trigger, keep their other abilities and still count as heals, so RNG draws, paired seeds and
+/// heal-count conditions are unchanged; only the HP is (almost entirely) gone.
+pub fn without_recovery(data: &GameData) -> GameData {
+    let mut d = data.clone();
+    for s in d
+        .skills
+        .values_mut()
+        .chain(d.master.skill_data.values_mut())
+    {
+        for det in s.details.iter_mut() {
+            for a in det.abilities.iter_mut() {
+                if is_recovery(a) {
+                    a.float_ability_value = RECOVERY_OFF_VALUE;
+                }
+            }
+        }
+    }
+    d
+}
+
+/// One solved cell of the standardized arm's stamina table.
+#[derive(Clone, Debug)]
+pub struct StdStaminaRow {
+    pub course_set_id: i32,
+    pub map: String,
+    pub style: Style,
+    /// None: no candidate up to `max` met the target (the table then uses `max`, flagged).
+    pub stamina: Option<i32>,
+    pub share: f64,
+    pub n: u64,
+}
+
+/// Probe Umas for the solver field: per style, the first roster outfits (roster order) that have a build for it,
+/// distinct across the field. Runaway slots use Runaway-capable outfits.
+fn std_probe_field(cfg: &DraftConfig) -> Result<Vec<(usize, Style)>, String> {
+    let want = [
+        (Style::Runaway, 1usize),
+        (Style::Front, 2),
+        (Style::Pace, 3),
+        (Style::Late, 2),
+        (Style::End, 2),
+    ];
+    let mut used = std::collections::HashSet::new();
+    let mut field = Vec::new();
+    for (st, n) in want {
+        let mut got = 0;
+        for (i, u) in cfg.roster.iter().enumerate() {
+            if got == n {
+                break;
+            }
+            if u.builds.contains_key(&st) && used.insert(u.card_id) {
+                field.push((i, st));
+                got += 1;
+            }
+        }
+        if got < n {
+            return Err(format!(
+                "std-stamina: roster has too few {} builds",
+                st.name()
+            ));
+        }
+    }
+    Ok(field)
+}
+
+/// Solves `stat_override.stamina` (see `StdSolver`). Seeds: domain `std_stamina`, per (map rank, style, rep), the same
+/// for every candidate (common random numbers).
+pub fn solve_std_stamina(
+    cfg: &DraftConfig,
+    data: &GameData,
+    threads: usize,
+) -> Result<Vec<StdStaminaRow>, String> {
+    let o = cfg.stat_override.as_ref().ok_or("no stat_override block")?;
+    let sv = &o.solver;
+    let field = std_probe_field(cfg)?;
+    let start = seed_domains(cfg)
+        .into_iter()
+        .find(|(n, _, _)| n == "std_stamina")
+        .map(|(_, s, _)| s)
+        .ok_or("no std_stamina seed domain")?;
+    let jobs: Vec<(usize, Style)> = (0..cfg.maps.len())
+        .flat_map(|m| Style::ALL.map(|s| (m, s)))
+        .collect();
+    let ns = Style::ALL.len() as u64;
+    let mut out = Vec::new();
+    crate::draft::experiment::ordered_parallel(
+        jobs.len(),
+        threads,
+        |j| {
+            let (m, style) = jobs[j];
+            let map = &cfg.maps[m];
+            let (cat, dirt) = map_class(data, map);
+            let mut last = (0.0, 0u64);
+            let mut cand = sv.min;
+            while cand <= sv.max {
+                let (mut ok, mut n) = (0u64, 0u64);
+                for rep in 0..sv.reps {
+                    let idx = (map_rank(cfg, m) * ns + style as u64) * sv.reps as u64 + rep as u64;
+                    let key = run::alloc_key(cfg.base_seed, start + idx);
+                    let mut slots = Vec::new();
+                    for (k, &(ui, st)) in field.iter().enumerate() {
+                        let u = &cfg.roster[ui];
+                        let line = o.stats[&st];
+                        let mut b = u.builds[&st].clone();
+                        b.speed = line[0];
+                        b.pow = line[1];
+                        b.guts = line[2];
+                        b.wiz = line[3];
+                        b.stamina = if st == style { cand } else { sv.others_stamina };
+                        // Probes are A on this map's distance and surface and in their style, so the table depends
+                        // only on course and style, not on which roster outfits fill the probe field.
+                        b.proper_distance[cat] = APTITUDE_A;
+                        b.proper_ground[dirt as usize] = APTITUDE_A;
+                        b.proper_running_style = [APTITUDE_A; 4];
+                        b.skills.retain(|x| {
+                            st == Style::Runaway && x.id == crate::draft::config::RUNAWAY_SKILL_ID
+                        });
+                        let mut probe = u.clone();
+                        probe.builds.insert(st, b);
+                        slots.push(run::SlotSpec {
+                            team: if k % 2 == 0 { Team::A } else { Team::B },
+                            style: st,
+                            input: probe.horse_input(st, cfg.motivation, true),
+                        });
+                    }
+                    let setup = run::build_race_slots(cfg.race_type, map, slots, key);
+                    for r in run::run_race(data, &cfg.rules, &setup)
+                        .iter()
+                        .filter(|r| r.style == style)
+                    {
+                        n += 1;
+                        ok += (r.full_spurt() && !r.hp_empty) as u64;
+                    }
+                }
+                let share = ok as f64 / n as f64;
+                last = (share, n);
+                if share >= sv.target_share {
+                    return StdStaminaRow {
+                        course_set_id: map.course_set_id,
+                        map: map.name.clone(),
+                        style,
+                        stamina: Some(cand),
+                        share,
+                        n,
+                    };
+                }
+                cand += sv.step;
+            }
+            StdStaminaRow {
+                course_set_id: map.course_set_id,
+                map: map.name.clone(),
+                style,
+                stamina: None,
+                share: last.0,
+                n: last.1,
+            }
+        },
+        |r| {
+            out.push(r);
+            Ok(())
+        },
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(out)
 }
 
 /// Key of race `k` of match `m` (draft races).

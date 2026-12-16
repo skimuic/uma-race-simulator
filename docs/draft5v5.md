@@ -425,6 +425,47 @@ and the pilot finds no overlap.
 The composition stress tests (DESIGN §3, 126 x 126 screen, 16 x 16 confirmation, 32 contrasts) are mechanical only
 and are frozen in a follow-up tag before they run.
 
+### Standardized-stats secondary arm (`study_*_std.json`, after prereg-v1)
+
+Sean's concern (2026-12-16): stats in the logs are a snapshot of each player's training, so a comparator may beat
+the Runaway because its logged stamina or a built-in recovery skill lets it reach full spurt, not because of the
+style. The secondary arm keeps every role's skills from the logs and replaces the five stats and the map aptitudes:
+
+* speed, power, guts and wisdom = the per-style median of the representative roster (Runaway uses the Front line);
+* distance and surface aptitude on each map (`raise_aptitude_from: 3`): a role's aptitude for that map's distance
+  category and surface becomes A when it is E or better (players spark E-B up; S counts as A, so no role gets an S
+  bonus). F and G stay as logged. Raises share a spark budget of 4 grades per map (`aptitude_budget: 4`,
+  `aptitude_order: closer_first`): the aptitude closer to A is raised fully first (distance on a tie), the other gets
+  what is left, so E medium + E dirt becomes A + E. In the logs, 95% (Now) / 97% (Then) of builds raise 4 grades or
+  fewer in total, against the base aptitudes in `data/names.json` `card` (94% Now, 95% Then). Style aptitude stays as logged. Sean, 2026-12-16: in real races 94% (Now) / 93%
+  (Then) of runners are A or S on the race's distance and 97% / 97% on its surface;
+* stamina = solved per course x style (`draft5v5 std-stamina CONFIG --data-dir data --out DIR`): skill-less probes
+  (Runaways keep only 202051, every probe A on the map's distance and surface and in every style) in a fixed
+  10-runner field (1 Runaway, 2 Front, 3 Pace, 2 Late, 2 End), the tested style
+  at the candidate stamina and the rest at `others_stamina`; the smallest stamina from `min` to `max` in `step`s
+  where at least `target_share` (0.9) of the tested style's runners reach full spurt without running out of HP, at
+  `reps` races per candidate. Unsolved cells get `max` and are listed in `std_stamina.csv`.
+  `tools/fill_std_stamina.py CONFIG CSV --cap N` writes the table into the config. Sean (2026-12-16) capped stamina at
+  the highest stamina in that era's logs (Then 1193, Now 1219), so no role gets a stamina no logged build has; the
+  script lists the cells at the cap (mostly 2600 m+), where skill-less runners fall short of the 90% target and
+  recovery skills still matter.
+
+The block is `stat_override` in the config (`label`, `stats`, `stamina`, `solver`). A config without it behaves
+exactly as before, so prereg-v1 outputs are unchanged. The arm runs the same study stages with its own seeds
+(Now from 400,000,000, Then from 500,000,000; the solver uses the `std_stamina` domain at the end of each layout).
+Recovery-off check (Sean, 2026-12-16): `study.recovery_off_courses` (the 11 courses of 2600 m or more, 6% of
+the common pick weight) makes the MAIN stage rerun P1 on those courses with every HP-recovery ability cut to 1/10,000 of max HP
+(`draftsim::without_recovery`; skills still trigger, keep their other effects and still count as heals, so RNG draws
+and heal-count conditions such as 110061 `activate_count_heal>=3` are unchanged), on the same
+MAIN.p1 keys, into `p1_main_norec.csv`. The comparator roles and replacements are the arm's own, so each row is
+paired with the same block in `p1_main.csv`; the difference is the share of each lead that comes from healing. Long
+courses are also reported apart because the stamina cap binds there.
+`tools/compare_std.py LOGGED_REPORT STD_REPORT LOGGED_DIR STD_DIR` prints, per construct and comparator group, the
+logged and standardized excess, the lead change (standardized minus logged excess; positive = the comparator's lead shrank), and the recovery skills
+(`ability_type` 9, positive, self-target) each comparator role holds, and the recovery-off table (Runaway's P1
+excess on the long courses with recovery on and off, paired, course-weighted). Then is exploratory because its logged-stats
+results were seen before this arm was registered.
+
 ## Decided in DESIGN.md §3 (A6b) and still open
 
 Sample sizes are fixed in DESIGN.md §3 (A6b stats review): composition screen 126x126 at 32 races, confirmation 16x16

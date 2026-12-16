@@ -83,6 +83,10 @@ pub struct StudySpec {
     /// P3 drafts (MAIN; D1: 32,768).
     #[serde(default)]
     pub p3_drafts: u32,
+    /// Recovery-off check (Sean, 2026-12-16): after MAIN, P1 is rerun on these courses with every HP-recovery
+    /// ability set to 0, on the same MAIN.p1 keys (paired with p1_main.csv), into p1_main_norec.csv. Empty = none.
+    #[serde(default)]
+    pub recovery_off_courses: Vec<i32>,
     /// Arm of the P3 drafts (default: `arm`). The primary P3 draft is the unrestricted open arm, while `arm` may cap
     /// Runaways per race at 1 for the isolated value table; the value stage then also builds this arm's table on the
     /// same value seeds (value_p3.json), as the draft harness does for its arms.
@@ -125,6 +129,11 @@ impl StudySpec {
     }
 
     pub fn validate(&self, cfg: &DraftConfig) -> Result<(), String> {
+        for c in &self.recovery_off_courses {
+            if !cfg.maps.iter().any(|m| m.course_set_id == *c) {
+                return Err(format!("study.recovery_off_courses: {c} is not a map"));
+            }
+        }
         let arm = cfg
             .arms
             .iter()
@@ -136,7 +145,11 @@ impl StudySpec {
         if let Some(p) = &self.p3_arm {
             match cfg.arms.iter().find(|a| &a.name == p) {
                 Some(a) if !a.runaway_ban => {}
-                _ => return Err(format!("study.p3_arm {p:?} must be an arm that allows Runaways")),
+                _ => {
+                    return Err(format!(
+                        "study.p3_arm {p:?} must be an arm that allows Runaways"
+                    ));
+                }
             }
         }
         if !cfg.formats.iter().any(|f| f.name == self.format) {
@@ -426,10 +439,13 @@ impl<'a> Study<'a> {
         let mut slots = Vec::new();
         for (t, l) in [(Team::A, a), (Team::B, b)] {
             for v in l {
-                let input = self.cfg.roster[v.uma].horse_input(
+                let input = self.cfg.roster[v.uma].horse_input_on(
                     v.style,
                     self.cfg.motivation,
                     !arm.runaway_ban,
+                    self.cfg.stat_override.as_ref(),
+                    self.data,
+                    map,
                 );
                 slots.push(SlotSpec {
                     team: t,
@@ -502,6 +518,19 @@ impl<'a> Study<'a> {
         threads: usize,
         w: &mut impl std::io::Write,
     ) -> std::io::Result<Vec<Vec<Moments>>> {
+        self.p1_on(domain, units, exclude, threads, w, None)
+    }
+
+    /// P1 on the maps in `only` (all maps if None); blocks keep their keys, so a subset is paired with the full run.
+    pub fn p1_on(
+        &self,
+        domain: &str,
+        units: &[(String, Vec<Variant>)],
+        exclude: &HashSet<i32>,
+        threads: usize,
+        w: &mut impl std::io::Write,
+        only: Option<&HashSet<usize>>,
+    ) -> std::io::Result<Vec<Vec<Moments>>> {
         let blocks = self.spec.sizes(domain).p1_blocks as usize;
         let n_maps = self.cfg.maps.len();
         let ts = self.cfg.rules.team_size;
@@ -512,6 +541,9 @@ impl<'a> Study<'a> {
             threads,
             |idx| -> Result<Vec<(usize, usize, String, f64)>, String> {
                 let (m, i) = (idx / blocks, idx % blocks);
+                if only.is_some_and(|o| !o.contains(&m)) {
+                    return Ok(Vec::new());
+                }
                 let key = self.key(&dname, idx as u64);
                 let mut rng = Rng::new(splitmix64(key ^ TAG_FIELD));
                 let pos = rng.below(ts);
@@ -1118,8 +1150,9 @@ pub fn plan(cfg: &DraftConfig, stage: &str) -> u64 {
     let mr = cfg.rules.max_races as u64;
     let short_units = ru + 5 * st.shortlist_factor as u64 * k; // Runaway roles + shortlists (upper bound)
     let p3_extra = st.p3_arm.as_ref().is_some_and(|p| *p != st.arm) as u64;
-    let value =
-        (cfg.value_table.replicates as u64 + p3_extra) * maps * cfg.value_table.races_per_map as u64;
+    let value = (cfg.value_table.replicates as u64 + p3_extra)
+        * maps
+        * cfg.value_table.races_per_map as u64;
     let dom = |d: &str, units: u64, pols: u64, p2: bool| {
         let s = st.sizes(d);
         maps * s.p1_blocks as u64 * 2 * units
@@ -1424,6 +1457,22 @@ fn evaluate(
     let mut w = csv_writer(out, &format!("p1_{tag}.csv"), prov, P1_HEADER)?;
     s.p1(domain, &units, &ex, threads, &mut w)?;
     finish(out, &format!("p1_{tag}.csv"), w)?;
+    if domain == "MAIN" && !s.spec.recovery_off_courses.is_empty() {
+        let norec = draftsim::without_recovery(s.data);
+        let s2 = Study::new(s.cfg, &norec, s.table).map_err(io)?;
+        let only: HashSet<usize> = s
+            .cfg
+            .maps
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| s.spec.recovery_off_courses.contains(&m.course_set_id))
+            .map(|(i, _)| i)
+            .collect();
+        let mut w = csv_writer(out, "p1_main_norec.csv", prov, P1_HEADER)?;
+        s2.p1_on(domain, &units, &ex, threads, &mut w, Some(&only))?;
+        finish(out, "p1_main_norec.csv", w)?;
+        println!("MAIN: recovery-off P1 on {} courses", only.len());
+    }
     let mut w = csv_writer(out, &format!("p2_{tag}.csv"), prov, P2_HEADER)?;
     s.p2(domain, &units, &ex, threads, &mut w)?;
     finish(out, &format!("p2_{tag}.csv"), w)?;
@@ -1446,12 +1495,14 @@ fn evaluate(
         for g in &sel.groups {
             let _ = write!(h, ",ablated_{0},changed_{0}", g.name);
         }
-        let p3_table: Option<ValueTable> = match s.spec.p3_arm.as_ref().filter(|p| **p != s.spec.arm) {
-            Some(_) => Some(
-                serde_json::from_slice(&std::fs::read(out.join("value_p3.json"))?).map_err(io)?,
-            ),
-            None => None,
-        };
+        let p3_table: Option<ValueTable> =
+            match s.spec.p3_arm.as_ref().filter(|p| **p != s.spec.arm) {
+                Some(_) => Some(
+                    serde_json::from_slice(&std::fs::read(out.join("value_p3.json"))?)
+                        .map_err(io)?,
+                ),
+                None => None,
+            };
         let mut w = csv_writer(out, "p3_main.csv", prov, &h)?;
         s.p3(&gv, p3_table.as_ref().unwrap_or(s.table), threads, &mut w)?;
         finish(out, "p3_main.csv", w)?;

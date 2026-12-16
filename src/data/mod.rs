@@ -67,7 +67,7 @@ impl DataEra {
 }
 
 /// Everything the sim needs that isn't per-race input (constants, master data, courses, paths, skills).
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct GameData {
     pub param: ParamDefine,
     pub master: Master,

@@ -98,6 +98,16 @@ pub struct JsonFiles<T> {
     cache: Mutex<HashMap<String, Option<Arc<T>>>>,
 }
 
+/// A clone reads the same directories with an empty cache.
+impl<T> Clone for JsonFiles<T> {
+    fn clone(&self) -> Self {
+        JsonFiles {
+            dirs: self.dirs.clone(),
+            cache: Mutex::new(HashMap::new()),
+        }
+    }
+}
+
 impl<T: for<'de> Deserialize<'de>> JsonFiles<T> {
     pub fn new(dirs: Vec<PathBuf>) -> Result<JsonFiles<T>, String> {
         if let Some(d) = dirs.iter().find(|d| !d.is_dir()) {

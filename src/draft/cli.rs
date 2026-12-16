@@ -47,7 +47,7 @@ pub fn parse_from(
     let mut it = args.iter();
     let cmd = it
         .next()
-        .ok_or("usage: draft5v5 plan|run|stamina|draft|draft-plan|study|study-plan|seeds <config.json> [options]")?
+        .ok_or("usage: draft5v5 plan|run|stamina|draft|draft-plan|study|study-plan|std-stamina|seeds <config.json> [options]")?
         .clone();
     let config = PathBuf::from(it.next().ok_or("missing config path")?);
     let mut a = Args {
