@@ -164,6 +164,9 @@ fn real_main() -> Result<(), String> {
     if a.cmd == "seeds" {
         return seeds_main(&a);
     }
+    if a.cmd == "std-stamina" {
+        return std_stamina_main(&a, &text);
+    }
     let mut cfg = Config::from_json(&text)?;
     if let Some(s) = a.spot {
         cfg.spot_struggle_entry = s;
@@ -351,6 +354,64 @@ fn load_and_provenance(
 
 /// `seeds <cfg> [--against other.json]...`: audits the seed-index ranges of one or more configs (stages) together
 /// (A6b S-29). Fails when ranges overlap or pass 2^31.
+/// Calibration for the standardized-stats arm: solves `stat_override.stamina` and writes `<out>/std_stamina.csv`
+/// plus `<out>/<config name>` with the table filled in (cells with no solution get `solver.max`, flagged in the CSV).
+/// This is a pre-freeze calibration step; its output config is what gets frozen.
+fn std_stamina_main(a: &Args, text: &str) -> Result<(), String> {
+    use uma_race_sim::draft::draftsim::{self, DraftConfig};
+    let mut cfg = DraftConfig::from_json(text)?;
+    if cfg.stat_override.is_none() {
+        return Err("config has no stat_override block".into());
+    }
+    let out = a.out.clone().ok_or("--out DIR is required")?;
+    check_fresh_out(&out)?;
+    std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+    let (data, prov) = load_and_provenance(
+        a,
+        text,
+        "CALIBRATION std-stamina (pre-freeze, not paper results)",
+        &cfg.label,
+        &cfg.data_label,
+        cfg.era_date.as_deref(),
+        cfg.spot_struggle_entry,
+    )?;
+    let t = Instant::now();
+    let rows = draftsim::solve_std_stamina(&cfg, &data, a.threads)?;
+    let mut csv = prov.header();
+    csv.push_str("course_set_id,map,style,stamina,solved,share,n\n");
+    let o = cfg.stat_override.as_mut().unwrap();
+    let max = o.solver.max;
+    for r in &rows {
+        csv.push_str(&format!(
+            "{},{},{},{},{},{:.4},{}\n",
+            r.course_set_id,
+            r.map,
+            r.style.name(),
+            r.stamina.unwrap_or(max),
+            r.stamina.is_some(),
+            r.share,
+            r.n
+        ));
+        o.stamina
+            .entry(r.course_set_id)
+            .or_default()
+            .insert(r.style, r.stamina.unwrap_or(max));
+    }
+    std::fs::write(out.join("std_stamina.csv"), csv).map_err(|e| e.to_string())?;
+    let name = a.config.file_name().ok_or("bad config path")?;
+    let mut js = serde_json::to_string_pretty(&cfg).map_err(|e| e.to_string())?;
+    js.push('\n');
+    std::fs::write(out.join(name), js).map_err(|e| e.to_string())?;
+    println!(
+        "std-stamina: {} cells ({} unsolved) in {:.1}s -> {}",
+        rows.len(),
+        rows.iter().filter(|r| r.stamina.is_none()).count(),
+        t.elapsed().as_secs_f64(),
+        out.display()
+    );
+    Ok(())
+}
+
 fn seeds_main(a: &Args) -> Result<(), String> {
     use uma_race_sim::draft::draftsim::{self, DraftConfig};
     let mut domains = Vec::new();

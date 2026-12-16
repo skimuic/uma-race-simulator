@@ -426,10 +426,13 @@ impl<'a> Study<'a> {
         let mut slots = Vec::new();
         for (t, l) in [(Team::A, a), (Team::B, b)] {
             for v in l {
-                let input = self.cfg.roster[v.uma].horse_input(
+                let input = self.cfg.roster[v.uma].horse_input_on(
                     v.style,
                     self.cfg.motivation,
                     !arm.runaway_ban,
+                    self.cfg.stat_override.as_ref(),
+                    self.data,
+                    map,
                 );
                 slots.push(SlotSpec {
                     team: t,

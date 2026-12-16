@@ -1698,3 +1698,121 @@ mod study {
         }
     }
 }
+
+mod std_stats {
+    use super::*;
+    use crate::draft::draftsim::{self, DraftConfig, StatOverride, StdSolver, Variant};
+
+    fn cfg() -> DraftConfig {
+        let s = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/configs/draft5v5/draft_smoke.json"
+        ))
+        .unwrap();
+        let mut c = DraftConfig::from_json(&s).unwrap();
+        c.maps.truncate(9);
+        let line = |x: i32| [1500 + x, 1100, 700, 1000];
+        c.stat_override = Some(StatOverride {
+            label: "test".into(),
+            stats: Style::ALL.iter().map(|&s| (s, line(s as i32))).collect(),
+            stamina: Default::default(),
+            raise_aptitude_from: None,
+            aptitude_budget: None,
+            aptitude_order: Default::default(),
+            solver: StdSolver {
+                reps: 2,
+                target_share: 0.9,
+                min: 600,
+                max: 1200,
+                step: 300,
+                others_stamina: 1000,
+            },
+        });
+        c.validate().unwrap();
+        c
+    }
+
+    #[test]
+    fn solver_fills_every_cell_and_override_replaces_stats_not_skills() {
+        let mut c = cfg();
+        let rows = draftsim::solve_std_stamina(&c, data(), 4).unwrap();
+        assert_eq!(rows.len(), c.maps.len() * Style::ALL.len());
+        // Same answer with one thread (seeded per cell).
+        let rows1 = draftsim::solve_std_stamina(&c, data(), 1).unwrap();
+        assert!(rows.iter().zip(&rows1).all(|(a, b)| a.stamina == b.stamina && a.n == b.n));
+        let o = c.stat_override.as_mut().unwrap();
+        for r in &rows {
+            let v = r.stamina.unwrap_or(o.solver.max);
+            assert!((o.solver.min..=o.solver.max).contains(&v));
+            o.stamina.entry(r.course_set_id).or_default().insert(r.style, v);
+        }
+        c.validate().unwrap();
+        let o = c.stat_override.clone().unwrap();
+        let map = &c.maps[0];
+        let (ui, u) = c.roster.iter().enumerate().find(|(_, u)| u.builds.contains_key(&Style::Pace)).unwrap();
+        let logged = u.horse_input(Style::Pace, 5, true);
+        let std = u.horse_input_on(Style::Pace, 5, true, Some(&o), data(), map);
+        let (sp, sta, ..) = o.line(Style::Pace, map.course_set_id).unwrap();
+        assert_eq!(std.speed, sp);
+        assert_eq!(std.stamina, sta);
+        assert_eq!(std.skills.len(), logged.skills.len());
+        // A banned Runaway runs the Front line.
+        if let Some(r) = c.roster.iter().find(|u| u.runaway_capable()) {
+            let x = r.horse_input_on(Style::Runaway, 5, false, Some(&o), data(), map);
+            assert_eq!(x.speed, o.line(Style::Front, map.course_set_id).unwrap().0);
+        }
+        // run_lineups takes the override.
+        let v = Variant { uma: ui, style: Style::Pace };
+        let _ = draftsim::run_lineups(&c, data(), &c.arms[0], map, &[v], &[], 7);
+        // A partial table is rejected.
+        let mut bad = c.clone();
+        bad.stat_override.as_mut().unwrap().stamina.remove(&map.course_set_id);
+        assert!(bad.validate().is_err());
+        // Aptitude rule: only the map's distance and surface; E..S become A, grades below the threshold stay.
+        let mut o2 = o.clone();
+        o2.raise_aptitude_from = Some(3);
+        let mut c = c.clone();
+        for u in c.roster.iter_mut() {
+            for b in u.builds.values_mut() {
+                b.proper_distance = [2, 4, 8, 6];
+                b.proper_ground = [8, 3];
+            }
+        }
+        let mut seen = 0;
+        for m in &c.maps {
+            let (cat, dirt) = draftsim::map_class(data(), m);
+            for u in &c.roster {
+                for (&st, b) in &u.builds {
+                    let x = u.horse_input_on(st, 5, true, Some(&o2), data(), m);
+                    let y = u.horse_input_on(st, 5, true, Some(&o), data(), m);
+                    for (i, (&got, &was)) in x.proper_distance.iter().zip(&b.proper_distance).enumerate() {
+                        let want = if i == cat && was >= 3 { 7 } else { was };
+                        assert_eq!(got, want);
+                        seen += (want != was) as usize;
+                    }
+                    for (i, (&got, &was)) in x.proper_ground.iter().zip(&b.proper_ground).enumerate() {
+                        let want = if i == dirt as usize && was >= 3 { 7 } else { was };
+                        assert_eq!(got, want);
+                    }
+                    assert_eq!(y.proper_distance, b.proper_distance);
+                    assert_eq!(x.skills.len(), y.skills.len());
+                }
+            }
+        }
+        assert!(seen > 0, "fixture has no aptitude to raise");
+        // Spark budget (grades: 3 E, 5 C, 7 A, 8 S).
+        use draftsim::{raise_aptitudes as ra, AptitudeOrder::*};
+        assert_eq!(ra(3, 3, 3, Some(4), CloserFirst), (7, 3)); // E medium + E dirt: one to A
+        assert_eq!(ra(3, 3, 3, Some(4), Even), (5, 5));
+        assert_eq!(ra(4, 6, 3, Some(4), CloserFirst), (7, 7)); // D + B: 3 + 1
+        assert_eq!(ra(3, 6, 3, Some(4), CloserFirst), (6, 7)); // surface closer: 1, then 3 of 4 to distance
+        assert_eq!(ra(8, 3, 3, Some(4), CloserFirst), (7, 7)); // S -> A costs nothing
+        assert_eq!(ra(2, 4, 3, Some(4), CloserFirst), (2, 7)); // F stays
+        assert_eq!(ra(3, 3, 3, None, CloserFirst), (7, 7));
+        assert_eq!(ra(5, 3, 3, Some(4), Even), (6, 6)); // C + E: E up to C, then one each
+        o2.raise_aptitude_from = Some(8);
+        let mut bad = c.clone();
+        bad.stat_override = Some(o2);
+        assert!(bad.validate().is_err());
+    }
+}
