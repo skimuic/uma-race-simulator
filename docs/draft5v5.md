@@ -466,6 +466,32 @@ logged and standardized excess, the lead change (standardized minus logged exces
 excess on the long courses with recovery on and off, paired, course-weighted). Then is exploratory because its logged-stats
 results were seen before this arm was registered.
 
+### Equal-build arm (`study_*_eq.json`, Sean 2026-12-17; replaces the std arm)
+
+Sean found the std arm unrealistic (logged kits of very different size and quality still decided the leads) and
+asked for one equal build per role, so that only each Uma's own skills differ. Rule approved 2026-12-17 15:05 UTC,
+built by `tools/build_equal_kits.py` (rule in its docstring) from the training-partition logs and a GameTora
+snapshot of each outfit's own skill lists (`tools/gametora_snapshot.py` -> `configs/draft5v5/equal/gametora_cards.json`;
+source and raw-file SHA-256 inside):
+
+* stats: one line for every style. Then 1600 / 1200 / 700 / 1200 (speed / power / guts / wisdom), Now 1500 / 1300 /
+  1000 / 1300 (GM speed cap; about the top 10% of GM builds). Stamina solved per course x style as in the std arm,
+  capped at the era's logged maximum (Then 1193, Now 1219);
+* aptitudes: the outfit's game base grades (`data/names.json` card row). Distance and surface then follow the spark
+  rule (`raise_aptitude_from: 3`, budget 4, closer first). Style = base + 2 grades, never past A
+  (`equal.style_raise`);
+* skills: one kit per (map, outfit, style) inside an SP budget = Q90 of the era's nominal skill cost (Then 4,070,
+  Now 4,380): unique (level 5, the modal logged level), Runaway skill for Runaway roles, the outfit's own gold skills
+  that can fire on the map (evolved forms in Now only; the Then logs hold none), the era's two most-run inherited
+  uniques for the style and distance category, own white skills that half the outfit's logged builds run, then the
+  shared style kit by popularity;
+* own-skills-off check: `study.own_skills_off` reruns P1 MAIN on every map with `equal.kit_own_off` (no unique, own
+  golds or own whites; the shared kit refilled to the same budget), on the same keys, into `p1_main_ownoff.csv`.
+
+The block is `stat_override.equal` (`aptitudes`, `kits`, `kit`, `kit_own_off`). Configs without it are unchanged.
+Seeds: Now from 800,000,000, Then from 900,000,000. Sean (2026-12-17): equal-build Now is co-primary with the
+prereg-v1 main run; equal-build Then is exploratory (its main run was seen first).
+
 ## Decided in DESIGN.md §3 (A6b) and still open
 
 Sample sizes are fixed in DESIGN.md §3 (A6b stats review): composition screen 126x126 at 32 races, confirmation 16x16

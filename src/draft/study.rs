@@ -87,6 +87,11 @@ pub struct StudySpec {
     /// ability set to 0, on the same MAIN.p1 keys (paired with p1_main.csv), into p1_main_norec.csv. Empty = none.
     #[serde(default)]
     pub recovery_off_courses: Vec<i32>,
+    /// Own-skills-off check (equal-build arm, Sean 2026-12-17): after MAIN, P1 is rerun on every map with
+    /// `stat_override.equal.kit_own_off` (no unique, own gold or own white skills; the shared kit refilled to the same
+    /// SP budget), on the same MAIN.p1 keys (paired with p1_main.csv), into p1_main_ownoff.csv.
+    #[serde(default)]
+    pub own_skills_off: bool,
     /// Arm of the P3 drafts (default: `arm`). The primary P3 draft is the unrestricted open arm, while `arm` may cap
     /// Runaways per race at 1 for the isolated value table; the value stage then also builds this arm's table on the
     /// same value seeds (value_p3.json), as the draft harness does for its arms.
@@ -129,6 +134,15 @@ impl StudySpec {
     }
 
     pub fn validate(&self, cfg: &DraftConfig) -> Result<(), String> {
+        if self.own_skills_off
+            && cfg
+                .stat_override
+                .as_ref()
+                .and_then(|o| o.equal.as_ref())
+                .is_none()
+        {
+            return Err("study.own_skills_off needs stat_override.equal".into());
+        }
         for c in &self.recovery_off_courses {
             if !cfg.maps.iter().any(|m| m.course_set_id == *c) {
                 return Err(format!("study.recovery_off_courses: {c} is not a map"));
@@ -1472,6 +1486,17 @@ fn evaluate(
         s2.p1_on(domain, &units, &ex, threads, &mut w, Some(&only))?;
         finish(out, "p1_main_norec.csv", w)?;
         println!("MAIN: recovery-off P1 on {} courses", only.len());
+    }
+    if domain == "MAIN" && s.spec.own_skills_off {
+        let mut cfg2 = s.cfg.clone();
+        if let Some(e) = cfg2.stat_override.as_mut().and_then(|o| o.equal.as_mut()) {
+            e.own_off = true;
+        }
+        let s2 = Study::new(&cfg2, s.data, s.table).map_err(io)?;
+        let mut w = csv_writer(out, "p1_main_ownoff.csv", prov, P1_HEADER)?;
+        s2.p1_on(domain, &units, &ex, threads, &mut w, None)?;
+        finish(out, "p1_main_ownoff.csv", w)?;
+        println!("MAIN: own-skills-off P1 on {} maps", s.cfg.maps.len());
     }
     let mut w = csv_writer(out, &format!("p2_{tag}.csv"), prov, P2_HEADER)?;
     s.p2(domain, &units, &ex, threads, &mut w)?;

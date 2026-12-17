@@ -150,6 +150,18 @@ impl RosterUma {
                 b.pow = pw;
                 b.guts = gu;
                 b.wiz = wi;
+                if let Some(e) = &o.equal {
+                    let (apt, kit) = e
+                        .lookup(map.course_set_id, u.card_id, key)
+                        .expect("equal kits checked by validate()");
+                    b.proper_distance = apt.distance;
+                    b.proper_ground = apt.ground;
+                    b.proper_running_style = apt.style.map(|g| (g + e.style_raise).min(APTITUDE_A));
+                    b.skills = kit
+                        .iter()
+                        .map(|&[id, level]| crate::draft::config::SkillSpec { id, level })
+                        .collect();
+                }
                 if let Some(from) = o.raise_aptitude_from {
                     let (cat, dirt) = map_class(data, map);
                     let (d, g) = raise_aptitudes(
@@ -639,6 +651,81 @@ pub struct StatOverride {
     #[serde(default)]
     pub aptitude_order: AptitudeOrder,
     pub solver: StdSolver,
+    /// Equal-build arm (Sean, 2026-12-17; tools/build_equal_kits.py): game base aptitudes and one skill kit per
+    /// (map, outfit, style). Unset: logged aptitudes and skills.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub equal: Option<EqualKits>,
+}
+
+/// Base aptitudes of an outfit (names.json card row): grades 1 (G) ..= 8 (S).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BaseAptitudes {
+    pub distance: [i32; 4],
+    pub style: [i32; 4],
+    pub ground: [i32; 2],
+}
+
+/// Equal-build kits. `kit` / `kit_own_off` map course -> card -> style -> index into `kits` ([skill id, level]
+/// lists). Distance and surface start from the base grades and then follow `raise_aptitude_from`; style is the base
+/// grade raised by `style_raise`, never past A (an S base counts as A, like distance and surface).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EqualKits {
+    pub label: String,
+    pub style_raise: i32,
+    pub aptitudes: BTreeMap<i32, BaseAptitudes>,
+    pub kits: Vec<Vec<[i32; 2]>>,
+    pub kit: BTreeMap<i32, BTreeMap<i32, BTreeMap<Style, usize>>>,
+    pub kit_own_off: BTreeMap<i32, BTreeMap<i32, BTreeMap<Style, usize>>>,
+    /// Use `kit_own_off` (the own-skills-off P1 check); set by the study, never read from a config.
+    #[serde(skip)]
+    pub own_off: bool,
+}
+
+impl EqualKits {
+    pub fn lookup(
+        &self,
+        course: i32,
+        card: i32,
+        style: Style,
+    ) -> Option<(&BaseAptitudes, &[[i32; 2]])> {
+        let t = if self.own_off {
+            &self.kit_own_off
+        } else {
+            &self.kit
+        };
+        let i = *t.get(&course)?.get(&card)?.get(&style)?;
+        Some((self.aptitudes.get(&card)?, self.kits.get(i)?.as_slice()))
+    }
+
+    fn validate(&self, cfg: &DraftConfig) -> Result<(), String> {
+        if !(0..=APTITUDE_A).contains(&self.style_raise) {
+            return Err("stat_override.equal.style_raise must be 0 ..= 7".into());
+        }
+        for own_off in [false, true] {
+            let e = EqualKits {
+                own_off,
+                ..self.clone()
+            };
+            for m in &cfg.maps {
+                for u in &cfg.roster {
+                    for s in u.builds.keys() {
+                        if e.lookup(m.course_set_id, u.card_id, *s).is_none() {
+                            return Err(format!(
+                                "stat_override.equal: no {} kit for {} {} {}",
+                                if own_off { "own-off" } else { "main" },
+                                m.course_set_id,
+                                u.card_id,
+                                s.name()
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Order in which a limited spark budget raises a map's distance and surface aptitudes.
@@ -766,6 +853,9 @@ impl DraftConfig {
                         "stat_override.raise_aptitude_from: grade must be 1 (G) ..= 7 (A)".into(),
                     );
                 }
+            }
+            if let Some(e) = &o.equal {
+                e.validate(self)?;
             }
             if o.aptitude_budget.is_some_and(|b| b < 0) {
                 return Err("stat_override.aptitude_budget must be >= 0".into());
