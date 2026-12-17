@@ -31,7 +31,7 @@ Rule (approved by Sean 2026-12-17 15:05 UTC):
     6. the shared style kit: generic skills by share of this meta's distinct builds of the style (Runaway = Front)
        at the distance category (whole style when that cell has < 20 builds), share >= 10%, that can fire.
   A skill that would push the kit past the budget is skipped (a gold replaces its same-group white and is charged
-  the cumulative cost). "Can fire": no static condition rules it out on the map: distance_type, ground_type,
+  the cumulative cost; an evolved skill counts as the top of its base's chain). "Can fire": no static condition rules it out on the map: distance_type, ground_type,
   running_style, track_id, rotation and is_basis_distance are checked; everything dynamic counts as possible.
   The own-skills-off kit (P1 check) drops layers 1, 3 and 5 and refills layer 6 to the same budget.
 """
@@ -139,6 +139,12 @@ def main():
     db = sqlite3.connect(a.db)
     rarity = {i: r for i, r in db.execute("select id, rarity from skill_data")}
     group = {i: (g, rt) for i, g, rt in db.execute("select id, group_id, group_rate from skill_data")}
+    # An evolved skill belongs to its base's chain (Codex, PR 17): same group key, ranked above every level of it, so
+    # a kit never holds an evolved skill and its base (the engine would run both for one chain's cost).
+    for k, v in names["skill_evolve"].items():
+        base = v[2]
+        if base in group:
+            group[int(k)] = (group[base][0], 1_000)
     courses = {i: (d, g, t, tr) for i, d, g, t, tr in
                db.execute("select id, distance, ground, turn, race_track_id from race_course_set")}
     split = json.load(open(a.split, encoding="utf-8"))
@@ -235,7 +241,7 @@ def main():
             g, rt = group.get(s, (s, 0))
             if g in kit:
                 old = kit[g]
-                if old == s or group[old][1] >= rt and not (s >= 100_000_000):
+                if old == s or group[old][1] >= rt:
                     return False
                 trial = [x for x in kit.values() if x != old] + [s]
             else:
