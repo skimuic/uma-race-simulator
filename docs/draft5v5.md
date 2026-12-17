@@ -439,6 +439,10 @@ style. The secondary arm keeps every role's skills from the logs and replaces th
   what is left, so E medium + E dirt becomes A + E. In the logs, 95% (Now) / 97% (Then) of builds raise 4 grades or
   fewer in total, against the base aptitudes in `data/names.json` `card` (94% Now, 95% Then). Style aptitude stays as logged. Sean, 2026-12-16: in real races 94% (Now) / 93%
   (Then) of runners are A or S on the race's distance and 97% / 97% on its surface;
+* running-style aptitude (`cap_style_aptitude`, `study_*_std2.json` only): S becomes A (S gives +10% wisdom), lower
+  grades stay. Sean (2026-12-17): "do not even include S" covers style too. The v1 std configs left style as logged
+  (20 of 240 Then roles had a style at S, several of them std #1s), so v2 replaces them (Now seeds from 600,000,000,
+  Then from 700,000,000); the stamina tables are unchanged because the solver probes were already A in every style;
 * stamina = solved per course x style (`draft5v5 std-stamina CONFIG --data-dir data --out DIR`): skill-less probes
   (Runaways keep only 202051, every probe A on the map's distance and surface and in every style) in a fixed
   10-runner field (1 Runaway, 2 Front, 3 Pace, 2 Late, 2 End), the tested style

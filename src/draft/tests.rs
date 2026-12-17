@@ -1802,6 +1802,7 @@ mod std_stats {
             raise_aptitude_from: None,
             aptitude_budget: None,
             aptitude_order: Default::default(),
+            cap_style_aptitude: false,
             solver: StdSolver {
                 reps: 2,
                 target_share: 0.9,
@@ -1920,6 +1921,16 @@ mod std_stats {
         assert_eq!(ra(2, 4, 3, Some(4), CloserFirst), (2, 7)); // F stays
         assert_eq!(ra(3, 3, 3, None, CloserFirst), (7, 7));
         assert_eq!(ra(5, 3, 3, Some(4), Even), (6, 6)); // C + E: E up to C, then one each
+        // Style cap: S becomes A, lower grades stay.
+        let mut o3 = o.clone();
+        o3.cap_style_aptitude = true;
+        for u in &c.roster {
+            for (&st, b) in &u.builds {
+                let x = u.horse_input_on(st, 5, true, Some(&o3), data(), &c.maps[0]);
+                let want: Vec<i32> = b.proper_running_style.iter().map(|&g| g.min(7)).collect();
+                assert_eq!(x.proper_running_style.to_vec(), want);
+            }
+        }
         o2.raise_aptitude_from = Some(8);
         let mut bad = c.clone();
         bad.stat_override = Some(o2);

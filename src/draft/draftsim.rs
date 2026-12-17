@@ -150,6 +150,11 @@ impl RosterUma {
                 b.pow = pw;
                 b.guts = gu;
                 b.wiz = wi;
+                if o.cap_style_aptitude {
+                    for a in b.proper_running_style.iter_mut() {
+                        *a = (*a).min(APTITUDE_A);
+                    }
+                }
                 if let Some(from) = o.raise_aptitude_from {
                     let (cat, dirt) = map_class(data, map);
                     let (d, g) = raise_aptitudes(
@@ -638,6 +643,10 @@ pub struct StatOverride {
     /// How a budget too small for both raises is spent.
     #[serde(default)]
     pub aptitude_order: AptitudeOrder,
+    /// Running-style aptitudes above A are set to A (S gives +10% wisdom), so no role gets an S bonus from its style
+    /// either (Sean, 2026-12-16/17: "do not even include S"). Grades at or below A stay as logged.
+    #[serde(default)]
+    pub cap_style_aptitude: bool,
     pub solver: StdSolver,
 }
 
