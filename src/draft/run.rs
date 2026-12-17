@@ -481,7 +481,7 @@ pub fn rename_retry(from: &std::path::Path, to: &std::path::Path) -> std::io::Re
                         e.kind(),
                         format!("rename {} -> {}: {e}", from.display(), to.display()),
                     )
-                })
+                });
             }
         }
     }

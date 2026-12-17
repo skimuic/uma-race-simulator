@@ -1568,6 +1568,7 @@ mod study {
             p3_drafts: 3,
             p3_arm: None,
             recovery_off_courses: Vec::new(),
+            own_skills_off: false,
         });
         c.validate().unwrap();
         c
@@ -1700,10 +1701,18 @@ mod study {
         let nr = draftsim::without_recovery(data());
         assert!(!draftsim::recovery_skill_ids(data()).is_empty());
         // Same recovery skills (still counted as heals), each heal cut to 1/10,000 of max HP.
-        assert_eq!(draftsim::recovery_skill_ids(&nr), draftsim::recovery_skill_ids(data()));
-        assert!(nr.skills.values().flat_map(|s| s.details.iter()).flat_map(|d| d.abilities.iter())
-            .filter(|a| draftsim::is_recovery(a))
-            .all(|a| a.float_ability_value == draftsim::RECOVERY_OFF_VALUE));
+        assert_eq!(
+            draftsim::recovery_skill_ids(&nr),
+            draftsim::recovery_skill_ids(data())
+        );
+        assert!(
+            nr.skills
+                .values()
+                .flat_map(|s| s.details.iter())
+                .flat_map(|d| d.abilities.iter())
+                .filter(|a| draftsim::is_recovery(a))
+                .all(|a| a.float_ability_value == draftsim::RECOVERY_OFF_VALUE)
+        );
         let mut c = cfg();
         let ids: Vec<i32> = c.maps.iter().take(2).map(|m| m.course_set_id).collect();
         c.study.as_mut().unwrap().recovery_off_courses = ids.clone();
@@ -1733,6 +1742,39 @@ mod study {
         );
         let mut bad = c.clone();
         bad.study.as_mut().unwrap().recovery_off_courses = vec![-1];
+        assert!(bad.validate().is_err());
+    }
+
+    #[test]
+    fn own_skills_off_p1_is_paired_with_main_on_every_map() {
+        let mut c = cfg();
+        super::std_stats::with_equal(&mut c);
+        c.study.as_mut().unwrap().own_skills_off = true;
+        c.validate().unwrap();
+        let prov = Provenance::default();
+        let d = tmp("study_ownoff");
+        study::run_stage(&c, data(), &prov, &d, 2, "all").unwrap();
+        let main = read_csv(&d.join("p1_main.csv"));
+        let off = read_csv(&d.join("p1_main_ownoff.csv"));
+        assert_eq!(off.len(), main.len());
+        let key =
+            |r: &HashMap<String, String>| (r["map"].clone(), r["block"].clone(), r["unit"].clone());
+        let on: BTreeMap<_, _> = main.iter().map(|r| (key(r), r)).collect();
+        for r in &off {
+            let m = on[&key(r)];
+            assert_eq!(
+                (&m["focal"], &m["replacement"]),
+                (&r["focal"], &r["replacement"])
+            );
+        }
+        // Different kits, so some paired outcome differs.
+        assert!(off.iter().any(|r| {
+            let m = on[&key(r)];
+            r.iter()
+                .any(|(k, v)| k != "seed_key" && m.get(k) != Some(v))
+        }));
+        let mut bad = cfg();
+        bad.study.as_mut().unwrap().own_skills_off = true;
         assert!(bad.validate().is_err());
     }
 
@@ -1810,9 +1852,115 @@ mod std_stats {
                 step: 300,
                 others_stamina: 1000,
             },
+            equal: None,
         });
         c.validate().unwrap();
         c
+    }
+
+    /// Equal-build block for every (map, outfit, style) of `c`: kit 0 = two shared skills (main), kit 1 = one skill
+    /// (own-off). Base aptitudes are made up so each rule is visible: style [D, B, A, S] -> [B, A, A, A] with raise 2.
+    pub(super) fn equal_for(c: &DraftConfig) -> draftsim::EqualKits {
+        let mut kit = BTreeMap::new();
+        let mut off = BTreeMap::new();
+        for m in &c.maps {
+            let (mut a, mut b) = (BTreeMap::new(), BTreeMap::new());
+            for u in &c.roster {
+                a.insert(u.card_id, u.builds.keys().map(|&s| (s, 0usize)).collect());
+                b.insert(u.card_id, u.builds.keys().map(|&s| (s, 1usize)).collect());
+            }
+            kit.insert(m.course_set_id, a);
+            off.insert(m.course_set_id, b);
+        }
+        draftsim::EqualKits {
+            label: "test".into(),
+            style_raise: 2,
+            aptitudes: c
+                .roster
+                .iter()
+                .map(|u| {
+                    (
+                        u.card_id,
+                        draftsim::BaseAptitudes {
+                            distance: [3, 4, 5, 6],
+                            style: [4, 6, 7, 8],
+                            ground: [7, 3],
+                        },
+                    )
+                })
+                .collect(),
+            kits: vec![vec![[200331, 1], [200012, 1]], vec![[200012, 1]]],
+            kit,
+            kit_own_off: off,
+            own_off: false,
+        }
+    }
+
+    /// `c` with an equal-build stat override and a full stamina table (800 everywhere).
+    pub(super) fn with_equal(c: &mut DraftConfig) {
+        let mut o = cfg().stat_override.unwrap();
+        o.stamina = c
+            .maps
+            .iter()
+            .map(|m| {
+                (
+                    m.course_set_id,
+                    Style::ALL.iter().map(|&s| (s, 800)).collect(),
+                )
+            })
+            .collect();
+        o.equal = Some(equal_for(c));
+        c.stat_override = Some(o);
+        c.validate().unwrap();
+    }
+
+    #[test]
+    fn equal_kits_set_base_aptitudes_and_the_kit() {
+        let mut c = cfg();
+        with_equal(&mut c);
+        let o = c.stat_override.clone().unwrap();
+        let map = &c.maps[0];
+        let u = c
+            .roster
+            .iter()
+            .find(|u| u.builds.contains_key(&Style::Pace))
+            .unwrap();
+        let x = u.horse_input_on(Style::Pace, 5, true, Some(&o), data(), map);
+        assert_eq!(x.proper_running_style, [6, 7, 7, 7]);
+        assert_eq!(x.proper_ground, [7, 3]);
+        assert_eq!(x.proper_distance, [3, 4, 5, 6]);
+        let ids: Vec<i32> = x.skills.iter().map(|k| k.skill_id).collect();
+        assert_eq!(ids, vec![200331, 200012]);
+        // Spark rule on top of the base grades (E or better -> A, budget 4).
+        let mut o2 = o.clone();
+        o2.raise_aptitude_from = Some(3);
+        o2.aptitude_budget = Some(4);
+        let y = u.horse_input_on(Style::Pace, 5, true, Some(&o2), data(), map);
+        let (cat, dirt) = draftsim::map_class(data(), map);
+        assert_eq!(y.proper_distance[cat], 7);
+        assert_eq!(y.proper_ground[dirt as usize], 7);
+        // Own-off kit.
+        let mut o3 = o.clone();
+        o3.equal.as_mut().unwrap().own_off = true;
+        let z = u.horse_input_on(Style::Pace, 5, true, Some(&o3), data(), map);
+        assert_eq!(
+            z.skills.iter().map(|k| k.skill_id).collect::<Vec<_>>(),
+            vec![200012]
+        );
+        // A missing kit is rejected.
+        let mut bad = c.clone();
+        let e = bad.stat_override.as_mut().unwrap().equal.as_mut().unwrap();
+        e.kit_own_off.remove(&map.course_set_id);
+        assert!(bad.validate().is_err());
+        let mut bad = c.clone();
+        bad.stat_override
+            .as_mut()
+            .unwrap()
+            .equal
+            .as_mut()
+            .unwrap()
+            .style_raise = -1;
+        assert!(bad.validate().is_err());
     }
 
     #[test]
