@@ -504,3 +504,22 @@ Stamina: the solver already scores runner-level success (share of the style's ru
 The 90% target and the 80%/95% sensitivities are three runs with `target_share` 0.9 / 0.8 / 0.95; the 2,048-seed search
 and 8,192-seed confirmation are two runs with different `seed_offset`. A cell with no feasible stamina reports `none`
 and stays in the grid, flagged. Race-clustered uncertainty is left to the analysis code.
+
+### Team-points drafter and build resampling (DESIGN §6.14, Sean 2026-12-18)
+
+- `value_basis` (top-level config key): `individual` (default, the prereg-v1 drafter: an Uma's own 4/2/1 points) or
+  `team` (its team's points per race with the Uma on the team, `ValueTable::team_value`; 3.5 when a cell has no
+  samples). It changes every greedy drafter choice: bans, picks, vetoes, lineups and the map edge. The default is left
+  out when a config is serialized, so frozen configs are unchanged.
+- `draft5v5 study CFG --stage p3team --out DIR`: the MAIN P3 drafts again with `value_basis: team`, on the same MAIN.p3
+  keys and the folder's value tables (`value_rep0.json`, `value_p3.json`) and `selection.json`, into
+  `p3_main_team.csv` (paired with `p3_main.csv`). No races are run.
+- `draft_now_v2_team.json` / `draft_then_v2_team.json`: the v1 draft companions with `value_basis: team`, seeds from
+  600M / 690M.
+- Build resampling: `tools/build_roles.py --bootstrap-seed r` resamples the meta's training session groups with
+  replacement (builds are deduplicated, so this keeps a random subset of groups). `tools/make_bootstrap_configs.py`
+  writes `configs/draft5v5/bootstrap/study_<meta>_bsNN.json` (r = 1..20; seeds Now from 1,000M and Then from 1,035M,
+  1.5M apart): the base roster's roles with the resampled builds (a role the resample can't build keeps its base build;
+  `bootstrap_kept_base_<meta>.json`), MAIN P1 only at 2,048 blocks. Each run folder gets the base run's
+  `value_rep0.json` and `selection.json`, so the compared roles stay fixed and only the builds change; then
+  `--stage main`. `tools/analyze_bootstrap.py --main MAIN_DIR --runs DIR...` summarises the P1 excess over resamples.

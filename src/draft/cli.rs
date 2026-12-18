@@ -33,7 +33,7 @@ pub struct Args {
     pub against: Vec<PathBuf>,
     /// `run --chunks N --resume`: continue a chunked run in an existing `--out`, skipping finished chunks.
     pub resume: bool,
-    /// `study --stage value|select|confirm|main|all`.
+    /// `study --stage value|select|confirm|main|all|p3team`.
     pub stage: Option<String>,
 }
 

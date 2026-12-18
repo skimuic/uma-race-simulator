@@ -18,6 +18,7 @@ Outputs, per meta (same family size M and interval method as analyze_study.py):
               (min over comparators of the course-mean excess; heuristic, chosen on the same data), equal weights.
   replacement VALUE_1 team value (k = 0) of the replacement vs its MAIN mean team points, per (course, unit).
   support     Runaway role support counts from the role manifests.
+  p3_team     P3 from p3_main_team.csv (the team-points drafter, DESIGN §6.14), when present; same rule as P3.
 Standard library only.
 """
 import argparse
@@ -200,6 +201,23 @@ def extras(meta, fam, name, p1raw, value_csv, support):
                           if len(ps) > 2 and len(set(p)) > 1 and len(set(o)) > 1 else None)}
     out["replacement"] = rc
     out["support"] = support
+    # P3 with the team-points drafter (DESIGN §6.14), if the p3team stage was run.
+    p3t = os.path.join(meta.d, "p3_main_team.csv")
+    if os.path.exists(p3t):
+        per = collections.defaultdict(lambda: collections.Counter())
+        steps = collections.Counter()
+        for r in AS.rows(p3t):
+            steps[r["draft"]] += 1
+            for g in meta.groups:
+                per[r["draft"]][g] += int(r[f"changed_{g}"])
+        st = {g: [per[d][g] / steps[d] for d in sorted(per, key=int)] for g in meta.groups}
+        rr3 = st["runaway"]
+        perk = {k: fam.interval([a - b for a, b in zip(rr3, st[k])], 2 * AS.W_THETA["P3"]) for k in comps}
+        exc = excess_of(perk)
+        out["p3_team"] = {"theta_runaway": fam.interval(rr3, AS.W_THETA["P3"]),
+                          "mean_changed": {g: sum(v) / len(v) for g, v in st.items()},
+                          "excess_by_comparator": perk, "excess": exc, "verdict": AS.classify_abs(exc),
+                          "verdict_delta": classify_delta(exc, DELTA["P3"])}
     return out
 
 
@@ -245,6 +263,10 @@ def md(rep):
         L.append("Replacement check (VALUE_1 predicted vs MAIN observed team points):")
         for u, v in x["replacement"].items():
             L.append(f"- {u}: {v['cells']} cells, gap {fnum(v['mean_gap_obs_minus_pred'], '+.3f')}, corr {fnum(v['corr'])}")
+        if x.get("p3_team"):
+            t = x["p3_team"]
+            L += ["", f"P3 with the team-points drafter: excess {fiv(t['excess'])}, {t['verdict']} / (δ) {t['verdict_delta']}; "
+                  "share of pre-bans changed: " + ", ".join(f"{g} {v:.3f}" for g, v in t["mean_changed"].items())]
         if x["support"]:
             L += ["", "Runaway role support: " + "; ".join(
                 f"{s['outfit_id']}: {s['distinct_training_builds']} builds / {s['raw_runner_records']} records ({s['support_classification']})"
