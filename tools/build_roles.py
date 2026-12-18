@@ -160,7 +160,7 @@ def main():
     ap.add_argument("--names", default="data/names.json")
     ap.add_argument("--db", default="data/master_sim.db")
     ap.add_argument("--bootstrap-seed", type=int, help="DESIGN §6.14: resample the meta's training session groups with "
-                    "replacement (seeded); builds are deduplicated, so this keeps a random subset of the groups")
+                    "replacement (seeded); a group drawn k times counts as k distinct clusters (copy-tagged fingerprints)")
     a = ap.parse_args()
 
     names = json.load(open(a.names, encoding="utf-8"))
@@ -193,7 +193,10 @@ def main():
             h = int.from_bytes(hashlib.sha256(f"runaway-bootstrap-v1|{a.meta}|{a.bootstrap_seed}|{i}".encode()).digest()[:8], "big")
             draws.append(tg[h % len(tg)])
         boot = collections.Counter(draws)
-        train_raw = [b for b in train_raw for _ in range(boot.get(group_of[b["file"]], 0))]
+        # Cluster bootstrap: the k-th extra draw of a group is a distinct cluster, so its builds get a copy tag on
+        # the fingerprint and are not merged with copy 0 by the deduplication (multiplicities are kept).
+        train_raw = [b if k == 0 else dict(b, fp=f"{b['fp']}#c{k}")
+                     for b in train_raw for k in range(boot.get(group_of[b["file"]], 0))]
     hold_raw = [b for b in raw if part.get(b["file"]) == "holdout"]
     distinct, records, races, groups = {}, collections.Counter(), collections.defaultdict(set), collections.defaultdict(set)
     for b in train_raw:
@@ -304,7 +307,7 @@ def main():
             out.update({k: list(b[k]) for k in APTS})
             out["skills"] = [{"id": s, "level": l} for s, l in sorted(kit)]
             prov = {"template_source": tier, "pool_distinct_builds": len(pool),
-                    "source_build_fingerprint": b["fp"], "source_card_id": b["card_id"],
+                    "source_build_fingerprint": b["fp"].split("#c")[0], "source_card_id": b["card_id"],
                     "source_style": b["style"], "anchor_rank": list(rk[:4]),
                     "missing_target_skills": sorted(tskills - {s for s, _ in b["generic"]}),
                     "added_skills": sorted(set(added)), "removed_skills": sorted(set(removed)),

@@ -986,10 +986,6 @@
        "level": 1
       },
       {
-       "id": 201351,
-       "level": 1
-      },
-      {
        "id": 201532,
        "level": 1
       },
@@ -1132,10 +1128,6 @@
       },
       {
        "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201351,
        "level": 1
       },
       {
@@ -1284,10 +1276,6 @@
        "level": 1
       },
       {
-       "id": 201351,
-       "level": 1
-      },
-      {
        "id": 201532,
        "level": 1
       },
@@ -1386,16 +1374,16 @@
    "card_id": 100201,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -1404,7 +1392,7 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
@@ -2057,15 +2045,15 @@
    "card_id": 100401,
    "builds": {
     "front": {
-     "speed": 1452,
-     "stamina": 750,
-     "pow": 1116,
-     "guts": 713,
-     "wiz": 944,
+     "speed": 1510,
+     "stamina": 657,
+     "pow": 1065,
+     "guts": 681,
+     "wiz": 794,
      "proper_distance": [
       6,
-      8,
-      6,
+      7,
+      7,
       5
      ],
      "proper_running_style": [
@@ -2076,7 +2064,7 @@
      ],
      "proper_ground": [
       7,
-      8
+      5
      ],
      "skills": [
       {
@@ -2084,7 +2072,15 @@
        "level": 5
       },
       {
+       "id": 200132,
+       "level": 1
+      },
+      {
        "id": 200152,
+       "level": 1
+      },
+      {
+       "id": 200172,
        "level": 1
       },
       {
@@ -2096,19 +2092,35 @@
        "level": 1
       },
       {
-       "id": 200432,
+       "id": 200431,
        "level": 1
       },
       {
-       "id": 200531,
+       "id": 200532,
        "level": 1
       },
       {
-       "id": 200682,
+       "id": 200542,
        "level": 1
       },
       {
-       "id": 201051,
+       "id": 200711,
+       "level": 1
+      },
+      {
+       "id": 201111,
+       "level": 1
+      },
+      {
+       "id": 201242,
+       "level": 1
+      },
+      {
+       "id": 201262,
+       "level": 1
+      },
+      {
+       "id": 201272,
        "level": 1
       },
       {
@@ -2121,6 +2133,10 @@
       },
       {
        "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 202132,
        "level": 1
       },
       {
@@ -2234,16 +2250,16 @@
    "card_id": 100402,
    "builds": {
     "front": {
-     "speed": 1533,
-     "stamina": 689,
-     "pow": 995,
-     "guts": 698,
-     "wiz": 1048,
+     "speed": 1544,
+     "stamina": 552,
+     "pow": 1142,
+     "guts": 621,
+     "wiz": 1027,
      "proper_distance": [
       6,
       7,
       7,
-      5
+      8
      ],
      "proper_running_style": [
       7,
@@ -2258,14 +2274,10 @@
      "skills": [
       {
        "id": 110041,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200352,
        "level": 1
       },
       {
@@ -2285,15 +2297,11 @@
        "level": 1
       },
       {
-       "id": 200681,
-       "level": 1
-      },
-      {
-       "id": 201242,
-       "level": 1
-      },
-      {
        "id": 201262,
+       "level": 1
+      },
+      {
+       "id": 201281,
        "level": 1
       },
       {
@@ -2423,13 +2431,13 @@
    "card_id": 100501,
    "builds": {
     "pace": {
-     "speed": 1565,
-     "stamina": 639,
-     "pow": 1144,
-     "guts": 578,
-     "wiz": 1009,
+     "speed": 1506,
+     "stamina": 572,
+     "pow": 1145,
+     "guts": 480,
+     "wiz": 1108,
      "proper_distance": [
-      6,
+      7,
       7,
       7,
       3
@@ -2437,7 +2445,7 @@
      "proper_running_style": [
       5,
       7,
-      6,
+      5,
       1
      ],
      "proper_ground": [
@@ -2447,7 +2455,7 @@
      "skills": [
       {
        "id": 100051,
-       "level": 4
+       "level": 5
       },
       {
        "id": 200331,
@@ -2458,11 +2466,11 @@
        "level": 1
       },
       {
-       "id": 200432,
+       "id": 200492,
        "level": 1
       },
       {
-       "id": 200492,
+       "id": 200571,
        "level": 1
       },
       {
@@ -2474,19 +2482,11 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
+       "id": 201332,
        "level": 1
       },
       {
@@ -2494,11 +2494,11 @@
        "level": 1
       },
       {
-       "id": 201902,
+       "id": 202371,
        "level": 1
       },
       {
-       "id": 202371,
+       "id": 900591,
        "level": 1
       }
      ]
@@ -2511,13 +2511,13 @@
    "card_id": 100502,
    "builds": {
     "pace": {
-     "speed": 1565,
-     "stamina": 639,
-     "pow": 1144,
-     "guts": 578,
-     "wiz": 1009,
+     "speed": 1506,
+     "stamina": 572,
+     "pow": 1145,
+     "guts": 480,
+     "wiz": 1108,
      "proper_distance": [
-      6,
+      7,
       7,
       7,
       3
@@ -2525,7 +2525,7 @@
      "proper_running_style": [
       5,
       7,
-      6,
+      5,
       1
      ],
      "proper_ground": [
@@ -2535,7 +2535,7 @@
      "skills": [
       {
        "id": 110051,
-       "level": 4
+       "level": 5
       },
       {
        "id": 200331,
@@ -2546,11 +2546,11 @@
        "level": 1
       },
       {
-       "id": 200432,
+       "id": 200492,
        "level": 1
       },
       {
-       "id": 200492,
+       "id": 200571,
        "level": 1
       },
       {
@@ -2562,19 +2562,11 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
+       "id": 201332,
        "level": 1
       },
       {
@@ -2582,11 +2574,11 @@
        "level": 1
       },
       {
-       "id": 201902,
+       "id": 202371,
        "level": 1
       },
       {
-       "id": 202371,
+       "id": 900591,
        "level": 1
       }
      ]
@@ -2599,16 +2591,16 @@
    "card_id": 100601,
    "builds": {
     "pace": {
-     "speed": 1601,
-     "stamina": 706,
-     "pow": 1267,
-     "guts": 578,
-     "wiz": 1020,
+     "speed": 1602,
+     "stamina": 536,
+     "pow": 1169,
+     "guts": 596,
+     "wiz": 1152,
      "proper_distance": [
       3,
       7,
       7,
-      7
+      6
      ],
      "proper_running_style": [
       2,
@@ -2650,15 +2642,15 @@
        "level": 1
       },
       {
+       "id": 201591,
+       "level": 1
+      },
+      {
        "id": 201601,
        "level": 1
       },
       {
        "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201901,
        "level": 1
       },
       {
@@ -2873,16 +2865,16 @@
    "card_id": 100602,
    "builds": {
     "pace": {
-     "speed": 1601,
-     "stamina": 706,
-     "pow": 1267,
-     "guts": 578,
-     "wiz": 1020,
+     "speed": 1602,
+     "stamina": 536,
+     "pow": 1169,
+     "guts": 596,
+     "wiz": 1152,
      "proper_distance": [
       3,
       7,
       7,
-      7
+      6
      ],
      "proper_running_style": [
       2,
@@ -2924,15 +2916,15 @@
        "level": 1
       },
       {
+       "id": 201591,
+       "level": 1
+      },
+      {
        "id": 201601,
        "level": 1
       },
       {
        "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201901,
        "level": 1
       },
       {
@@ -3147,15 +3139,15 @@
    "card_id": 100701,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -3186,7 +3178,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -3325,15 +3317,15 @@
      ]
     },
     "end": {
-     "speed": 1602,
-     "stamina": 790,
-     "pow": 1229,
-     "guts": 582,
-     "wiz": 1036,
+     "speed": 1489,
+     "stamina": 740,
+     "pow": 1010,
+     "guts": 606,
+     "wiz": 1198,
      "proper_distance": [
       1,
       8,
-      7,
+      8,
       7
      ],
      "proper_running_style": [
@@ -3349,7 +3341,7 @@
      "skills": [
       {
        "id": 100071,
-       "level": 3
+       "level": 4
       },
       {
        "id": 200331,
@@ -3368,11 +3360,11 @@
        "level": 1
       },
       {
-       "id": 201481,
+       "id": 201591,
        "level": 1
       },
       {
-       "id": 201591,
+       "id": 201611,
        "level": 1
       },
       {
@@ -3405,15 +3397,15 @@
    "card_id": 100702,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -3444,7 +3436,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -3579,15 +3571,15 @@
      ]
     },
     "end": {
-     "speed": 1602,
-     "stamina": 790,
-     "pow": 1229,
-     "guts": 582,
-     "wiz": 1036,
+     "speed": 1489,
+     "stamina": 740,
+     "pow": 1010,
+     "guts": 606,
+     "wiz": 1198,
      "proper_distance": [
       1,
       8,
-      7,
+      8,
       7
      ],
      "proper_running_style": [
@@ -3622,11 +3614,11 @@
        "level": 1
       },
       {
-       "id": 201481,
+       "id": 201591,
        "level": 1
       },
       {
-       "id": 201591,
+       "id": 201611,
        "level": 1
       },
       {
@@ -3659,15 +3651,15 @@
    "card_id": 100801,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -3698,7 +3690,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -3836,15 +3828,15 @@
    "card_id": 100802,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -3875,7 +3867,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -4078,15 +4070,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -4117,7 +4109,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -4239,15 +4231,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -4278,7 +4270,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -4656,6 +4648,22 @@
        "level": 1
       },
       {
+       "id": 200512,
+       "level": 1
+      },
+      {
+       "id": 200681,
+       "level": 1
+      },
+      {
+       "id": 201032,
+       "level": 1
+      },
+      {
+       "id": 201042,
+       "level": 1
+      },
+      {
        "id": 201112,
        "level": 1
       },
@@ -4690,6 +4698,10 @@
       {
        "id": 202372,
        "level": 1
+      },
+      {
+       "id": 900061,
+       "level": 1
       }
      ]
     }
@@ -4701,15 +4713,15 @@
    "card_id": 101101,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -4740,7 +4752,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -4770,14 +4782,14 @@
      ]
     },
     "late": {
-     "speed": 1586,
-     "stamina": 681,
-     "pow": 1121,
-     "guts": 656,
-     "wiz": 1061,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
       1,
-      7,
+      8,
       7,
       7
      ],
@@ -4797,19 +4809,15 @@
        "level": 5
       },
       {
+       "id": 200012,
+       "level": 1
+      },
+      {
        "id": 200331,
        "level": 1
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 200512,
        "level": 1
       },
       {
@@ -4821,7 +4829,7 @@
        "level": 1
       },
       {
-       "id": 201391,
+       "id": 201412,
        "level": 1
       },
       {
@@ -4833,7 +4841,23 @@
        "level": 1
       },
       {
-       "id": 900061,
+       "id": 202082,
+       "level": 1
+      },
+      {
+       "id": 202401,
+       "level": 1
+      },
+      {
+       "id": 900191,
+       "level": 1
+      },
+      {
+       "id": 900291,
+       "level": 1
+      },
+      {
+       "id": 900591,
        "level": 1
       }
      ]
@@ -4846,15 +4870,15 @@
    "card_id": 101102,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -4870,7 +4894,7 @@
      "skills": [
       {
        "id": 110111,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -4885,7 +4909,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -4915,14 +4939,14 @@
      ]
     },
     "late": {
-     "speed": 1586,
-     "stamina": 681,
-     "pow": 1121,
-     "guts": 656,
-     "wiz": 1061,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
       1,
-      7,
+      8,
       7,
       7
      ],
@@ -4942,19 +4966,15 @@
        "level": 5
       },
       {
+       "id": 200012,
+       "level": 1
+      },
+      {
        "id": 200331,
        "level": 1
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 200512,
        "level": 1
       },
       {
@@ -4966,7 +4986,7 @@
        "level": 1
       },
       {
-       "id": 201391,
+       "id": 201412,
        "level": 1
       },
       {
@@ -4978,7 +4998,23 @@
        "level": 1
       },
       {
-       "id": 900061,
+       "id": 202082,
+       "level": 1
+      },
+      {
+       "id": 202401,
+       "level": 1
+      },
+      {
+       "id": 900191,
+       "level": 1
+      },
+      {
+       "id": 900291,
+       "level": 1
+      },
+      {
+       "id": 900591,
        "level": 1
       }
      ]
@@ -4991,15 +5027,15 @@
    "card_id": 101201,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -5030,7 +5066,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -5164,16 +5200,16 @@
    "card_id": 101301,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -5182,13 +5218,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 100131,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -5325,16 +5361,16 @@
    "card_id": 101302,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -5343,13 +5379,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 110131,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -5486,16 +5522,16 @@
    "card_id": 101303,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -5504,7 +5540,7 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
@@ -5647,80 +5683,11 @@
    "card_id": 101401,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 100141,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -5752,6 +5719,71 @@
       },
       {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 100141,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -5780,80 +5812,11 @@
    "card_id": 101402,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 110141,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -5885,6 +5848,71 @@
       },
       {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 110141,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -6119,22 +6147,22 @@
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -6151,10 +6179,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -6288,14 +6312,14 @@
      ]
     },
     "pace": {
-     "speed": 1474,
-     "stamina": 823,
-     "pow": 1002,
-     "guts": 543,
-     "wiz": 976,
+     "speed": 1569,
+     "stamina": 837,
+     "pow": 1008,
+     "guts": 655,
+     "wiz": 1106,
      "proper_distance": [
       1,
-      5,
+      7,
       7,
       7
      ],
@@ -6312,11 +6336,7 @@
      "skills": [
       {
        "id": 110151,
-       "level": 3
-      },
-      {
-       "id": 200202,
-       "level": 1
+       "level": 6
       },
       {
        "id": 200331,
@@ -6335,23 +6355,11 @@
        "level": 1
       },
       {
-       "id": 201101,
+       "id": 200582,
        "level": 1
       },
       {
-       "id": 201311,
-       "level": 1
-      },
-      {
-       "id": 201321,
-       "level": 1
-      },
-      {
-       "id": 201352,
-       "level": 1
-      },
-      {
-       "id": 201651,
+       "id": 201312,
        "level": 1
       },
       {
@@ -6359,11 +6367,7 @@
        "level": 1
       },
       {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202082,
+       "id": 201701,
        "level": 1
       },
       {
@@ -6371,7 +6375,15 @@
        "level": 1
       },
       {
-       "id": 900051,
+       "id": 202472,
+       "level": 1
+      },
+      {
+       "id": 210071,
+       "level": 1
+      },
+      {
+       "id": 900041,
        "level": 1
       },
       {
@@ -6379,28 +6391,28 @@
        "level": 1
       },
       {
-       "id": 910181,
+       "id": 900691,
        "level": 1
       }
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -6417,10 +6429,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -6449,11 +6457,11 @@
    "card_id": 101601,
    "builds": {
     "pace": {
-     "speed": 1622,
-     "stamina": 690,
-     "pow": 1162,
-     "guts": 625,
-     "wiz": 888,
+     "speed": 1556,
+     "stamina": 764,
+     "pow": 1173,
+     "guts": 541,
+     "wiz": 1098,
      "proper_distance": [
       2,
       8,
@@ -6467,16 +6475,24 @@
       4
      ],
      "proper_ground": [
-      7,
+      8,
       1
      ],
      "skills": [
       {
        "id": 100161,
-       "level": 6
+       "level": 5
+      },
+      {
+       "id": 200011,
+       "level": 1
       },
       {
        "id": 200142,
+       "level": 1
+      },
+      {
+       "id": 200162,
        "level": 1
       },
       {
@@ -6496,15 +6512,31 @@
        "level": 1
       },
       {
-       "id": 201102,
+       "id": 200572,
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201041,
        "level": 1
       },
       {
-       "id": 201591,
+       "id": 201062,
+       "level": 1
+      },
+      {
+       "id": 201072,
+       "level": 1
+      },
+      {
+       "id": 201101,
+       "level": 1
+      },
+      {
+       "id": 201111,
+       "level": 1
+      },
+      {
+       "id": 201311,
        "level": 1
       },
       {
@@ -6512,15 +6544,15 @@
        "level": 1
       },
       {
-       "id": 201902,
+       "id": 201662,
        "level": 1
       },
       {
-       "id": 202371,
+       "id": 202082,
        "level": 1
       },
       {
-       "id": 900061,
+       "id": 900011,
        "level": 1
       },
       {
@@ -6530,15 +6562,15 @@
      ]
     },
     "late": {
-     "speed": 1462,
-     "stamina": 776,
-     "pow": 1064,
-     "guts": 631,
-     "wiz": 921,
+     "speed": 1605,
+     "stamina": 725,
+     "pow": 1203,
+     "guts": 554,
+     "wiz": 981,
      "proper_distance": [
       2,
-      7,
       8,
+      7,
       7
      ],
      "proper_running_style": [
@@ -6548,13 +6580,17 @@
       4
      ],
      "proper_ground": [
-      7,
-      7
+      8,
+      1
      ],
      "skills": [
       {
        "id": 100161,
-       "level": 5
+       "level": 6
+      },
+      {
+       "id": 200331,
+       "level": 1
       },
       {
        "id": 200352,
@@ -6569,11 +6605,19 @@
        "level": 1
       },
       {
+       "id": 200592,
+       "level": 1
+      },
+      {
        "id": 200601,
        "level": 1
       },
       {
-       "id": 201032,
+       "id": 200612,
+       "level": 1
+      },
+      {
+       "id": 201042,
        "level": 1
       },
       {
@@ -6581,11 +6625,15 @@
        "level": 1
       },
       {
+       "id": 201112,
+       "level": 1
+      },
+      {
        "id": 201641,
        "level": 1
       },
       {
-       "id": 201662,
+       "id": 201651,
        "level": 1
       },
       {
@@ -6703,11 +6751,11 @@
    "card_id": 101602,
    "builds": {
     "pace": {
-     "speed": 1622,
-     "stamina": 690,
-     "pow": 1162,
-     "guts": 625,
-     "wiz": 888,
+     "speed": 1556,
+     "stamina": 764,
+     "pow": 1173,
+     "guts": 541,
+     "wiz": 1098,
      "proper_distance": [
       2,
       8,
@@ -6721,16 +6769,24 @@
       4
      ],
      "proper_ground": [
-      7,
+      8,
       1
      ],
      "skills": [
       {
        "id": 110161,
-       "level": 6
+       "level": 5
+      },
+      {
+       "id": 200011,
+       "level": 1
       },
       {
        "id": 200142,
+       "level": 1
+      },
+      {
+       "id": 200162,
        "level": 1
       },
       {
@@ -6750,15 +6806,31 @@
        "level": 1
       },
       {
-       "id": 201102,
+       "id": 200572,
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201041,
        "level": 1
       },
       {
-       "id": 201591,
+       "id": 201062,
+       "level": 1
+      },
+      {
+       "id": 201072,
+       "level": 1
+      },
+      {
+       "id": 201101,
+       "level": 1
+      },
+      {
+       "id": 201111,
+       "level": 1
+      },
+      {
+       "id": 201311,
        "level": 1
       },
       {
@@ -6766,15 +6838,15 @@
        "level": 1
       },
       {
-       "id": 201902,
+       "id": 201662,
        "level": 1
       },
       {
-       "id": 202371,
+       "id": 202082,
        "level": 1
       },
       {
-       "id": 900061,
+       "id": 900011,
        "level": 1
       },
       {
@@ -6784,15 +6856,15 @@
      ]
     },
     "late": {
-     "speed": 1462,
-     "stamina": 776,
-     "pow": 1064,
-     "guts": 631,
-     "wiz": 921,
+     "speed": 1605,
+     "stamina": 725,
+     "pow": 1203,
+     "guts": 554,
+     "wiz": 981,
      "proper_distance": [
       2,
-      7,
       8,
+      7,
       7
      ],
      "proper_running_style": [
@@ -6802,13 +6874,17 @@
       4
      ],
      "proper_ground": [
-      7,
-      7
+      8,
+      1
      ],
      "skills": [
       {
        "id": 110161,
-       "level": 5
+       "level": 6
+      },
+      {
+       "id": 200331,
+       "level": 1
       },
       {
        "id": 200352,
@@ -6823,11 +6899,19 @@
        "level": 1
       },
       {
+       "id": 200592,
+       "level": 1
+      },
+      {
        "id": 200601,
        "level": 1
       },
       {
-       "id": 201032,
+       "id": 200612,
+       "level": 1
+      },
+      {
+       "id": 201042,
        "level": 1
       },
       {
@@ -6835,11 +6919,15 @@
        "level": 1
       },
       {
+       "id": 201112,
+       "level": 1
+      },
+      {
        "id": 201641,
        "level": 1
       },
       {
-       "id": 201662,
+       "id": 201651,
        "level": 1
       },
       {
@@ -6957,16 +7045,16 @@
    "card_id": 101701,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -6975,7 +7063,7 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
@@ -7034,15 +7122,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -7073,7 +7161,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -7215,16 +7303,16 @@
    "card_id": 101702,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -7233,13 +7321,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 110171,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -7292,15 +7380,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -7316,7 +7404,7 @@
      "skills": [
       {
        "id": 110171,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -7331,7 +7419,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -7473,13 +7561,13 @@
    "card_id": 101801,
    "builds": {
     "pace": {
-     "speed": 1607,
-     "stamina": 711,
-     "pow": 1238,
-     "guts": 581,
-     "wiz": 1100,
+     "speed": 1564,
+     "stamina": 599,
+     "pow": 1151,
+     "guts": 666,
+     "wiz": 1107,
      "proper_distance": [
-      5,
+      7,
       7,
       7,
       3
@@ -7491,13 +7579,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       1
      ],
      "skills": [
       {
        "id": 100181,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -7524,19 +7612,19 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
-       "id": 201321,
+       "id": 201322,
+       "level": 1
+      },
+      {
+       "id": 201651,
        "level": 1
       },
       {
        "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
        "level": 1
       },
       {
@@ -7550,22 +7638,22 @@
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -7574,7 +7662,7 @@
      "skills": [
       {
        "id": 100181,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -7582,10 +7670,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -7614,13 +7698,13 @@
    "card_id": 101802,
    "builds": {
     "pace": {
-     "speed": 1607,
-     "stamina": 711,
-     "pow": 1238,
-     "guts": 581,
-     "wiz": 1100,
+     "speed": 1564,
+     "stamina": 599,
+     "pow": 1151,
+     "guts": 666,
+     "wiz": 1107,
      "proper_distance": [
-      5,
+      7,
       7,
       7,
       3
@@ -7632,13 +7716,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       1
      ],
      "skills": [
       {
        "id": 110181,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -7665,19 +7749,19 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
-       "id": 201321,
+       "id": 201322,
+       "level": 1
+      },
+      {
+       "id": 201651,
        "level": 1
       },
       {
        "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
        "level": 1
       },
       {
@@ -7691,22 +7775,22 @@
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -7723,10 +7807,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -7916,10 +7996,6 @@
       },
       {
        "id": 201592,
-       "level": 1
-      },
-      {
-       "id": 201601,
        "level": 1
       },
       {
@@ -8185,10 +8261,6 @@
        "level": 1
       },
       {
-       "id": 201601,
-       "level": 1
-      },
-      {
        "id": 201662,
        "level": 1
       },
@@ -8338,10 +8410,6 @@
        "level": 1
       },
       {
-       "id": 201282,
-       "level": 1
-      },
-      {
        "id": 201522,
        "level": 1
       },
@@ -8358,6 +8426,10 @@
        "level": 1
       },
       {
+       "id": 210052,
+       "level": 1
+      },
+      {
        "id": 910041,
        "level": 1
       },
@@ -8368,15 +8440,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -8407,7 +8479,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -8507,10 +8579,6 @@
        "level": 1
       },
       {
-       "id": 201282,
-       "level": 1
-      },
-      {
        "id": 201522,
        "level": 1
       },
@@ -8527,6 +8595,10 @@
        "level": 1
       },
       {
+       "id": 210052,
+       "level": 1
+      },
+      {
        "id": 910041,
        "level": 1
       },
@@ -8537,15 +8609,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -8561,7 +8633,7 @@
      "skills": [
       {
        "id": 110201,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -8576,7 +8648,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -8613,15 +8685,15 @@
    "card_id": 102101,
    "builds": {
     "pace": {
-     "speed": 1536,
-     "stamina": 737,
-     "pow": 1033,
-     "guts": 564,
-     "wiz": 815,
+     "speed": 1571,
+     "stamina": 732,
+     "pow": 1183,
+     "guts": 573,
+     "wiz": 1220,
      "proper_distance": [
       1,
-      3,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -8640,11 +8712,11 @@
        "level": 4
       },
       {
-       "id": 200331,
+       "id": 200012,
        "level": 1
       },
       {
-       "id": 200352,
+       "id": 200331,
        "level": 1
       },
       {
@@ -8656,31 +8728,19 @@
        "level": 1
       },
       {
-       "id": 200492,
+       "id": 201311,
        "level": 1
       },
       {
-       "id": 200512,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201322,
-       "level": 1
-      },
-      {
-       "id": 201342,
-       "level": 1
-      },
-      {
-       "id": 201532,
+       "id": 201321,
        "level": 1
       },
       {
        "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
        "level": 1
       },
       {
@@ -8697,6 +8757,10 @@
       },
       {
        "id": 202371,
+       "level": 1
+      },
+      {
+       "id": 210111,
        "level": 1
       }
      ]
@@ -8753,6 +8817,10 @@
        "level": 1
       },
       {
+       "id": 201032,
+       "level": 1
+      },
+      {
        "id": 201591,
        "level": 1
       },
@@ -8773,11 +8841,23 @@
        "level": 1
       },
       {
+       "id": 202032,
+       "level": 1
+      },
+      {
        "id": 202112,
        "level": 1
       },
       {
+       "id": 202161,
+       "level": 1
+      },
+      {
        "id": 202452,
+       "level": 1
+      },
+      {
+       "id": 900291,
        "level": 1
       },
       {
@@ -8871,15 +8951,15 @@
    "card_id": 102102,
    "builds": {
     "pace": {
-     "speed": 1536,
-     "stamina": 737,
-     "pow": 1033,
-     "guts": 564,
-     "wiz": 815,
+     "speed": 1571,
+     "stamina": 732,
+     "pow": 1183,
+     "guts": 573,
+     "wiz": 1220,
      "proper_distance": [
       1,
-      3,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -8895,14 +8975,14 @@
      "skills": [
       {
        "id": 110211,
-       "level": 3
+       "level": 4
       },
       {
-       "id": 200331,
+       "id": 200012,
        "level": 1
       },
       {
-       "id": 200352,
+       "id": 200331,
        "level": 1
       },
       {
@@ -8914,31 +8994,19 @@
        "level": 1
       },
       {
-       "id": 200492,
+       "id": 201311,
        "level": 1
       },
       {
-       "id": 200512,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201322,
-       "level": 1
-      },
-      {
-       "id": 201342,
-       "level": 1
-      },
-      {
-       "id": 201532,
+       "id": 201321,
        "level": 1
       },
       {
        "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
        "level": 1
       },
       {
@@ -8955,6 +9023,10 @@
       },
       {
        "id": 202371,
+       "level": 1
+      },
+      {
+       "id": 210111,
        "level": 1
       }
      ]
@@ -9153,31 +9225,31 @@
    "card_id": 102201,
    "builds": {
     "pace": {
-     "speed": 1608,
-     "stamina": 599,
-     "pow": 1149,
-     "guts": 592,
-     "wiz": 1090,
+     "speed": 1573,
+     "stamina": 602,
+     "pow": 1236,
+     "guts": 633,
+     "wiz": 1041,
      "proper_distance": [
-      3,
-      8,
+      2,
       7,
+      8,
       5
      ],
      "proper_running_style": [
       4,
       7,
-      4,
+      3,
       5
      ],
      "proper_ground": [
-      8,
+      7,
       1
      ],
      "skills": [
       {
        "id": 100221,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -9185,6 +9257,10 @@
       },
       {
        "id": 200352,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -9208,19 +9284,15 @@
        "level": 1
       },
       {
-       "id": 201102,
-       "level": 1
-      },
-      {
-       "id": 201112,
-       "level": 1
-      },
-      {
        "id": 201662,
        "level": 1
       },
       {
        "id": 201901,
+       "level": 1
+      },
+      {
+       "id": 202371,
        "level": 1
       },
       {
@@ -9237,31 +9309,31 @@
    "card_id": 102202,
    "builds": {
     "pace": {
-     "speed": 1608,
-     "stamina": 599,
-     "pow": 1149,
-     "guts": 592,
-     "wiz": 1090,
+     "speed": 1573,
+     "stamina": 602,
+     "pow": 1236,
+     "guts": 633,
+     "wiz": 1041,
      "proper_distance": [
-      3,
-      8,
+      2,
       7,
+      8,
       5
      ],
      "proper_running_style": [
       4,
       7,
-      4,
+      3,
       5
      ],
      "proper_ground": [
-      8,
+      7,
       1
      ],
      "skills": [
       {
        "id": 110221,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -9269,6 +9341,10 @@
       },
       {
        "id": 200352,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -9292,19 +9368,15 @@
        "level": 1
       },
       {
-       "id": 201102,
-       "level": 1
-      },
-      {
-       "id": 201112,
-       "level": 1
-      },
-      {
        "id": 201662,
        "level": 1
       },
       {
        "id": 201901,
+       "level": 1
+      },
+      {
+       "id": 202371,
        "level": 1
       },
       {
@@ -9422,22 +9494,22 @@
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -9454,10 +9526,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -9587,22 +9655,22 @@
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -9611,7 +9679,7 @@
      "skills": [
       {
        "id": 110231,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -9619,10 +9687,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -9651,16 +9715,16 @@
    "card_id": 102401,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -9669,7 +9733,7 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
@@ -10050,16 +10114,16 @@
    "card_id": 102402,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -10068,13 +10132,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 110241,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -10449,22 +10513,22 @@
    "card_id": 102501,
    "builds": {
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -10473,7 +10537,7 @@
      "skills": [
       {
        "id": 100251,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -10481,10 +10545,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -10513,16 +10573,16 @@
    "card_id": 102601,
    "builds": {
     "front": {
-     "speed": 1601,
-     "stamina": 692,
-     "pow": 1227,
-     "guts": 569,
-     "wiz": 1028,
+     "speed": 1505,
+     "stamina": 744,
+     "pow": 1220,
+     "guts": 633,
+     "wiz": 1178,
      "proper_distance": [
       5,
       7,
       7,
-      7
+      6
      ],
      "proper_running_style": [
       7,
@@ -10537,14 +10597,10 @@
      "skills": [
       {
        "id": 100261,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200352,
        "level": 1
       },
       {
@@ -10552,15 +10608,11 @@
        "level": 1
       },
       {
-       "id": 200382,
-       "level": 1
-      },
-      {
        "id": 200431,
        "level": 1
       },
       {
-       "id": 200452,
+       "id": 200492,
        "level": 1
       },
       {
@@ -10568,19 +10620,19 @@
        "level": 1
       },
       {
-       "id": 201242,
+       "id": 200722,
        "level": 1
       },
       {
-       "id": 201252,
+       "id": 201072,
+       "level": 1
+      },
+      {
+       "id": 201241,
        "level": 1
       },
       {
        "id": 201262,
-       "level": 1
-      },
-      {
-       "id": 201271,
        "level": 1
       },
       {
@@ -10592,11 +10644,11 @@
        "level": 1
       },
       {
-       "id": 201611,
+       "id": 201662,
        "level": 1
       },
       {
-       "id": 201662,
+       "id": 202462,
        "level": 1
       },
       {
@@ -10737,80 +10789,11 @@
    "card_id": 102701,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 100271,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -10842,6 +10825,71 @@
       },
       {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 100271,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -10870,80 +10918,11 @@
    "card_id": 102702,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 110271,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -10978,6 +10957,71 @@
        "level": 1
       },
       {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 110271,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
+       "level": 1
+      },
+      {
        "id": 200601,
        "level": 1
       },
@@ -11003,16 +11047,16 @@
    "card_id": 102801,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -11021,13 +11065,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 100281,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -11080,15 +11124,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -11104,7 +11148,7 @@
      "skills": [
       {
        "id": 100281,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -11119,7 +11163,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -11156,16 +11200,16 @@
    "card_id": 102901,
    "builds": {
     "pace": {
-     "speed": 1568,
-     "stamina": 698,
-     "pow": 1109,
-     "guts": 642,
-     "wiz": 752,
+     "speed": 1614,
+     "stamina": 680,
+     "pow": 972,
+     "guts": 688,
+     "wiz": 1055,
      "proper_distance": [
       4,
       7,
-      8,
-      4
+      7,
+      3
      ],
      "proper_running_style": [
       5,
@@ -11175,12 +11219,20 @@
      ],
      "proper_ground": [
       7,
-      7
+      6
      ],
      "skills": [
       {
        "id": 100291,
        "level": 5
+      },
+      {
+       "id": 200162,
+       "level": 1
+      },
+      {
+       "id": 200331,
+       "level": 1
       },
       {
        "id": 200362,
@@ -11204,6 +11256,10 @@
       },
       {
        "id": 201312,
+       "level": 1
+      },
+      {
+       "id": 201322,
        "level": 1
       },
       {
@@ -11235,15 +11291,7 @@
        "level": 1
       },
       {
-       "id": 202172,
-       "level": 1
-      },
-      {
        "id": 202371,
-       "level": 1
-      },
-      {
-       "id": 900051,
        "level": 1
       }
      ]
@@ -11256,16 +11304,16 @@
    "card_id": 103001,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -11274,13 +11322,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 100301,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -11405,16 +11453,16 @@
    "card_id": 103002,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -11423,7 +11471,7 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
@@ -11554,16 +11602,16 @@
    "card_id": 103101,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -11572,13 +11620,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 100311,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -11638,16 +11686,16 @@
    "card_id": 103102,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -11656,13 +11704,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 110311,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -11722,80 +11770,11 @@
    "card_id": 103201,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 100321,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -11830,6 +11809,71 @@
        "level": 1
       },
       {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 100321,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
+       "level": 1
+      },
+      {
        "id": 200601,
        "level": 1
       },
@@ -11855,22 +11899,22 @@
    "card_id": 103301,
    "builds": {
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -11887,10 +11931,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -11952,6 +11992,10 @@
       },
       {
        "id": 200631,
+       "level": 1
+      },
+      {
+       "id": 201112,
        "level": 1
       },
       {
@@ -12604,80 +12648,11 @@
    "card_id": 103501,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 100351,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -12709,6 +12684,71 @@
       },
       {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 100351,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -12737,15 +12777,15 @@
    "card_id": 103502,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -12761,7 +12801,7 @@
      "skills": [
       {
        "id": 110351,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -12776,7 +12816,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -12806,22 +12846,22 @@
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -12830,7 +12870,7 @@
      "skills": [
       {
        "id": 110351,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -12838,10 +12878,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -12870,22 +12906,22 @@
    "card_id": 103601,
    "builds": {
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -12894,7 +12930,7 @@
      "skills": [
       {
        "id": 100361,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -12902,10 +12938,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -12999,15 +13031,15 @@
    "card_id": 103701,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -13038,7 +13070,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -13164,15 +13196,15 @@
    "card_id": 103702,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -13188,7 +13220,7 @@
      "skills": [
       {
        "id": 110371,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -13203,7 +13235,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -13329,16 +13361,16 @@
    "card_id": 103801,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -13347,13 +13379,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 100381,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -13522,16 +13554,16 @@
    "card_id": 103802,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -13540,7 +13572,7 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
@@ -13715,22 +13747,22 @@
    "card_id": 103901,
    "builds": {
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -13739,7 +13771,7 @@
      "skills": [
       {
        "id": 100391,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -13747,10 +13779,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -13779,15 +13807,15 @@
    "card_id": 104001,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -13803,7 +13831,7 @@
      "skills": [
       {
        "id": 100401,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -13818,7 +13846,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -13964,15 +13992,15 @@
    "card_id": 104002,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -14003,7 +14031,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -14149,16 +14177,16 @@
    "card_id": 104101,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -14167,13 +14195,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 100411,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -14226,15 +14254,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -14250,7 +14278,7 @@
      "skills": [
       {
        "id": 100411,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -14265,7 +14293,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -14337,11 +14365,19 @@
        "level": 1
       },
       {
+       "id": 200282,
+       "level": 1
+      },
+      {
        "id": 200331,
        "level": 1
       },
       {
        "id": 200362,
+       "level": 1
+      },
+      {
+       "id": 200382,
        "level": 1
       },
       {
@@ -14361,6 +14397,10 @@
        "level": 1
       },
       {
+       "id": 201042,
+       "level": 1
+      },
+      {
        "id": 201071,
        "level": 1
       },
@@ -14369,11 +14409,19 @@
        "level": 1
       },
       {
+       "id": 201321,
+       "level": 1
+      },
+      {
        "id": 201591,
        "level": 1
       },
       {
        "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201611,
        "level": 1
       },
       {
@@ -14389,28 +14437,36 @@
        "level": 1
       },
       {
+       "id": 210141,
+       "level": 1
+      },
+      {
        "id": 900061,
+       "level": 1
+      },
+      {
+       "id": 900591,
        "level": 1
       }
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -14427,10 +14483,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -14452,22 +14504,22 @@
      ]
     },
     "end": {
-     "speed": 1473,
-     "stamina": 593,
-     "pow": 1046,
-     "guts": 585,
-     "wiz": 1172,
+     "speed": 1568,
+     "stamina": 514,
+     "pow": 1105,
+     "guts": 600,
+     "wiz": 956,
      "proper_distance": [
       7,
       7,
-      4,
+      8,
       1
      ],
      "proper_running_style": [
       5,
       7,
       7,
-      6
+      7
      ],
      "proper_ground": [
       7,
@@ -14476,34 +14528,22 @@
      "skills": [
       {
        "id": 100421,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200012,
        "level": 1
       },
       {
-       "id": 200022,
+       "id": 200331,
        "level": 1
       },
       {
-       "id": 200092,
+       "id": 200352,
        "level": 1
       },
       {
-       "id": 200182,
-       "level": 1
-      },
-      {
-       "id": 200262,
-       "level": 1
-      },
-      {
-       "id": 200282,
-       "level": 1
-      },
-      {
-       "id": 200462,
+       "id": 200362,
        "level": 1
       },
       {
@@ -14511,15 +14551,11 @@
        "level": 1
       },
       {
-       "id": 200612,
+       "id": 200512,
        "level": 1
       },
       {
-       "id": 201032,
-       "level": 1
-      },
-      {
-       "id": 201052,
+       "id": 200963,
        "level": 1
       },
       {
@@ -14527,7 +14563,7 @@
        "level": 1
       },
       {
-       "id": 201542,
+       "id": 201571,
        "level": 1
       },
       {
@@ -14535,27 +14571,27 @@
        "level": 1
       },
       {
+       "id": 201651,
+       "level": 1
+      },
+      {
        "id": 201662,
        "level": 1
       },
       {
-       "id": 201701,
+       "id": 202021,
        "level": 1
       },
       {
-       "id": 201902,
+       "id": 202112,
        "level": 1
       },
       {
-       "id": 202502,
+       "id": 202402,
        "level": 1
       },
       {
-       "id": 210072,
-       "level": 1
-      },
-      {
-       "id": 900511,
+       "id": 210042,
        "level": 1
       },
       {
@@ -14572,80 +14608,11 @@
    "card_id": 104301,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 100431,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -14680,6 +14647,71 @@
        "level": 1
       },
       {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 100431,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
+       "level": 1
+      },
+      {
        "id": 200601,
        "level": 1
       },
@@ -14705,22 +14737,22 @@
    "card_id": 104401,
    "builds": {
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -14737,10 +14769,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -14787,6 +14815,14 @@
       {
        "id": 100441,
        "level": 5
+      },
+      {
+       "id": 200141,
+       "level": 1
+      },
+      {
+       "id": 200332,
+       "level": 1
       },
       {
        "id": 200352,
@@ -14841,6 +14877,10 @@
        "level": 1
       },
       {
+       "id": 202082,
+       "level": 1
+      },
+      {
        "id": 202161,
        "level": 1
       },
@@ -14862,80 +14902,11 @@
    "card_id": 104501,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 100451,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -14967,6 +14938,71 @@
       },
       {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 100451,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -14995,80 +15031,11 @@
    "card_id": 104502,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 110451,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -15100,6 +15067,71 @@
       },
       {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 110451,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -15176,10 +15208,6 @@
       },
       {
        "id": 200542,
-       "level": 1
-      },
-      {
-       "id": 201112,
        "level": 1
       },
       {
@@ -15275,10 +15303,6 @@
        "level": 1
       },
       {
-       "id": 201112,
-       "level": 1
-      },
-      {
        "id": 201262,
        "level": 1
       },
@@ -15320,80 +15344,11 @@
    "card_id": 104701,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 100471,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -15425,6 +15380,71 @@
       },
       {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 100471,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -15453,80 +15473,11 @@
    "card_id": 104801,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 100481,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -15558,6 +15509,71 @@
       },
       {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 100481,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -15703,22 +15719,22 @@
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -15735,10 +15751,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -15880,31 +15892,35 @@
      ]
     },
     "end": {
-     "speed": 1606,
-     "stamina": 734,
-     "pow": 1254,
-     "guts": 582,
-     "wiz": 1030,
+     "speed": 1567,
+     "stamina": 759,
+     "pow": 1133,
+     "guts": 646,
+     "wiz": 1001,
      "proper_distance": [
       2,
-      7,
+      8,
       7,
       7
      ],
      "proper_running_style": [
       1,
       2,
-      8,
+      6,
       7
      ],
      "proper_ground": [
-      7,
+      8,
       1
      ],
      "skills": [
       {
        "id": 100501,
        "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
       },
       {
        "id": 200352,
@@ -15927,14 +15943,6 @@
        "level": 1
       },
       {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201611,
-       "level": 1
-      },
-      {
        "id": 201641,
        "level": 1
       },
@@ -15948,6 +15956,10 @@
       },
       {
        "id": 202082,
+       "level": 1
+      },
+      {
+       "id": 202161,
        "level": 1
       },
       {
@@ -16077,11 +16089,11 @@
      ]
     },
     "end": {
-     "speed": 1600,
-     "stamina": 649,
-     "pow": 1202,
-     "guts": 574,
-     "wiz": 982,
+     "speed": 1476,
+     "stamina": 549,
+     "pow": 1216,
+     "guts": 600,
+     "wiz": 1214,
      "proper_distance": [
       2,
       7,
@@ -16091,7 +16103,7 @@
      "proper_running_style": [
       1,
       2,
-      7,
+      6,
       7
      ],
      "proper_ground": [
@@ -16101,10 +16113,14 @@
      "skills": [
       {
        "id": 110501,
-       "level": 5
+       "level": 6
       },
       {
        "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200352,
        "level": 1
       },
       {
@@ -16124,7 +16140,11 @@
        "level": 1
       },
       {
-       "id": 201451,
+       "id": 201452,
+       "level": 1
+      },
+      {
+       "id": 201591,
        "level": 1
       },
       {
@@ -16132,7 +16152,11 @@
        "level": 1
       },
       {
-       "id": 201701,
+       "id": 202021,
+       "level": 1
+      },
+      {
+       "id": 202081,
        "level": 1
       },
       {
@@ -16140,11 +16164,11 @@
        "level": 1
       },
       {
-       "id": 210111,
+       "id": 202381,
        "level": 1
       },
       {
-       "id": 900271,
+       "id": 210111,
        "level": 1
       },
       {
@@ -16161,15 +16185,15 @@
    "card_id": 105101,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -16185,7 +16209,7 @@
      "skills": [
       {
        "id": 100511,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -16200,7 +16224,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -16230,22 +16254,22 @@
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -16254,7 +16278,7 @@
      "skills": [
       {
        "id": 100511,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -16262,10 +16286,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -16294,22 +16314,22 @@
    "card_id": 105201,
    "builds": {
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -16318,7 +16338,7 @@
      "skills": [
       {
        "id": 100521,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -16326,10 +16346,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -16423,22 +16439,22 @@
    "card_id": 105202,
    "builds": {
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -16447,7 +16463,7 @@
      "skills": [
       {
        "id": 110521,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -16455,10 +16471,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -16664,80 +16676,11 @@
    "card_id": 105601,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 100561,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -16769,6 +16712,71 @@
       },
       {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 100561,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -16797,80 +16805,11 @@
    "card_id": 105602,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 110561,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -16902,6 +16841,71 @@
       },
       {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 110561,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -16961,6 +16965,10 @@
        "level": 1
       },
       {
+       "id": 200132,
+       "level": 1
+      },
+      {
        "id": 200331,
        "level": 1
       },
@@ -16973,7 +16981,19 @@
        "level": 1
       },
       {
+       "id": 200432,
+       "level": 1
+      },
+      {
+       "id": 200462,
+       "level": 1
+      },
+      {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201101,
        "level": 1
       },
       {
@@ -17011,26 +17031,34 @@
       {
        "id": 202372,
        "level": 1
+      },
+      {
+       "id": 202431,
+       "level": 1
+      },
+      {
+       "id": 900061,
+       "level": 1
       }
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -17039,7 +17067,7 @@
      "skills": [
       {
        "id": 100581,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -17047,10 +17075,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -17110,6 +17134,10 @@
        "level": 1
       },
       {
+       "id": 200132,
+       "level": 1
+      },
+      {
        "id": 200331,
        "level": 1
       },
@@ -17122,7 +17150,19 @@
        "level": 1
       },
       {
+       "id": 200432,
+       "level": 1
+      },
+      {
+       "id": 200462,
+       "level": 1
+      },
+      {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201101,
        "level": 1
       },
       {
@@ -17160,26 +17200,34 @@
       {
        "id": 202372,
        "level": 1
+      },
+      {
+       "id": 202431,
+       "level": 1
+      },
+      {
+       "id": 900061,
+       "level": 1
       }
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -17196,10 +17244,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -17618,80 +17662,11 @@
    "card_id": 106001,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 100601,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -17723,6 +17698,71 @@
       },
       {
        "id": 200492,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 100601,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
        "level": 1
       },
       {
@@ -17751,80 +17791,11 @@
    "card_id": 106002,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
-     "proper_distance": [
-      2,
-      8,
-      8,
-      7
-     ],
-     "proper_running_style": [
-      1,
-      7,
-      7,
-      5
-     ],
-     "proper_ground": [
-      7,
-      1
-     ],
-     "skills": [
-      {
-       "id": 110601,
-       "level": 5
-      },
-      {
-       "id": 200331,
-       "level": 1
-      },
-      {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
-       "level": 1
-      },
-      {
-       "id": 201312,
-       "level": 1
-      },
-      {
-       "id": 201532,
-       "level": 1
-      },
-      {
-       "id": 201591,
-       "level": 1
-      },
-      {
-       "id": 201601,
-       "level": 1
-      },
-      {
-       "id": 201662,
-       "level": 1
-      },
-      {
-       "id": 201902,
-       "level": 1
-      },
-      {
-       "id": 202371,
-       "level": 1
-      }
-     ]
-    },
-    "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
       7,
@@ -17859,6 +17830,71 @@
        "level": 1
       },
       {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201532,
+       "level": 1
+      },
+      {
+       "id": 201591,
+       "level": 1
+      },
+      {
+       "id": 201601,
+       "level": 1
+      },
+      {
+       "id": 201662,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202371,
+       "level": 1
+      }
+     ]
+    },
+    "late": {
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
+     "proper_distance": [
+      1,
+      8,
+      7,
+      7
+     ],
+     "proper_running_style": [
+      2,
+      7,
+      7,
+      2
+     ],
+     "proper_ground": [
+      7,
+      1
+     ],
+     "skills": [
+      {
+       "id": 110601,
+       "level": 5
+      },
+      {
+       "id": 200331,
+       "level": 1
+      },
+      {
+       "id": 200362,
+       "level": 1
+      },
+      {
        "id": 200601,
        "level": 1
       },
@@ -17884,15 +17920,15 @@
    "card_id": 106101,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -17923,7 +17959,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -18138,15 +18174,15 @@
    "card_id": 106102,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -18177,7 +18213,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -18392,14 +18428,14 @@
    "card_id": 106201,
    "builds": {
     "pace": {
-     "speed": 1611,
-     "stamina": 614,
-     "pow": 1122,
-     "guts": 646,
-     "wiz": 1165,
+     "speed": 1517,
+     "stamina": 641,
+     "pow": 1112,
+     "guts": 654,
+     "wiz": 931,
      "proper_distance": [
       1,
-      8,
+      6,
       7,
       7
      ],
@@ -18411,39 +18447,27 @@
      ],
      "proper_ground": [
       7,
-      1
+      2
      ],
      "skills": [
       {
        "id": 100621,
-       "level": 3
+       "level": 4
       },
       {
        "id": 200262,
        "level": 1
       },
       {
-       "id": 200331,
+       "id": 200332,
        "level": 1
       },
       {
-       "id": 200352,
+       "id": 200462,
        "level": 1
       },
       {
-       "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200432,
-       "level": 1
-      },
-      {
-       "id": 200481,
-       "level": 1
-      },
-      {
-       "id": 200492,
+       "id": 200472,
        "level": 1
       },
       {
@@ -18451,7 +18475,23 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 200572,
+       "level": 1
+      },
+      {
+       "id": 201112,
+       "level": 1
+      },
+      {
+       "id": 201311,
+       "level": 1
+      },
+      {
+       "id": 201321,
+       "level": 1
+      },
+      {
+       "id": 201332,
        "level": 1
       },
       {
@@ -18459,19 +18499,35 @@
        "level": 1
       },
       {
-       "id": 201532,
-       "level": 1
-      },
-      {
        "id": 201591,
        "level": 1
       },
       {
-       "id": 201601,
+       "id": 201662,
        "level": 1
       },
       {
-       "id": 201662,
+       "id": 201702,
+       "level": 1
+      },
+      {
+       "id": 201902,
+       "level": 1
+      },
+      {
+       "id": 202372,
+       "level": 1
+      },
+      {
+       "id": 202431,
+       "level": 1
+      },
+      {
+       "id": 210071,
+       "level": 1
+      },
+      {
+       "id": 900011,
        "level": 1
       },
       {
@@ -18481,22 +18537,22 @@
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -18513,10 +18569,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -18545,16 +18597,16 @@
    "card_id": 106401,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -18563,7 +18615,7 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
@@ -18722,16 +18774,16 @@
    "card_id": 106501,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -18740,13 +18792,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 100651,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -18799,15 +18851,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -18823,7 +18875,7 @@
      "skills": [
       {
        "id": 100651,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -18838,7 +18890,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -18868,16 +18920,16 @@
      ]
     },
     "runaway": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -18886,13 +18938,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 100651,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -18956,15 +19008,15 @@
    "card_id": 106701,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -18995,7 +19047,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -19121,15 +19173,15 @@
    "card_id": 106702,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -19145,7 +19197,7 @@
      "skills": [
       {
        "id": 110671,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -19160,7 +19212,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -19286,11 +19338,11 @@
    "card_id": 106801,
    "builds": {
     "front": {
-     "speed": 1481,
-     "stamina": 700,
-     "pow": 933,
-     "guts": 674,
-     "wiz": 1180,
+     "speed": 1526,
+     "stamina": 862,
+     "pow": 1131,
+     "guts": 675,
+     "wiz": 1148,
      "proper_distance": [
       3,
       7,
@@ -19313,7 +19365,7 @@
        "level": 4
       },
       {
-       "id": 200331,
+       "id": 200332,
        "level": 1
       },
       {
@@ -19321,11 +19373,11 @@
        "level": 1
       },
       {
-       "id": 200531,
+       "id": 200452,
        "level": 1
       },
       {
-       "id": 201102,
+       "id": 200531,
        "level": 1
       },
       {
@@ -19333,7 +19385,15 @@
        "level": 1
       },
       {
+       "id": 201262,
+       "level": 1
+      },
+      {
        "id": 201271,
+       "level": 1
+      },
+      {
+       "id": 201282,
        "level": 1
       },
       {
@@ -19345,29 +19405,25 @@
        "level": 1
       },
       {
-       "id": 201662,
+       "id": 201611,
        "level": 1
       },
       {
        "id": 900201,
        "level": 1
-      },
-      {
-       "id": 910261,
-       "level": 1
       }
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -19398,7 +19454,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -19532,15 +19588,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -19571,7 +19627,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -19608,16 +19664,16 @@
    "card_id": 106901,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -19626,7 +19682,7 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
@@ -19889,15 +19945,15 @@
    "card_id": 107201,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -19913,7 +19969,7 @@
      "skills": [
       {
        "id": 100721,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -19928,7 +19984,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -19958,22 +20014,22 @@
      ]
     },
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -19982,7 +20038,7 @@
      "skills": [
       {
        "id": 100721,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -19990,10 +20046,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -20022,22 +20074,22 @@
    "card_id": 107401,
    "builds": {
     "late": {
-     "speed": 1603,
-     "stamina": 778,
-     "pow": 1206,
-     "guts": 624,
-     "wiz": 1089,
+     "speed": 1550,
+     "stamina": 619,
+     "pow": 1176,
+     "guts": 591,
+     "wiz": 1005,
      "proper_distance": [
-      2,
-      7,
+      1,
+      8,
       7,
       7
      ],
      "proper_running_style": [
-      1,
+      2,
       7,
       7,
-      5
+      2
      ],
      "proper_ground": [
       7,
@@ -20046,7 +20098,7 @@
      "skills": [
       {
        "id": 100741,
-       "level": 3
+       "level": 5
       },
       {
        "id": 200331,
@@ -20054,10 +20106,6 @@
       },
       {
        "id": 200362,
-       "level": 1
-      },
-      {
-       "id": 200492,
        "level": 1
       },
       {
@@ -20260,15 +20308,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -20284,7 +20332,7 @@
      "skills": [
       {
        "id": 100781,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -20299,7 +20347,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -20441,15 +20489,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -20480,7 +20528,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -20517,16 +20565,16 @@
    "card_id": 109801,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -20535,7 +20583,7 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
@@ -20706,16 +20754,16 @@
    "card_id": 109901,
    "builds": {
     "front": {
-     "speed": 1600,
-     "stamina": 712,
-     "pow": 1217,
-     "guts": 719,
-     "wiz": 1089,
+     "speed": 1602,
+     "stamina": 604,
+     "pow": 1204,
+     "guts": 680,
+     "wiz": 1057,
      "proper_distance": [
       6,
       7,
       7,
-      4
+      3
      ],
      "proper_running_style": [
       7,
@@ -20724,13 +20772,13 @@
       1
      ],
      "proper_ground": [
-      8,
+      7,
       7
      ],
      "skills": [
       {
        "id": 100991,
-       "level": 5
+       "level": 4
       },
       {
        "id": 200331,
@@ -20783,15 +20831,15 @@
      ]
     },
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -20807,7 +20855,7 @@
      "skills": [
       {
        "id": 100991,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -20822,7 +20870,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {
@@ -20859,15 +20907,15 @@
    "card_id": 110001,
    "builds": {
     "pace": {
-     "speed": 1604,
-     "stamina": 727,
-     "pow": 1161,
-     "guts": 591,
-     "wiz": 1261,
+     "speed": 1629,
+     "stamina": 722,
+     "pow": 1209,
+     "guts": 592,
+     "wiz": 1138,
      "proper_distance": [
       2,
-      8,
-      8,
+      7,
+      7,
       7
      ],
      "proper_running_style": [
@@ -20883,7 +20931,7 @@
      "skills": [
       {
        "id": 101001,
-       "level": 5
+       "level": 3
       },
       {
        "id": 200331,
@@ -20898,7 +20946,7 @@
        "level": 1
       },
       {
-       "id": 201312,
+       "id": 201311,
        "level": 1
       },
       {

@@ -517,7 +517,7 @@ and stays in the grid, flagged. Race-clustered uncertainty is left to the analys
 - `draft_now_v2_team.json` / `draft_then_v2_team.json`: the v1 draft companions with `value_basis: team`, seeds from
   600M / 690M.
 - Build resampling: `tools/build_roles.py --bootstrap-seed r` resamples the meta's training session groups with
-  replacement (builds are deduplicated, so this keeps a random subset of groups). `tools/make_bootstrap_configs.py`
+  replacement; a group drawn k times counts as k distinct clusters (copy-tagged fingerprints, so multiplicities are kept). `tools/make_bootstrap_configs.py`
   writes `configs/draft5v5/bootstrap/study_<meta>_bsNN.json` (r = 1..20; seeds Now from 1,000M and Then from 1,035M,
   1.5M apart): the base roster's roles with the resampled builds (a role the resample can't build keeps its base build;
   `bootstrap_kept_base_<meta>.json`), MAIN P1 only at 2,048 blocks. Each run folder gets the base run's

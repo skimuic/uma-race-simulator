@@ -10,23 +10,23 @@
 "training_records": 3090,
 "holdout_records": 965,
 "resources": {
-"distinct_builds": 330,
+"distinct_builds": 450,
 "stat_sum": {
 "q25": 5297,
-"q50": 5452,
+"q50": 5445,
 "q90": 5768
 },
 "skill_cost": {
-"q25": 3810,
-"q50": 4000,
-"q90": 4360
+"q25": 3830,
+"q50": 4010,
+"q90": 4430
 }
 },
 "ceilings": null,
 "summary": {
-"observed_joint_profile|directly_supported": 8,
-"observed_joint_profile|sparse": 15,
-"observed_joint_profile|very_sparse": 70,
+"observed_joint_profile|directly_supported": 11,
+"observed_joint_profile|sparse": 18,
+"observed_joint_profile|very_sparse": 64,
 "proxy_constrained_synthetic|imputed": 143
 },
 "roles": [
@@ -41,14 +41,14 @@
 "holdout_records": 7,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -124,13 +124,13 @@
 "outfit_id": 100101,
 "running_style": "late",
 "raw_runner_records": 14,
-"distinct_training_builds": 1,
+"distinct_training_builds": 2,
 "distinct_training_races": 7,
 "distinct_session_groups": 1,
 "holdout_records": 5,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 1,
+"pool_distinct_builds": 2,
 "source_build_fingerprint": "bbd65054054d632a",
 "source_card_id": 100101,
 "source_style": "late",
@@ -209,14 +209,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -292,21 +292,21 @@
 "outfit_id": 100102,
 "running_style": "late",
 "raw_runner_records": 102,
-"distinct_training_builds": 12,
+"distinct_training_builds": 15,
 "distinct_training_races": 82,
 "distinct_session_groups": 6,
 "holdout_records": 29,
 "support_classification": "directly_supported",
 "template_source": "card",
-"pool_distinct_builds": 12,
+"pool_distinct_builds": 15,
 "source_build_fingerprint": "7f8a29c925766c69",
 "source_card_id": 100102,
 "source_style": "late",
 "anchor_rank": [
 2,
-1.52176178,
+1.875825597,
 2,
-7
+8
 ],
 "missing_target_skills": [
 202452,
@@ -319,11 +319,12 @@
 200602,
 201112,
 201182,
+201661,
 202532,
 900161
 ],
 "nominal_stat_budget": 5797,
-"nominal_skill_budget": 2980,
+"nominal_skill_budget": 2820,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -362,7 +363,6 @@
 201591,
 201611,
 201651,
-201661,
 201702,
 202551,
 900591,
@@ -385,14 +385,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -474,47 +474,43 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 13,
-"source_build_fingerprint": "a7a9b4a20b03ebf6",
+"pool_distinct_builds": 17,
+"source_build_fingerprint": "27cf273e9bb9daa4",
 "source_card_id": 100102,
 "source_style": "late",
 "anchor_rank": [
 1,
-2.354526575,
-2,
-9
+3.072944906,
+0,
+5
 ],
 "missing_target_skills": [
-202531
+201382
 ],
 "added_skills": [
 120011
 ],
 "removed_skills": [
 110011,
-200012,
-201032,
-201072,
-201102,
-201112,
-202152,
-202401,
-210101,
+200511,
+201412,
+201651,
 900061,
+900191,
 100102111,
 100102211
 ],
-"nominal_stat_budget": 5730,
-"nominal_skill_budget": 2140,
+"nominal_stat_budget": 5409,
+"nominal_skill_budget": 2340,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
 "stats": {
-"speed": 1418,
-"stamina": 894,
-"pow": 1326,
-"guts": 953,
-"wiz": 1139
+"speed": 1497,
+"stamina": 788,
+"pow": 1182,
+"guts": 876,
+"wiz": 1066
 },
 "aptitudes": {
 "proper_distance": [
@@ -526,12 +522,12 @@
 "proper_running_style": [
 1,
 7,
-8,
+7,
 5
 ],
 "proper_ground": [
 7,
-2
+1
 ]
 },
 "skills": [
@@ -539,13 +535,13 @@
 200331,
 200362,
 200492,
-201382,
 201392,
 201591,
 201611,
-201661,
-202452,
+201702,
+202531,
 202551,
+210101,
 900591
 ],
 "legality_status": "proxy_constrained_synthetic",
@@ -559,57 +555,50 @@
 "outfit_id": 100201,
 "running_style": "front",
 "raw_runner_records": 111,
-"distinct_training_builds": 12,
+"distinct_training_builds": 16,
 "distinct_training_races": 83,
 "distinct_session_groups": 6,
 "holdout_records": 28,
 "support_classification": "directly_supported",
 "template_source": "card",
-"pool_distinct_builds": 12,
-"source_build_fingerprint": "36b18b1188980be2",
+"pool_distinct_builds": 16,
+"source_build_fingerprint": "d6b312b3754b2a01",
 "source_card_id": 100201,
 "source_style": "front",
 "anchor_rank": [
-2,
-1.31153444,
-2,
-10
+3,
+1.964513239,
+0,
+2
 ],
 "missing_target_skills": [
-200531,
-910681
+200532,
+200542,
+201601
 ],
 "added_skills": [],
 "removed_skills": [
-200012,
-200152,
-200332,
-200682,
-201052,
-201242,
-202462,
-210261,
-900041,
-910261
+200331,
+200382
 ],
-"nominal_stat_budget": 5734,
-"nominal_skill_budget": 2660,
+"nominal_stat_budget": 5455,
+"nominal_skill_budget": 2910,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1519,
-"stamina": 861,
-"pow": 1167,
-"guts": 965,
-"wiz": 1222
+"speed": 1503,
+"stamina": 771,
+"pow": 1077,
+"guts": 1050,
+"wiz": 1054
 },
 "aptitudes": {
 "proper_distance": [
 4,
 7,
-8,
-5
+7,
+3
 ],
 "proper_running_style": [
 7,
@@ -625,17 +614,17 @@
 "skills": [
 100021,
 200362,
-200452,
-200532,
-200542,
+200531,
+201112,
+201242,
 201262,
 201271,
-201601,
-201611,
 201661,
 202531,
 202551,
+210052,
 900201,
+910681,
 100201111
 ],
 "legality_status": "observed_joint_profile",
@@ -654,53 +643,46 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "card",
-"pool_distinct_builds": 12,
-"source_build_fingerprint": "36b18b1188980be2",
+"pool_distinct_builds": 16,
+"source_build_fingerprint": "d6b312b3754b2a01",
 "source_card_id": 100201,
 "source_style": "front",
 "anchor_rank": [
-2,
-1.31153444,
-2,
-10
+3,
+1.964513239,
+0,
+2
 ],
 "missing_target_skills": [
-200531,
-910681
+200532,
+200542,
+201601
 ],
 "added_skills": [
 202051
 ],
 "removed_skills": [
-200012,
-200152,
-200332,
-200682,
-201052,
-201242,
-202462,
-210261,
-900041,
-910261
+200331,
+200382
 ],
-"nominal_stat_budget": 5734,
-"nominal_skill_budget": 2860,
+"nominal_stat_budget": 5455,
+"nominal_skill_budget": 3110,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "front_derived",
 "stats": {
-"speed": 1519,
-"stamina": 861,
-"pow": 1167,
-"guts": 965,
-"wiz": 1222
+"speed": 1503,
+"stamina": 771,
+"pow": 1077,
+"guts": 1050,
+"wiz": 1054
 },
 "aptitudes": {
 "proper_distance": [
 4,
 7,
-8,
-5
+7,
+3
 ],
 "proper_running_style": [
 7,
@@ -716,18 +698,18 @@
 "skills": [
 100021,
 200362,
-200452,
-200532,
-200542,
+200531,
+201112,
+201242,
 201262,
 201271,
-201601,
-201611,
 201661,
 202051,
 202531,
 202551,
+210052,
 900201,
+910681,
 100201111
 ],
 "legality_status": "proxy_constrained_synthetic",
@@ -742,55 +724,54 @@
 "outfit_id": 100301,
 "running_style": "pace",
 "raw_runner_records": 155,
-"distinct_training_builds": 16,
+"distinct_training_builds": 23,
 "distinct_training_races": 106,
 "distinct_session_groups": 7,
 "holdout_records": 21,
 "support_classification": "directly_supported",
 "template_source": "card",
-"pool_distinct_builds": 16,
-"source_build_fingerprint": "c3bec83097461564",
+"pool_distinct_builds": 23,
+"source_build_fingerprint": "05667fe53d6bca58",
 "source_card_id": 100301,
 "source_style": "pace",
 "anchor_rank": [
 1,
-1.447178506,
-2,
-9
+2.179201681,
+0,
+8
 ],
 "missing_target_skills": [
-200462
+201702
 ],
 "added_skills": [],
 "removed_skills": [
-200012,
-200062,
-200192,
-200332,
+200142,
+200331,
+200432,
 200722,
-201032,
-201342,
-201352,
-900011
+201042,
+201322,
+201532,
+210111
 ],
-"nominal_stat_budget": 5615,
-"nominal_skill_budget": 3020,
+"nominal_stat_budget": 5340,
+"nominal_skill_budget": 3060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1504,
-"stamina": 904,
-"pow": 1127,
-"guts": 806,
-"wiz": 1274
+"speed": 1444,
+"stamina": 928,
+"pow": 1088,
+"guts": 858,
+"wiz": 1022
 },
 "aptitudes": {
 "proper_distance": [
 2,
-8,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
 4,
@@ -806,14 +787,14 @@
 "skills": [
 100031,
 200362,
+200462,
 200492,
 201102,
 201112,
 201312,
-201322,
 201591,
 201601,
-201702,
+201651,
 201902,
 202371,
 202531,
@@ -837,54 +818,53 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 16,
-"source_build_fingerprint": "c3bec83097461564",
+"pool_distinct_builds": 23,
+"source_build_fingerprint": "05667fe53d6bca58",
 "source_card_id": 100301,
 "source_style": "pace",
 "anchor_rank": [
 1,
-1.447178506,
-2,
-9
+2.179201681,
+0,
+8
 ],
 "missing_target_skills": [
-200462
+201702
 ],
 "added_skills": [
 110031
 ],
 "removed_skills": [
 100031,
-200012,
-200062,
-200192,
-200332,
+200142,
+200331,
+200432,
 200722,
-201032,
-201342,
-201352,
-900011,
+201042,
+201322,
+201532,
+210111,
 100301111,
 100301211
 ],
-"nominal_stat_budget": 5615,
-"nominal_skill_budget": 2500,
+"nominal_stat_budget": 5340,
+"nominal_skill_budget": 2540,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
 "stats": {
-"speed": 1504,
-"stamina": 904,
-"pow": 1127,
-"guts": 806,
-"wiz": 1274
+"speed": 1444,
+"stamina": 928,
+"pow": 1088,
+"guts": 858,
+"wiz": 1022
 },
 "aptitudes": {
 "proper_distance": [
 2,
-8,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
 4,
@@ -900,14 +880,14 @@
 "skills": [
 110031,
 200362,
+200462,
 200492,
 201102,
 201112,
 201312,
-201322,
 201591,
 201601,
-201702,
+201651,
 201902,
 202371,
 202531,
@@ -1015,53 +995,52 @@
 "outfit_id": 100402,
 "running_style": "front",
 "raw_runner_records": 66,
-"distinct_training_builds": 5,
+"distinct_training_builds": 9,
 "distinct_training_races": 36,
 "distinct_session_groups": 4,
 "holdout_records": 42,
 "support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 5,
-"source_build_fingerprint": "97b31ccd0b19ce4b",
+"pool_distinct_builds": 9,
+"source_build_fingerprint": "2c5950a2dc314089",
 "source_card_id": 100402,
 "source_style": "front",
 "anchor_rank": [
-3,
-3.996079821,
-3,
+2,
+3.207157426,
+0,
 5
 ],
 "missing_target_skills": [
-200152,
-201262,
-201272
+200432,
+202531
 ],
 "added_skills": [],
 "removed_skills": [
-200132,
-200252,
-200262,
-201111,
-201282
+200212,
+200721,
+201112,
+201252,
+100402111
 ],
-"nominal_stat_budget": 5497,
-"nominal_skill_budget": 3630,
+"nominal_stat_budget": 5827,
+"nominal_skill_budget": 3070,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1491,
-"stamina": 854,
-"pow": 1208,
-"guts": 773,
-"wiz": 1171
+"speed": 1500,
+"stamina": 958,
+"pow": 1212,
+"guts": 906,
+"wiz": 1251
 },
 "aptitudes": {
 "proper_distance": [
 6,
+8,
 7,
-7,
-6
+8
 ],
 "proper_running_style": [
 7,
@@ -1071,23 +1050,22 @@
 ],
 "proper_ground": [
 7,
-6
+4
 ]
 },
 "skills": [
 110041,
+200152,
 200331,
-200352,
 200362,
-200432,
 200531,
 200542,
 201101,
 201241,
-201251,
+201262,
+201272,
 201601,
 201661,
-202531,
 202551,
 210052,
 900201,
@@ -1385,51 +1363,53 @@
 "outfit_id": 100601,
 "running_style": "pace",
 "raw_runner_records": 55,
-"distinct_training_builds": 6,
+"distinct_training_builds": 8,
 "distinct_training_races": 41,
 "distinct_session_groups": 5,
 "holdout_records": 28,
 "support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 6,
-"source_build_fingerprint": "b0cf082fa86435a6",
+"pool_distinct_builds": 8,
+"source_build_fingerprint": "cc817aacc3424cef",
 "source_card_id": 100601,
 "source_style": "pace",
 "anchor_rank": [
 3,
-4.237221346,
-2,
-4
+1.95955243,
+1,
+6
 ],
 "missing_target_skills": [
-200012,
-201901,
+200362,
+201902,
 910151
 ],
 "added_skills": [],
 "removed_skills": [
-200432,
-200462,
+200154,
 200512,
-201661
+201611,
+210111,
+900011,
+910681
 ],
-"nominal_stat_budget": 5823,
-"nominal_skill_budget": 3570,
+"nominal_stat_budget": 5237,
+"nominal_skill_budget": 2910,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1470,
-"stamina": 679,
-"pow": 1306,
-"guts": 1102,
-"wiz": 1266
+"speed": 1521,
+"stamina": 792,
+"pow": 1087,
+"guts": 788,
+"wiz": 1049
 },
 "aptitudes": {
 "proper_distance": [
 3,
 7,
-7,
+8,
 6
 ],
 "proper_running_style": [
@@ -1445,8 +1425,7 @@
 },
 "skills": [
 100061,
-200331,
-200362,
+200012,
 200492,
 201102,
 201112,
@@ -1455,11 +1434,10 @@
 201532,
 201591,
 201601,
-201902,
+201901,
 202371,
 202531,
 202551,
-210261,
 100601111
 ],
 "legality_status": "observed_joint_profile",
@@ -1472,31 +1450,23 @@
 "outfit_id": 100601,
 "running_style": "late",
 "raw_runner_records": 19,
-"distinct_training_builds": 2,
+"distinct_training_builds": 3,
 "distinct_training_races": 13,
 "distinct_session_groups": 2,
 "holdout_records": 7,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 2,
+"pool_distinct_builds": 3,
 "source_build_fingerprint": "7c71b9d89ae65c32",
 "source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
-7,
-2.5,
-3,
+0,
+0.0,
+0,
 0
 ],
-"missing_target_skills": [
-200352,
-200591,
-200601,
-201101,
-201611,
-202432,
-202531
-],
+"missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5227,
@@ -1552,9 +1522,7 @@
 900591
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": [
-"anchor_lacks_target_skills"
-]
+"uncertainty_flags": []
 },
 {
 "meta": "now",
@@ -1729,41 +1697,32 @@
 "outfit_id": 100602,
 "running_style": "pace",
 "raw_runner_records": 49,
-"distinct_training_builds": 5,
+"distinct_training_builds": 7,
 "distinct_training_races": 35,
 "distinct_session_groups": 3,
 "holdout_records": 14,
 "support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 5,
+"pool_distinct_builds": 7,
 "source_build_fingerprint": "4761ce4846300c99",
 "source_card_id": 100602,
 "source_style": "pace",
 "anchor_rank": [
-2,
-4.500373894,
-2,
-10
+0,
+1.14619309,
+0,
+4
 ],
-"missing_target_skills": [
-201182,
-900011
-],
+"missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [
-200152,
-200462,
 200511,
-201102,
-201322,
-201332,
-201532,
 202032,
 210022,
 210101
 ],
 "nominal_stat_budget": 5915,
-"nominal_skill_budget": 3110,
+"nominal_skill_budget": 3830,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -1794,13 +1753,19 @@
 },
 "skills": [
 110061,
+200152,
 200331,
 200362,
 200432,
+200462,
 200492,
+201102,
 201112,
 201312,
+201322,
+201332,
 201352,
+201532,
 201571,
 201591,
 201601,
@@ -1811,9 +1776,7 @@
 202551
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": [
-"anchor_lacks_target_skills"
-]
+"uncertainty_flags": []
 },
 {
 "meta": "now",
@@ -2001,14 +1964,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -2090,61 +2053,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100071
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -2155,7 +2115,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -2258,14 +2217,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -2347,61 +2306,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110071
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -2412,7 +2368,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -2519,14 +2474,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -2700,14 +2655,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -2783,33 +2738,27 @@
 "outfit_id": 100802,
 "running_style": "late",
 "raw_runner_records": 32,
-"distinct_training_builds": 3,
+"distinct_training_builds": 5,
 "distinct_training_races": 20,
 "distinct_session_groups": 3,
 "holdout_records": 0,
-"support_classification": "very_sparse",
+"support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 3,
+"pool_distinct_builds": 5,
 "source_build_fingerprint": "92e5a0020f4900fc",
 "source_card_id": 100802,
 "source_style": "late",
 "anchor_rank": [
 0,
-1.240335544,
-4,
-5
+0.0,
+0,
+0
 ],
 "missing_target_skills": [],
 "added_skills": [],
-"removed_skills": [
-200592,
-200601,
-201112,
-201382,
-201651
-],
+"removed_skills": [],
 "nominal_stat_budget": 5490,
-"nominal_skill_budget": 2930,
+"nominal_skill_budget": 3860,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -2842,10 +2791,15 @@
 110081,
 200331,
 200362,
+200592,
+200601,
 201042,
 201102,
+201112,
+201382,
 201591,
 201611,
+201651,
 201661,
 202152,
 202531,
@@ -2950,14 +2904,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -3033,21 +2987,21 @@
 "outfit_id": 100902,
 "running_style": "front",
 "raw_runner_records": 57,
-"distinct_training_builds": 8,
+"distinct_training_builds": 9,
 "distinct_training_races": 50,
 "distinct_session_groups": 4,
 "holdout_records": 22,
 "support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 8,
+"pool_distinct_builds": 9,
 "source_build_fingerprint": "7c96353ec8e499b6",
 "source_card_id": 100902,
 "source_style": "front",
 "anchor_rank": [
 2,
-1.803178568,
+2.261328815,
 0,
-3
+5
 ],
 "missing_target_skills": [
 200432,
@@ -3055,12 +3009,14 @@
 ],
 "added_skills": [],
 "removed_skills": [
+200532,
 201112,
+201242,
 201522,
 202532
 ],
 "nominal_stat_budget": 5576,
-"nominal_skill_budget": 3460,
+"nominal_skill_budget": 3210,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -3094,9 +3050,7 @@
 200331,
 200362,
 200452,
-200532,
 200542,
-201242,
 201252,
 201262,
 201271,
@@ -3124,14 +3078,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -3287,21 +3241,21 @@
 "outfit_id": 101002,
 "running_style": "pace",
 "raw_runner_records": 61,
-"distinct_training_builds": 7,
+"distinct_training_builds": 9,
 "distinct_training_races": 48,
 "distinct_session_groups": 5,
 "holdout_records": 14,
 "support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 7,
+"pool_distinct_builds": 9,
 "source_build_fingerprint": "b6ce4cc19a4c59eb",
 "source_card_id": 101002,
 "source_style": "pace",
 "anchor_rank": [
 0,
-3.648911447,
+4.919654498,
 1,
-10
+7
 ],
 "missing_target_skills": [],
 "added_skills": [],
@@ -3310,15 +3264,12 @@
 200332,
 200432,
 201032,
-201041,
 201052,
-201532,
-201601,
 201661,
 900041
 ],
 "nominal_stat_budget": 5507,
-"nominal_skill_budget": 2640,
+"nominal_skill_budget": 3060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -3351,10 +3302,13 @@
 110101,
 200362,
 200492,
+201041,
 201112,
 201312,
 201322,
+201532,
 201591,
+201601,
 202371,
 202531,
 202551,
@@ -3375,14 +3329,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -3458,38 +3412,30 @@
 "outfit_id": 101101,
 "running_style": "late",
 "raw_runner_records": 26,
-"distinct_training_builds": 3,
+"distinct_training_builds": 4,
 "distinct_training_races": 20,
 "distinct_session_groups": 3,
 "holdout_records": 14,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 3,
+"pool_distinct_builds": 4,
 "source_build_fingerprint": "846754c6bcf678ed",
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
 2,
-0.140728477,
+0.5,
 0,
-7
+0
 ],
 "missing_target_skills": [
 202122,
 101101211
 ],
 "added_skills": [],
-"removed_skills": [
-200601,
-200612,
-201032,
-201112,
-201611,
-201651,
-900591
-],
+"removed_skills": [],
 "nominal_stat_budget": 5287,
-"nominal_skill_budget": 2820,
+"nominal_skill_budget": 4020,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -3523,13 +3469,20 @@
 200362,
 200492,
 200511,
+200601,
+200612,
+201032,
+201112,
 201591,
+201611,
+201651,
 201661,
 201702,
 202531,
 202551,
 210261,
 900271,
+900591,
 101101111
 ],
 "legality_status": "observed_joint_profile",
@@ -3548,14 +3501,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -3637,15 +3590,15 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 3,
+"pool_distinct_builds": 4,
 "source_build_fingerprint": "846754c6bcf678ed",
 "source_card_id": 101101,
 "source_style": "late",
 "anchor_rank": [
 2,
-0.140728477,
+0.5,
 0,
-7
+0
 ],
 "missing_target_skills": [
 202122,
@@ -3656,17 +3609,10 @@
 ],
 "removed_skills": [
 100111,
-200601,
-200612,
-201032,
-201112,
-201611,
-201651,
-900591,
 101101111
 ],
 "nominal_stat_budget": 5287,
-"nominal_skill_budget": 2500,
+"nominal_skill_budget": 3700,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -3700,13 +3646,20 @@
 200362,
 200492,
 200511,
+200601,
+200612,
+201032,
+201112,
 201591,
+201611,
+201651,
 201661,
 201702,
 202531,
 202551,
 210261,
-900271
+900271,
+900591
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
@@ -3725,14 +3678,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -3895,59 +3848,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100131
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -3958,18 +3912,20 @@
 "skills": [
 100131,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -4063,59 +4019,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 110131
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -4126,18 +4083,20 @@
 "skills": [
 110131,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -4250,59 +4209,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 120131
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -4313,18 +4273,20 @@
 "skills": [
 120131,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -4410,52 +4372,43 @@
 "outfit_id": 101401,
 "running_style": "pace",
 "raw_runner_records": 31,
-"distinct_training_builds": 2,
+"distinct_training_builds": 4,
 "distinct_training_races": 15,
 "distinct_session_groups": 2,
 "holdout_records": 7,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 2,
-"source_build_fingerprint": "0115e274c756a6d7",
+"pool_distinct_builds": 4,
+"source_build_fingerprint": "0eda7bdbe0eb3f69",
 "source_card_id": 101401,
 "source_style": "pace",
 "anchor_rank": [
-8,
-2.5,
+0,
+0.0,
 0,
 0
 ],
-"missing_target_skills": [
-200012,
-200682,
-201031,
-201041,
-201052,
-201311,
-201321,
-201901
-],
+"missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [],
-"nominal_stat_budget": 5534,
-"nominal_skill_budget": 4150,
+"nominal_stat_budget": 5776,
+"nominal_skill_budget": 3960,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1284,
-"stamina": 716,
-"pow": 1134,
-"guts": 1176,
-"wiz": 1224
+"speed": 1365,
+"stamina": 883,
+"pow": 1306,
+"guts": 927,
+"wiz": 1295
 },
 "aptitudes": {
 "proper_distance": [
 2,
 7,
 7,
-8
+6
 ],
 "proper_running_style": [
 3,
@@ -4470,35 +4423,27 @@
 },
 "skills": [
 100141,
-200132,
-200142,
-200152,
-200162,
+200012,
 200362,
 200462,
 200492,
-200511,
-200582,
-200722,
+200682,
+201031,
+201041,
+201052,
 201102,
-201112,
-201312,
-201332,
-201532,
+201311,
+201321,
 201591,
-201601,
 201661,
-202032,
+201901,
 202371,
 202531,
 202551,
-900061,
-910681
+900061
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": [
-"anchor_lacks_target_skills"
-]
+"uncertainty_flags": []
 },
 {
 "meta": "now",
@@ -4511,32 +4456,17 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 2,
-"source_build_fingerprint": "7fa34f1d8156e8cc",
+"pool_distinct_builds": 4,
+"source_build_fingerprint": "c39a6ef467351785",
 "source_card_id": 101402,
 "source_style": "late",
 "anchor_rank": [
-14,
-2.5,
+0,
+0.0,
 0,
 0
 ],
-"missing_target_skills": [
-200331,
-200362,
-200382,
-200492,
-201042,
-201072,
-201382,
-201392,
-201641,
-202401,
-202472,
-202551,
-900061,
-900591
-],
+"missing_target_skills": [],
 "added_skills": [
 100141
 ],
@@ -4544,59 +4474,58 @@
 110141,
 101402211
 ],
-"nominal_stat_budget": 5609,
-"nominal_skill_budget": 3580,
+"nominal_stat_budget": 5098,
+"nominal_skill_budget": 3260,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
 "stats": {
-"speed": 1431,
-"stamina": 605,
-"pow": 1066,
-"guts": 1256,
-"wiz": 1251
+"speed": 1508,
+"stamina": 632,
+"pow": 1256,
+"guts": 722,
+"wiz": 980
 },
 "aptitudes": {
 "proper_distance": [
 2,
-7,
+8,
 7,
 6
 ],
 "proper_running_style": [
 3,
 7,
-8,
+7,
 5
 ],
 "proper_ground": [
-8,
+7,
 7
 ]
 },
 "skills": [
 100141,
-200012,
-200152,
-200462,
-200511,
-200592,
+200331,
+200362,
+200382,
+200492,
 200601,
-201102,
-201383,
-201391,
-201412,
+201042,
+201072,
+201382,
+201392,
 201591,
-201702,
-202082,
-202531,
-210261,
-900271
+201641,
+202401,
+202472,
+202551,
+900061,
+900591
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile",
-"anchor_lacks_target_skills"
+"synthetic_joint_profile"
 ]
 },
 {
@@ -4610,145 +4539,34 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 2,
-"source_build_fingerprint": "0115e274c756a6d7",
+"pool_distinct_builds": 4,
+"source_build_fingerprint": "0eda7bdbe0eb3f69",
 "source_card_id": 101401,
 "source_style": "pace",
 "anchor_rank": [
-8,
-2.5,
+0,
+0.0,
 0,
 0
 ],
-"missing_target_skills": [
-200012,
-200682,
-201031,
-201041,
-201052,
-201311,
-201321,
-201901
-],
+"missing_target_skills": [],
 "added_skills": [
 110141
 ],
 "removed_skills": [
 100141
 ],
-"nominal_stat_budget": 5534,
-"nominal_skill_budget": 4150,
+"nominal_stat_budget": 5776,
+"nominal_skill_budget": 3960,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
 "stats": {
-"speed": 1284,
-"stamina": 716,
-"pow": 1134,
-"guts": 1176,
-"wiz": 1224
-},
-"aptitudes": {
-"proper_distance": [
-2,
-7,
-7,
-8
-],
-"proper_running_style": [
-3,
-7,
-7,
-5
-],
-"proper_ground": [
-7,
-7
-]
-},
-"skills": [
-110141,
-200132,
-200142,
-200152,
-200162,
-200362,
-200462,
-200492,
-200511,
-200582,
-200722,
-201102,
-201112,
-201312,
-201332,
-201532,
-201591,
-201601,
-201661,
-202032,
-202371,
-202531,
-202551,
-900061,
-910681
-],
-"legality_status": "proxy_constrained_synthetic",
-"uncertainty_flags": [
-"synthetic_joint_profile",
-"anchor_lacks_target_skills"
-]
-},
-{
-"meta": "now",
-"outfit_id": 101402,
-"running_style": "late",
-"raw_runner_records": 31,
-"distinct_training_builds": 2,
-"distinct_training_races": 15,
-"distinct_session_groups": 2,
-"holdout_records": 0,
-"support_classification": "very_sparse",
-"template_source": "card",
-"pool_distinct_builds": 2,
-"source_build_fingerprint": "7fa34f1d8156e8cc",
-"source_card_id": 101402,
-"source_style": "late",
-"anchor_rank": [
-14,
-2.5,
-0,
-0
-],
-"missing_target_skills": [
-200331,
-200362,
-200382,
-200492,
-201042,
-201072,
-201382,
-201392,
-201641,
-202401,
-202472,
-202551,
-900061,
-900591
-],
-"added_skills": [],
-"removed_skills": [],
-"nominal_stat_budget": 5609,
-"nominal_skill_budget": 3940,
-"skills_without_cost": [],
-"unknown_to_engine": [],
-"imputation_method": "direct",
-"stats": {
-"speed": 1431,
-"stamina": 605,
-"pow": 1066,
-"guts": 1256,
-"wiz": 1251
+"speed": 1365,
+"stamina": 883,
+"pow": 1306,
+"guts": 927,
+"wiz": 1295
 },
 "aptitudes": {
 "proper_distance": [
@@ -4760,114 +4578,192 @@
 "proper_running_style": [
 3,
 7,
-8,
+7,
 5
 ],
 "proper_ground": [
-8,
+7,
 7
 ]
 },
 "skills": [
 110141,
 200012,
-200152,
+200362,
 200462,
-200511,
-200592,
-200601,
+200492,
+200682,
+201031,
+201041,
+201052,
 201102,
-201383,
-201391,
-201412,
+201311,
+201321,
 201591,
-201702,
-202082,
+201661,
+201901,
+202371,
 202531,
-210261,
-900271,
+202551,
+900061
+],
+"legality_status": "proxy_constrained_synthetic",
+"uncertainty_flags": [
+"synthetic_joint_profile"
+]
+},
+{
+"meta": "now",
+"outfit_id": 101402,
+"running_style": "late",
+"raw_runner_records": 31,
+"distinct_training_builds": 4,
+"distinct_training_races": 15,
+"distinct_session_groups": 2,
+"holdout_records": 0,
+"support_classification": "very_sparse",
+"template_source": "card",
+"pool_distinct_builds": 4,
+"source_build_fingerprint": "c39a6ef467351785",
+"source_card_id": 101402,
+"source_style": "late",
+"anchor_rank": [
+0,
+0.0,
+0,
+0
+],
+"missing_target_skills": [],
+"added_skills": [],
+"removed_skills": [],
+"nominal_stat_budget": 5098,
+"nominal_skill_budget": 3620,
+"skills_without_cost": [],
+"unknown_to_engine": [],
+"imputation_method": "direct",
+"stats": {
+"speed": 1508,
+"stamina": 632,
+"pow": 1256,
+"guts": 722,
+"wiz": 980
+},
+"aptitudes": {
+"proper_distance": [
+2,
+8,
+7,
+6
+],
+"proper_running_style": [
+3,
+7,
+7,
+5
+],
+"proper_ground": [
+7,
+7
+]
+},
+"skills": [
+110141,
+200331,
+200362,
+200382,
+200492,
+200601,
+201042,
+201072,
+201382,
+201392,
+201591,
+201641,
+202401,
+202472,
+202551,
+900061,
+900591,
 101402211
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": [
-"anchor_lacks_target_skills"
-]
+"uncertainty_flags": []
 },
 {
 "meta": "now",
 "outfit_id": 101501,
 "running_style": "pace",
 "raw_runner_records": 56,
-"distinct_training_builds": 5,
+"distinct_training_builds": 8,
 "distinct_training_races": 35,
 "distinct_session_groups": 4,
 "holdout_records": 7,
 "support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 5,
-"source_build_fingerprint": "9c41dcfeb7c58714",
+"pool_distinct_builds": 8,
+"source_build_fingerprint": "5139047445f0a627",
 "source_card_id": 101501,
 "source_style": "pace",
 "anchor_rank": [
-1,
-1.933052828,
-1,
-7
+3,
+1.597420121,
+2,
+5
 ],
 "missing_target_skills": [
-202531
+200511,
+201532,
+202371
 ],
 "added_skills": [],
 "removed_skills": [
-200154,
-200332,
-200492,
-201101,
-201332,
-201611,
-202092
+200382,
+201322,
+202472,
+202552,
+900591
 ],
-"nominal_stat_budget": 5407,
-"nominal_skill_budget": 2830,
+"nominal_stat_budget": 5461,
+"nominal_skill_budget": 2760,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1411,
-"stamina": 867,
-"pow": 1247,
-"guts": 740,
-"wiz": 1142
+"speed": 1439,
+"stamina": 828,
+"pow": 1212,
+"guts": 971,
+"wiz": 1011
 },
 "aptitudes": {
 "proper_distance": [
 1,
-7,
+5,
 7,
 7
 ],
 "proper_running_style": [
-5,
+6,
 7,
 7,
 1
 ],
 "proper_ground": [
-7,
+8,
 3
 ]
 },
 "skills": [
 100151,
+200331,
 200362,
-200511,
-201311,
-201532,
+200492,
 201591,
+201661,
 201702,
-201902,
-202371,
-202551,
+201901,
+202531,
+910681,
 101501111,
 101501211
 ],
@@ -5210,13 +5106,13 @@
 "outfit_id": 101601,
 "running_style": "late",
 "raw_runner_records": 21,
-"distinct_training_builds": 1,
+"distinct_training_builds": 3,
 "distinct_training_races": 7,
 "distinct_session_groups": 1,
 "holdout_records": 7,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 1,
+"pool_distinct_builds": 3,
 "source_build_fingerprint": "78a530bcbeee37fb",
 "source_card_id": 101601,
 "source_style": "late",
@@ -5382,7 +5278,7 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 1,
+"pool_distinct_builds": 3,
 "source_build_fingerprint": "78a530bcbeee37fb",
 "source_card_id": 101601,
 "source_style": "late",
@@ -5462,59 +5358,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100171
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -5525,18 +5422,20 @@
 "skills": [
 100171,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -5550,14 +5449,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -5633,27 +5532,30 @@
 "outfit_id": 101701,
 "running_style": "late",
 "raw_runner_records": 70,
-"distinct_training_builds": 7,
+"distinct_training_builds": 10,
 "distinct_training_races": 49,
 "distinct_session_groups": 5,
 "holdout_records": 21,
-"support_classification": "sparse",
+"support_classification": "directly_supported",
 "template_source": "card",
-"pool_distinct_builds": 7,
+"pool_distinct_builds": 10,
 "source_build_fingerprint": "7327504f87605c1a",
 "source_card_id": 101701,
 "source_style": "late",
 "anchor_rank": [
+1,
+2.322472482,
 0,
-1.343264757,
-0,
-8
+9
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+900271
+],
 "added_skills": [],
 "removed_skills": [
 200461,
 201112,
+201392,
 201412,
 202092,
 202172,
@@ -5662,7 +5564,7 @@
 900061
 ],
 "nominal_stat_budget": 5654,
-"nominal_skill_budget": 2980,
+"nominal_skill_budget": 2850,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -5696,7 +5598,6 @@
 200362,
 200601,
 201382,
-201392,
 201591,
 201611,
 201661,
@@ -5709,7 +5610,9 @@
 101701211
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": []
+"uncertainty_flags": [
+"anchor_lacks_target_skills"
+]
 },
 {
 "meta": "now",
@@ -5722,59 +5625,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 110171
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -5785,18 +5689,20 @@
 "skills": [
 110171,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -5810,14 +5716,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -5899,17 +5805,19 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 7,
+"pool_distinct_builds": 10,
 "source_build_fingerprint": "7327504f87605c1a",
 "source_card_id": 101701,
 "source_style": "late",
 "anchor_rank": [
+1,
+2.322472482,
 0,
-1.343264757,
-0,
-8
+9
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+900271
+],
 "added_skills": [
 110171
 ],
@@ -5917,6 +5825,7 @@
 100171,
 200461,
 201112,
+201392,
 201412,
 202092,
 202172,
@@ -5927,7 +5836,7 @@
 101701211
 ],
 "nominal_stat_budget": 5654,
-"nominal_skill_budget": 2300,
+"nominal_skill_budget": 2170,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -5961,7 +5870,6 @@
 200362,
 200601,
 201382,
-201392,
 201591,
 201611,
 201661,
@@ -5973,7 +5881,8 @@
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -6069,61 +5978,58 @@
 "holdout_records": 7,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100181
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -6134,7 +6040,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -6242,61 +6147,58 @@
 "holdout_records": 7,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110181
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -6307,7 +6209,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -6411,50 +6312,52 @@
 "outfit_id": 101901,
 "running_style": "late",
 "raw_runner_records": 64,
-"distinct_training_builds": 6,
+"distinct_training_builds": 9,
 "distinct_training_races": 42,
 "distinct_session_groups": 4,
 "holdout_records": 7,
 "support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 6,
-"source_build_fingerprint": "47e5040194ce3d90",
+"pool_distinct_builds": 9,
+"source_build_fingerprint": "c770e4d1ce1a2953",
 "source_card_id": 101901,
 "source_style": "late",
 "anchor_rank": [
-2,
-2.68572778,
+0,
+1.332672536,
 1,
-3
+8
 ],
-"missing_target_skills": [
-201392,
-201611
-],
+"missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [
-202082,
-202472,
-900061
+200461,
+200702,
+201031,
+201041,
+201112,
+202322,
+202332,
+101901211
 ],
-"nominal_stat_budget": 5774,
-"nominal_skill_budget": 3280,
+"nominal_stat_budget": 5441,
+"nominal_skill_budget": 2660,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1501,
-"stamina": 713,
-"pow": 1255,
-"guts": 1056,
-"wiz": 1249
+"speed": 1439,
+"stamina": 911,
+"pow": 1266,
+"guts": 586,
+"wiz": 1239
 },
 "aptitudes": {
 "proper_distance": [
 2,
+8,
 7,
-7,
-4
+1
 ],
 "proper_running_style": [
 1,
@@ -6473,22 +6376,16 @@
 200362,
 200492,
 200511,
-201032,
-201102,
 201382,
-201661,
-201702,
-202452,
+201392,
+201611,
 202531,
 202551,
-210111,
 900591,
 101901111
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": [
-"anchor_lacks_target_skills"
-]
+"uncertainty_flags": []
 },
 {
 "meta": "now",
@@ -6814,49 +6711,54 @@
 "outfit_id": 102001,
 "running_style": "front",
 "raw_runner_records": 160,
-"distinct_training_builds": 19,
+"distinct_training_builds": 24,
 "distinct_training_races": 126,
 "distinct_session_groups": 7,
 "holdout_records": 48,
 "support_classification": "directly_supported",
 "template_source": "card",
-"pool_distinct_builds": 19,
-"source_build_fingerprint": "fe314063e0663e87",
+"pool_distinct_builds": 24,
+"source_build_fingerprint": "79ba6a02ad79c3da",
 "source_card_id": 102001,
 "source_style": "front",
 "anchor_rank": [
 1,
-1.132615306,
-0,
-5
+1.962233569,
+1,
+10
 ],
 "missing_target_skills": [
-200362
+200531
 ],
 "added_skills": [],
 "removed_skills": [
-200331,
-200511,
-201032,
-201241,
-201251
+200032,
+200152,
+200332,
+200382,
+200452,
+200532,
+201101,
+201111,
+201242,
+201651
 ],
-"nominal_stat_budget": 5513,
-"nominal_skill_budget": 2530,
+"nominal_stat_budget": 5376,
+"nominal_skill_budget": 2660,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1451,
-"stamina": 990,
-"pow": 1141,
-"guts": 719,
-"wiz": 1212
+"speed": 1401,
+"stamina": 713,
+"pow": 1255,
+"guts": 798,
+"wiz": 1209
 },
 "aptitudes": {
 "proper_distance": [
 1,
-7,
+5,
 7,
 7
 ],
@@ -6873,8 +6775,8 @@
 },
 "skills": [
 100201,
+200362,
 200432,
-200531,
 201271,
 201522,
 201601,
@@ -6882,6 +6784,7 @@
 201661,
 202531,
 202551,
+910261,
 910681,
 102001211
 ],
@@ -6901,14 +6804,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -7155,14 +7058,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -7322,21 +7225,18 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 8,
+"pool_distinct_builds": 15,
 "source_build_fingerprint": "b02e968ddc53d112",
 "source_card_id": 102102,
 "source_style": "pace",
 "anchor_rank": [
-4,
-2.787416565,
 1,
-3
+1.602831064,
+1,
+5
 ],
 "missing_target_skills": [
-200492,
-201661,
-201702,
-202531
+201661
 ],
 "added_skills": [
 100211
@@ -7345,12 +7245,14 @@
 110211,
 200011,
 200352,
+200432,
 200511,
+201112,
 102102111,
 102102211
 ],
 "nominal_stat_budget": 5416,
-"nominal_skill_budget": 2830,
+"nominal_skill_budget": 2590,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
@@ -7384,9 +7286,7 @@
 200152,
 200331,
 200362,
-200432,
 201102,
-201112,
 201312,
 201322,
 201532,
@@ -7409,48 +7309,53 @@
 "outfit_id": 102101,
 "running_style": "late",
 "raw_runner_records": 120,
-"distinct_training_builds": 13,
+"distinct_training_builds": 18,
 "distinct_training_races": 85,
 "distinct_session_groups": 7,
 "holdout_records": 28,
 "support_classification": "directly_supported",
 "template_source": "card",
-"pool_distinct_builds": 13,
-"source_build_fingerprint": "00750f2946be2297",
+"pool_distinct_builds": 18,
+"source_build_fingerprint": "dec6f19213282c6b",
 "source_card_id": 102101,
 "source_style": "late",
 "anchor_rank": [
-0,
-4.882462424,
 1,
-6
+2.577934,
+2,
+9
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+201661
+],
 "added_skills": [],
 "removed_skills": [
-200382,
-201101,
-201112,
-202531,
-210111,
-900271
+200012,
+200352,
+200432,
+201601,
+202152,
+202161,
+202452,
+210101,
+900061
 ],
-"nominal_stat_budget": 5217,
-"nominal_skill_budget": 2890,
+"nominal_stat_budget": 5460,
+"nominal_skill_budget": 3000,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1358,
-"stamina": 719,
-"pow": 1078,
-"guts": 998,
-"wiz": 1064
+"speed": 1464,
+"stamina": 832,
+"pow": 1224,
+"guts": 664,
+"wiz": 1276
 },
 "aptitudes": {
 "proper_distance": [
 1,
-8,
+5,
 7,
 7
 ],
@@ -7462,18 +7367,19 @@
 ],
 "proper_ground": [
 7,
-3
+5
 ]
 },
 "skills": [
 100211,
 200331,
 200362,
+200462,
 200492,
 200601,
+201112,
 201382,
 201591,
-201661,
 201702,
 202551,
 900591,
@@ -7481,7 +7387,9 @@
 102101211
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": []
+"uncertainty_flags": [
+"anchor_lacks_target_skills"
+]
 },
 {
 "meta": "now",
@@ -7580,36 +7488,35 @@
 "outfit_id": 102102,
 "running_style": "pace",
 "raw_runner_records": 103,
-"distinct_training_builds": 8,
+"distinct_training_builds": 15,
 "distinct_training_races": 55,
 "distinct_session_groups": 5,
 "holdout_records": 21,
-"support_classification": "sparse",
+"support_classification": "directly_supported",
 "template_source": "card",
-"pool_distinct_builds": 8,
+"pool_distinct_builds": 15,
 "source_build_fingerprint": "b02e968ddc53d112",
 "source_card_id": 102102,
 "source_style": "pace",
 "anchor_rank": [
-4,
-2.787416565,
 1,
-3
+1.602831064,
+1,
+5
 ],
 "missing_target_skills": [
-200492,
-201661,
-201702,
-202531
+201661
 ],
 "added_skills": [],
 "removed_skills": [
 200011,
 200352,
-200511
+200432,
+200511,
+201112
 ],
 "nominal_stat_budget": 5416,
-"nominal_skill_budget": 3490,
+"nominal_skill_budget": 3250,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -7643,9 +7550,7 @@
 200152,
 200331,
 200362,
-200432,
 201102,
-201112,
 201312,
 201322,
 201532,
@@ -7675,47 +7580,52 @@
 "holdout_records": 7,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 13,
-"source_build_fingerprint": "00750f2946be2297",
+"pool_distinct_builds": 18,
+"source_build_fingerprint": "dec6f19213282c6b",
 "source_card_id": 102101,
 "source_style": "late",
 "anchor_rank": [
-0,
-4.882462424,
 1,
-6
+2.577934,
+2,
+9
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+201661
+],
 "added_skills": [
 110211
 ],
 "removed_skills": [
 100211,
-200382,
-201101,
-201112,
-202531,
-210111,
-900271,
+200012,
+200352,
+200432,
+201601,
+202152,
+202161,
+202452,
+210101,
+900061,
 102101111,
 102101211
 ],
-"nominal_stat_budget": 5217,
-"nominal_skill_budget": 2250,
+"nominal_stat_budget": 5460,
+"nominal_skill_budget": 2360,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
 "stats": {
-"speed": 1358,
-"stamina": 719,
-"pow": 1078,
-"guts": 998,
-"wiz": 1064
+"speed": 1464,
+"stamina": 832,
+"pow": 1224,
+"guts": 664,
+"wiz": 1276
 },
 "aptitudes": {
 "proper_distance": [
 1,
-8,
+5,
 7,
 7
 ],
@@ -7727,25 +7637,27 @@
 ],
 "proper_ground": [
 7,
-3
+5
 ]
 },
 "skills": [
 110211,
 200331,
 200362,
+200462,
 200492,
 200601,
+201112,
 201382,
 201591,
-201661,
 201702,
 202551,
 900591
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -7850,54 +7762,47 @@
 "outfit_id": 102201,
 "running_style": "pace",
 "raw_runner_records": 42,
-"distinct_training_builds": 4,
+"distinct_training_builds": 6,
 "distinct_training_races": 28,
 "distinct_session_groups": 3,
 "holdout_records": 7,
-"support_classification": "very_sparse",
+"support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 4,
-"source_build_fingerprint": "e4a0d770eb501c97",
+"pool_distinct_builds": 6,
+"source_build_fingerprint": "4064c399f6503b07",
 "source_card_id": 102201,
 "source_style": "pace",
 "anchor_rank": [
-5,
-2.304100957,
-1,
-4
+3,
+0.0,
+0,
+0
 ],
 "missing_target_skills": [
-200721,
-201101,
-201111,
-201902,
-910261
+201312,
+201332,
+102201211
 ],
 "added_skills": [],
-"removed_skills": [
-200432,
-201042,
-201352,
-900591
-],
-"nominal_stat_budget": 5452,
-"nominal_skill_budget": 3700,
+"removed_skills": [],
+"nominal_stat_budget": 5536,
+"nominal_skill_budget": 4730,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1440,
-"stamina": 751,
-"pow": 1267,
-"guts": 793,
-"wiz": 1201
+"speed": 1501,
+"stamina": 776,
+"pow": 1291,
+"guts": 866,
+"wiz": 1102
 },
 "aptitudes": {
 "proper_distance": [
 2,
 7,
 7,
-5
+8
 ],
 "proper_running_style": [
 4,
@@ -7916,22 +7821,24 @@
 200362,
 200462,
 200492,
-201072,
-201102,
-201112,
-201312,
-201332,
+200721,
+201101,
+201111,
+201311,
+201321,
+201342,
 201532,
 201591,
 201601,
-201611,
 201661,
-201901,
+201902,
+202161,
 202371,
 202531,
 202551,
+910261,
 910671,
-102201211
+102201111
 ],
 "legality_status": "observed_joint_profile",
 "uncertainty_flags": [
@@ -7943,36 +7850,30 @@
 "outfit_id": 102202,
 "running_style": "pace",
 "raw_runner_records": 28,
-"distinct_training_builds": 3,
+"distinct_training_builds": 4,
 "distinct_training_races": 21,
 "distinct_session_groups": 3,
 "holdout_records": 0,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 3,
+"pool_distinct_builds": 4,
 "source_build_fingerprint": "c806b08df31a8ff6",
 "source_card_id": 102202,
 "source_style": "pace",
 "anchor_rank": [
 2,
-0.961971362,
+0.82521645,
 2,
-5
+0
 ],
 "missing_target_skills": [
 200492,
 201072
 ],
 "added_skills": [],
-"removed_skills": [
-200331,
-200512,
-201611,
-201651,
-900041
-],
+"removed_skills": [],
 "nominal_stat_budget": 5542,
-"nominal_skill_budget": 3300,
+"nominal_skill_budget": 4290,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -8003,18 +7904,23 @@
 },
 "skills": [
 110221,
+200331,
 200362,
 200462,
+200512,
 200682,
 201032,
 201042,
 201312,
 201322,
 201591,
+201611,
+201651,
 202371,
 202472,
 202531,
 202551,
+900041,
 900061,
 102202111,
 102202211
@@ -8129,61 +8035,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100231
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -8194,7 +8097,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -8314,61 +8216,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110231
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -8379,7 +8278,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -8400,59 +8298,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100241
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -8463,18 +8362,20 @@
 "skills": [
 100241,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -8566,61 +8467,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100241
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -8631,7 +8529,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -8652,13 +8549,13 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 56,
+"pool_distinct_builds": 79,
 "source_build_fingerprint": "421c2cb0f7cfd11b",
 "source_card_id": 103301,
 "source_style": "end",
 "anchor_rank": [
 0,
-2.442404218,
+2.297190375,
 4,
 7
 ],
@@ -8736,59 +8633,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 110241
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -8799,18 +8697,20 @@
 "skills": [
 110241,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -8908,61 +8808,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110241
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -8973,7 +8870,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -8994,13 +8890,13 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 56,
+"pool_distinct_builds": 79,
 "source_build_fingerprint": "421c2cb0f7cfd11b",
 "source_card_id": 103301,
 "source_style": "end",
 "anchor_rank": [
 0,
-2.442404218,
+2.297190375,
 4,
 7
 ],
@@ -9078,61 +8974,58 @@
 "holdout_records": 7,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100251
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -9143,7 +9036,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -9158,52 +9050,45 @@
 "outfit_id": 102601,
 "running_style": "front",
 "raw_runner_records": 28,
-"distinct_training_builds": 3,
+"distinct_training_builds": 4,
 "distinct_training_races": 21,
 "distinct_session_groups": 3,
 "holdout_records": 22,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 3,
-"source_build_fingerprint": "f4f7157768133655",
+"pool_distinct_builds": 4,
+"source_build_fingerprint": "687890e6c79a8465",
 "source_card_id": 102601,
 "source_style": "front",
 "anchor_rank": [
 2,
-1.798678478,
-2,
-6
+1.862804878,
+0,
+0
 ],
 "missing_target_skills": [
-200362,
-201522
+201251,
+210101
 ],
 "added_skills": [],
-"removed_skills": [
-200331,
-200452,
-201262,
-202462,
-210052,
-910681
-],
-"nominal_stat_budget": 5459,
-"nominal_skill_budget": 2600,
+"removed_skills": [],
+"nominal_stat_budget": 5392,
+"nominal_skill_budget": 3870,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1451,
-"stamina": 662,
-"pow": 1204,
-"guts": 900,
-"wiz": 1242
+"speed": 1381,
+"stamina": 820,
+"pow": 1368,
+"guts": 802,
+"wiz": 1021
 },
 "aptitudes": {
 "proper_distance": [
 5,
-6,
-7,
+8,
+8,
 6
 ],
 "proper_running_style": [
@@ -9214,20 +9099,28 @@
 ],
 "proper_ground": [
 7,
-1
+2
 ]
 },
 "skills": [
 100261,
 200152,
+200182,
+200332,
+200362,
 200432,
 200462,
-201251,
+201241,
+201252,
 201271,
+201522,
+201571,
 201601,
 201651,
+202392,
 202551,
-210101,
+900041,
+900051,
 900201,
 102601111,
 102601211
@@ -9242,52 +9135,51 @@
 "outfit_id": 102602,
 "running_style": "front",
 "raw_runner_records": 59,
-"distinct_training_builds": 4,
+"distinct_training_builds": 8,
 "distinct_training_races": 29,
 "distinct_session_groups": 3,
 "holdout_records": 28,
-"support_classification": "very_sparse",
+"support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 4,
-"source_build_fingerprint": "1663151c4ca69e64",
+"pool_distinct_builds": 8,
+"source_build_fingerprint": "0c03bed20ada1c50",
 "source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-5,
-1.59407532,
-0,
-2
+3,
+3.272493345,
+3,
+3
 ],
 "missing_target_skills": [
-200452,
-201112,
-201262,
-202531,
+200012,
+200362,
 910681
 ],
 "added_skills": [],
 "removed_skills": [
-200681,
-201082
+200682,
+201052,
+201252
 ],
-"nominal_stat_budget": 5562,
-"nominal_skill_budget": 3420,
+"nominal_stat_budget": 5752,
+"nominal_skill_budget": 3470,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1524,
-"stamina": 798,
-"pow": 1190,
-"guts": 805,
-"wiz": 1245
+"speed": 1500,
+"stamina": 799,
+"pow": 1293,
+"guts": 945,
+"wiz": 1215
 },
 "aptitudes": {
 "proper_distance": [
 5,
-7,
-7,
-7
+8,
+8,
+6
 ],
 "proper_running_style": [
 7,
@@ -9302,20 +9194,20 @@
 },
 "skills": [
 110261,
-200012,
 200331,
-200362,
+200452,
 200532,
 201032,
+201112,
 201242,
+201262,
 201271,
 201522,
 201601,
 201611,
 201661,
-202462,
+202531,
 202551,
-210052,
 900201,
 102602111,
 102602211
@@ -9336,14 +9228,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -9505,14 +9397,14 @@
 "holdout_records": 7,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -9680,59 +9572,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100281
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -9743,18 +9636,20 @@
 "skills": [
 100281,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -9768,14 +9663,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -9851,35 +9746,29 @@
 "outfit_id": 102901,
 "running_style": "pace",
 "raw_runner_records": 52,
-"distinct_training_builds": 5,
+"distinct_training_builds": 7,
 "distinct_training_races": 36,
 "distinct_session_groups": 4,
 "holdout_records": 7,
 "support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 5,
+"pool_distinct_builds": 7,
 "source_build_fingerprint": "d26af2e9eb00486e",
 "source_card_id": 102901,
 "source_style": "pace",
 "anchor_rank": [
 0,
-4.087890011,
-1,
-7
+0.576066633,
+0,
+1
 ],
 "missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [
-200162,
-200262,
-200432,
-201042,
-201532,
-201651,
-201661
+200262
 ],
 "nominal_stat_budget": 5587,
-"nominal_skill_budget": 3580,
+"nominal_skill_budget": 4340,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -9910,18 +9799,24 @@
 },
 "skills": [
 100291,
+200162,
 200331,
 200362,
+200432,
 200461,
 200512,
+201042,
 201102,
 201112,
 201312,
 201322,
 201332,
+201532,
 201591,
 201601,
 201611,
+201651,
+201661,
 201902,
 202371,
 202531,
@@ -9942,59 +9837,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100301
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -10005,18 +9901,20 @@
 "skills": [
 100301,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -10110,59 +10008,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 110301
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -10173,18 +10072,20 @@
 "skills": [
 110301,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -10365,33 +10266,29 @@
 "outfit_id": 103102,
 "running_style": "front",
 "raw_runner_records": 56,
-"distinct_training_builds": 5,
+"distinct_training_builds": 8,
 "distinct_training_races": 35,
 "distinct_session_groups": 5,
 "holdout_records": 12,
 "support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 5,
+"pool_distinct_builds": 8,
 "source_build_fingerprint": "29bdd49e87ed560d",
 "source_card_id": 103102,
 "source_style": "front",
 "anchor_rank": [
 0,
-1.89722795,
+0.768508682,
 1,
-5
+1
 ],
 "missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [
-200152,
-200382,
-201032,
-202531,
-910681
+201032
 ],
 "nominal_stat_budget": 5459,
-"nominal_skill_budget": 3540,
+"nominal_skill_budget": 4360,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -10422,8 +10319,10 @@
 },
 "skills": [
 110311,
+200152,
 200331,
 200362,
+200382,
 200452,
 200531,
 200542,
@@ -10435,8 +10334,10 @@
 201522,
 201601,
 201661,
+202531,
 202551,
 900201,
+910681,
 103102111,
 103102211
 ],
@@ -10533,61 +10434,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100321
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -10598,7 +10496,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -10619,61 +10516,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100331
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -10684,7 +10578,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -10699,51 +10592,48 @@
 "outfit_id": 103301,
 "running_style": "end",
 "raw_runner_records": 164,
-"distinct_training_builds": 16,
+"distinct_training_builds": 23,
 "distinct_training_races": 113,
 "distinct_session_groups": 7,
 "holdout_records": 47,
 "support_classification": "directly_supported",
 "template_source": "card",
-"pool_distinct_builds": 16,
-"source_build_fingerprint": "d5b59cea248c21b9",
+"pool_distinct_builds": 23,
+"source_build_fingerprint": "21fa367a98a162b6",
 "source_card_id": 103301,
 "source_style": "end",
 "anchor_rank": [
-2,
-2.166863618,
-1,
+0,
+2.939540456,
+3,
 5
 ],
-"missing_target_skills": [
-200511,
-900271
-],
+"missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [
-200162,
-202032,
-202492,
-210101,
-900011
+200154,
+201102,
+201112,
+201462,
+201702
 ],
-"nominal_stat_budget": 5518,
-"nominal_skill_budget": 3570,
+"nominal_stat_budget": 5662,
+"nominal_skill_budget": 3420,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1363,
-"stamina": 745,
-"pow": 1302,
-"guts": 924,
-"wiz": 1184
+"speed": 1490,
+"stamina": 783,
+"pow": 1153,
+"guts": 950,
+"wiz": 1286
 },
 "aptitudes": {
 "proper_distance": [
 2,
-7,
 8,
+7,
 6
 ],
 "proper_running_style": [
@@ -10763,8 +10653,8 @@
 200362,
 200462,
 200492,
+200511,
 201452,
-201462,
 201591,
 201611,
 201661,
@@ -10772,13 +10662,10 @@
 202531,
 202551,
 900591,
-103301111,
 103301211
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": [
-"anchor_lacks_target_skills"
-]
+"uncertainty_flags": []
 },
 {
 "meta": "now",
@@ -10791,14 +10678,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -10880,61 +10767,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100341
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -10945,7 +10829,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -10960,44 +10843,44 @@
 "outfit_id": 103401,
 "running_style": "end",
 "raw_runner_records": 47,
-"distinct_training_builds": 4,
+"distinct_training_builds": 7,
 "distinct_training_races": 27,
 "distinct_session_groups": 4,
 "holdout_records": 7,
-"support_classification": "very_sparse",
+"support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 4,
-"source_build_fingerprint": "58e21a73400c01f8",
+"pool_distinct_builds": 7,
+"source_build_fingerprint": "dd086cd7f2d2055b",
 "source_card_id": 103401,
 "source_style": "end",
 "anchor_rank": [
-3,
-1.484328958,
-0,
-3
+1,
+1.099678352,
+1,
+5
 ],
 "missing_target_skills": [
-200352,
-201462,
-201661
+201452
 ],
 "added_skills": [],
 "removed_skills": [
-201651,
-202382,
-210261
+200154,
+200461,
+201451,
+210111,
+900191
 ],
-"nominal_stat_budget": 5395,
-"nominal_skill_budget": 3270,
+"nominal_stat_budget": 5594,
+"nominal_skill_budget": 2790,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1504,
-"stamina": 668,
-"pow": 1326,
-"guts": 687,
-"wiz": 1210
+"speed": 1440,
+"stamina": 804,
+"pow": 1364,
+"guts": 765,
+"wiz": 1221
 },
 "aptitudes": {
 "proper_distance": [
@@ -11009,7 +10892,7 @@
 "proper_running_style": [
 1,
 6,
-6,
+7,
 7
 ],
 "proper_ground": [
@@ -11022,14 +10905,11 @@
 200331,
 200362,
 200511,
-201102,
-201111,
-201452,
 201591,
+201661,
 202021,
 202531,
 202551,
-900271,
 900591,
 103401111
 ],
@@ -11049,14 +10929,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -11138,61 +11018,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110341
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -11203,7 +11080,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -11218,31 +11094,23 @@
 "outfit_id": 103402,
 "running_style": "end",
 "raw_runner_records": 31,
-"distinct_training_builds": 2,
+"distinct_training_builds": 4,
 "distinct_training_races": 15,
 "distinct_session_groups": 2,
 "holdout_records": 7,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 2,
+"pool_distinct_builds": 4,
 "source_build_fingerprint": "07fc7f177f17dc12",
 "source_card_id": 103402,
 "source_style": "end",
 "anchor_rank": [
-7,
-2.5,
+0,
+0.0,
 0,
 0
 ],
-"missing_target_skills": [
-200351,
-200511,
-200751,
-201102,
-201611,
-210101,
-103402211
-],
+"missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5584,
@@ -11296,9 +11164,7 @@
 900591
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": [
-"anchor_lacks_target_skills"
-]
+"uncertainty_flags": []
 },
 {
 "meta": "now",
@@ -11311,14 +11177,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -11400,61 +11266,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100351
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -11465,7 +11328,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -11486,14 +11348,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -11575,61 +11437,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110351
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -11640,7 +11499,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -11661,61 +11519,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100361
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -11726,7 +11581,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -11741,13 +11595,13 @@
 "outfit_id": 103601,
 "running_style": "end",
 "raw_runner_records": 14,
-"distinct_training_builds": 1,
+"distinct_training_builds": 2,
 "distinct_training_races": 7,
 "distinct_session_groups": 1,
 "holdout_records": 0,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 1,
+"pool_distinct_builds": 2,
 "source_build_fingerprint": "ce4a3196eafc1c2f",
 "source_card_id": 103601,
 "source_style": "end",
@@ -11821,14 +11675,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -11904,36 +11758,23 @@
 "outfit_id": 103701,
 "running_style": "late",
 "raw_runner_records": 19,
-"distinct_training_builds": 2,
+"distinct_training_builds": 3,
 "distinct_training_races": 13,
 "distinct_session_groups": 2,
 "holdout_records": 7,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 2,
+"pool_distinct_builds": 3,
 "source_build_fingerprint": "b31b1bef728e206f",
 "source_card_id": 103701,
 "source_style": "late",
 "anchor_rank": [
-12,
-2.5,
-4,
+0,
+0.0,
+0,
 0
 ],
-"missing_target_skills": [
-200202,
-200331,
-200461,
-200471,
-200492,
-200612,
-201172,
-201382,
-201412,
-201691,
-210111,
-103701111
-],
+"missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [],
 "nominal_stat_budget": 5249,
@@ -11993,9 +11834,7 @@
 103701211
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": [
-"anchor_lacks_target_skills"
-]
+"uncertainty_flags": []
 },
 {
 "meta": "now",
@@ -12008,14 +11847,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -12091,76 +11930,75 @@
 "outfit_id": 103702,
 "running_style": "late",
 "raw_runner_records": 63,
-"distinct_training_builds": 8,
+"distinct_training_builds": 9,
 "distinct_training_races": 56,
 "distinct_session_groups": 5,
 "holdout_records": 7,
 "support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 8,
-"source_build_fingerprint": "524ba4a40ec8416b",
+"pool_distinct_builds": 9,
+"source_build_fingerprint": "339e6c9d9cab0a44",
 "source_card_id": 103702,
 "source_style": "late",
 "anchor_rank": [
 1,
-2.341186292,
-2,
+0.985621521,
+3,
 6
 ],
 "missing_target_skills": [
-200601
+202551
 ],
 "added_skills": [],
 "removed_skills": [
-200012,
-200032,
-200331,
+200092,
 200352,
-201172,
-202422
+200462,
+202471,
+202552,
+210091
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2970,
+"nominal_stat_budget": 5270,
+"nominal_skill_budget": 2830,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1508,
+"stamina": 797,
+"pow": 1214,
+"guts": 524,
+"wiz": 1227
 },
 "aptitudes": {
 "proper_distance": [
 1,
-3,
+2,
 7,
 7
 ],
 "proper_running_style": [
 1,
-7,
+6,
 7,
 5
 ],
 "proper_ground": [
-7,
-1
+8,
+3
 ]
 },
 "skills": [
 110371,
 200362,
 200492,
+200601,
 201112,
 201392,
 201591,
-201611,
 201661,
 201702,
 202531,
-202551,
 900271,
 900591,
 103702111,
@@ -12182,59 +12020,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100381
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -12245,18 +12084,20 @@
 "skills": [
 100381,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -12368,59 +12209,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 110381
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -12431,18 +12273,20 @@
 "skills": [
 110381,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -12626,14 +12470,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -12715,61 +12559,58 @@
 "holdout_records": 7,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100401
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -12780,7 +12621,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -12801,14 +12641,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -12890,61 +12730,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110401
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -12955,7 +12792,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -12976,59 +12812,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100411
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -13039,18 +12876,20 @@
 "skills": [
 100411,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -13064,14 +12903,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -13147,13 +12986,13 @@
 "outfit_id": 104201,
 "running_style": "pace",
 "raw_runner_records": 14,
-"distinct_training_builds": 1,
+"distinct_training_builds": 2,
 "distinct_training_races": 7,
 "distinct_session_groups": 1,
 "holdout_records": 7,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 1,
+"pool_distinct_builds": 2,
 "source_build_fingerprint": "867d2f410d0e02ef",
 "source_card_id": 104201,
 "source_style": "pace",
@@ -13320,13 +13159,13 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 56,
+"pool_distinct_builds": 79,
 "source_build_fingerprint": "421c2cb0f7cfd11b",
 "source_card_id": 103301,
 "source_style": "end",
 "anchor_rank": [
 0,
-2.442404218,
+2.297190375,
 4,
 7
 ],
@@ -13404,14 +13243,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -13493,61 +13332,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100431
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -13558,7 +13394,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -13579,61 +13414,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100441
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -13644,7 +13476,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -13842,61 +13673,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100451
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -13907,7 +13735,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -14028,61 +13855,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110451
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -14093,7 +13917,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -14358,61 +14181,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100471
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -14423,7 +14243,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -14438,58 +14257,52 @@
 "outfit_id": 104801,
 "running_style": "pace",
 "raw_runner_records": 42,
-"distinct_training_builds": 4,
+"distinct_training_builds": 6,
 "distinct_training_races": 28,
 "distinct_session_groups": 4,
 "holdout_records": 7,
-"support_classification": "very_sparse",
+"support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 4,
-"source_build_fingerprint": "19c274c07a9ca3d5",
+"pool_distinct_builds": 6,
+"source_build_fingerprint": "0f7e5261d5c8a016",
 "source_card_id": 104801,
 "source_style": "pace",
 "anchor_rank": [
-5,
-2.62927163,
-2,
-3
+3,
+0.40990991,
+0,
+0
 ],
 "missing_target_skills": [
-200331,
-201102,
-201342,
-201702,
-202472
+201312,
+900011,
+104801211
 ],
 "added_skills": [],
-"removed_skills": [
-200212,
-201101,
-201111
-],
-"nominal_stat_budget": 5467,
-"nominal_skill_budget": 3580,
+"removed_skills": [],
+"nominal_stat_budget": 5800,
+"nominal_skill_budget": 4540,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1533,
-"stamina": 755,
-"pow": 1185,
-"guts": 730,
-"wiz": 1264
+"speed": 1507,
+"stamina": 818,
+"pow": 1197,
+"guts": 1023,
+"wiz": 1255
 },
 "aptitudes": {
 "proper_distance": [
 1,
-4,
+7,
 7,
 6
 ],
 "proper_running_style": [
 5,
 7,
-7,
+6,
 1
 ],
 "proper_ground": [
@@ -14499,21 +14312,30 @@
 },
 "skills": [
 100481,
+200132,
+200331,
 200362,
+200432,
 200492,
 200722,
-201312,
-201322,
+201102,
+201311,
+201321,
 201332,
+201342,
+201532,
 201591,
+201601,
+201631,
 201651,
-201901,
+201702,
+201902,
 202371,
-202531,
+202472,
 202551,
-900011,
-104801111,
-104801211
+210101,
+900591,
+104801111
 ],
 "legality_status": "observed_joint_profile",
 "uncertainty_flags": [
@@ -14619,13 +14441,13 @@
 "outfit_id": 104901,
 "running_style": "pace",
 "raw_runner_records": 21,
-"distinct_training_builds": 1,
+"distinct_training_builds": 3,
 "distinct_training_races": 7,
 "distinct_session_groups": 1,
 "holdout_records": 0,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 1,
+"pool_distinct_builds": 3,
 "source_build_fingerprint": "39293bde399597d4",
 "source_card_id": 104901,
 "source_style": "pace",
@@ -14788,61 +14610,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100501
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -14853,7 +14672,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -14960,61 +14778,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110501
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -15025,7 +14840,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -15040,33 +14854,35 @@
 "outfit_id": 105002,
 "running_style": "end",
 "raw_runner_records": 113,
-"distinct_training_builds": 10,
+"distinct_training_builds": 17,
 "distinct_training_races": 64,
 "distinct_session_groups": 6,
 "holdout_records": 28,
 "support_classification": "directly_supported",
 "template_source": "card",
-"pool_distinct_builds": 10,
+"pool_distinct_builds": 17,
 "source_build_fingerprint": "1bd6355fdf53ba59",
 "source_card_id": 105002,
 "source_style": "end",
 "anchor_rank": [
 0,
-1.974769013,
-2,
-5
+1.568454829,
+1,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [
+200462,
 201112,
+201452,
 202032,
 210101,
 210261,
 900271
 ],
 "nominal_stat_budget": 5623,
-"nominal_skill_budget": 3080,
+"nominal_skill_budget": 2780,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
@@ -15098,11 +14914,9 @@
 "skills": [
 110501,
 200362,
-200462,
 200492,
 200511,
 201102,
-201452,
 201591,
 201611,
 201651,
@@ -15209,61 +15023,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100511
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -15274,7 +15085,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -15295,61 +15105,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100521
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -15360,7 +15167,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -15381,13 +15187,13 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 56,
+"pool_distinct_builds": 79,
 "source_build_fingerprint": "421c2cb0f7cfd11b",
 "source_card_id": 103301,
 "source_style": "end",
 "anchor_rank": [
 0,
-2.442404218,
+2.297190375,
 4,
 7
 ],
@@ -15465,61 +15271,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110521
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -15530,7 +15333,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -15551,13 +15353,13 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 56,
+"pool_distinct_builds": 79,
 "source_build_fingerprint": "421c2cb0f7cfd11b",
 "source_card_id": 103301,
 "source_style": "end",
 "anchor_rank": [
 0,
-2.442404218,
+2.297190375,
 4,
 7
 ],
@@ -15629,93 +15431,79 @@
 "outfit_id": 105301,
 "running_style": "late",
 "raw_runner_records": 31,
-"distinct_training_builds": 2,
+"distinct_training_builds": 4,
 "distinct_training_races": 15,
 "distinct_session_groups": 2,
 "holdout_records": 21,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 2,
-"source_build_fingerprint": "01229f9892d3fd89",
+"pool_distinct_builds": 4,
+"source_build_fingerprint": "38869f2daccdaeba",
 "source_card_id": 105301,
 "source_style": "late",
 "anchor_rank": [
-11,
-2.5,
+0,
+0.0,
 0,
 0
 ],
-"missing_target_skills": [
-200201,
-200362,
-200592,
-200602,
-201031,
-201101,
-201402,
-202472,
-900061,
-900591,
-105301211
-],
+"missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [],
-"nominal_stat_budget": 5230,
-"nominal_skill_budget": 4310,
+"nominal_stat_budget": 5374,
+"nominal_skill_budget": 4080,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1387,
-"stamina": 536,
-"pow": 1234,
-"guts": 861,
-"wiz": 1212
+"speed": 1422,
+"stamina": 732,
+"pow": 1225,
+"guts": 839,
+"wiz": 1156
 },
 "aptitudes": {
 "proper_distance": [
 7,
 7,
-5,
+7,
 1
 ],
 "proper_running_style": [
 1,
-4,
+3,
 7,
-7
+5
 ],
 "proper_ground": [
 7,
-4
+8
 ]
 },
 "skills": [
 100531,
-200154,
+200201,
 200331,
+200362,
 200462,
-200492,
-200511,
-200652,
-200971,
+200592,
+200602,
+201031,
 201041,
+201101,
+201402,
 201591,
 201611,
-201661,
-202111,
-202452,
+202472,
 202551,
-210101,
 210111,
-900271,
-900511,
-105301111
+900061,
+900591,
+105301111,
+105301211
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": [
-"anchor_lacks_target_skills"
-]
+"uncertainty_flags": []
 },
 {
 "meta": "now",
@@ -15728,14 +15516,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -15817,61 +15605,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100561
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -15882,7 +15667,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -15903,14 +15687,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -15992,61 +15776,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110561
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -16057,7 +15838,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -16078,61 +15858,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100571
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -16143,7 +15920,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -16158,58 +15934,56 @@
 "outfit_id": 105701,
 "running_style": "end",
 "raw_runner_records": 77,
-"distinct_training_builds": 8,
+"distinct_training_builds": 11,
 "distinct_training_races": 56,
 "distinct_session_groups": 4,
 "holdout_records": 7,
-"support_classification": "sparse",
+"support_classification": "directly_supported",
 "template_source": "card",
-"pool_distinct_builds": 8,
-"source_build_fingerprint": "347c6d38173ae689",
+"pool_distinct_builds": 11,
+"source_build_fingerprint": "6c9c0fb8d3468a61",
 "source_card_id": 105701,
 "source_style": "end",
 "anchor_rank": [
-1,
-3.196079363,
+0,
+4.667951137,
 1,
 7
 ],
-"missing_target_skills": [
-201102
-],
+"missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [
-200154,
 200331,
-201072,
-201112,
-201552,
-201661,
-202021
+200491,
+201651,
+202032,
+202092,
+202492,
+210101
 ],
-"nominal_stat_budget": 5381,
-"nominal_skill_budget": 2540,
+"nominal_stat_budget": 5281,
+"nominal_skill_budget": 2490,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1460,
-"stamina": 939,
-"pow": 1179,
-"guts": 534,
-"wiz": 1269
+"speed": 1328,
+"stamina": 896,
+"pow": 1239,
+"guts": 720,
+"wiz": 1098
 },
 "aptitudes": {
 "proper_distance": [
 1,
 7,
-8,
+7,
 7
 ],
 "proper_running_style": [
 1,
 3,
-7,
+8,
 7
 ],
 "proper_ground": [
@@ -16220,7 +15994,7 @@
 "skills": [
 100571,
 200462,
-200492,
+201102,
 201452,
 201462,
 201591,
@@ -16233,9 +16007,7 @@
 105701111
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": [
-"anchor_lacks_target_skills"
-]
+"uncertainty_flags": []
 },
 {
 "meta": "now",
@@ -16248,53 +16020,50 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 6,
-"source_build_fingerprint": "7414e4d04ba665a5",
+"pool_distinct_builds": 9,
+"source_build_fingerprint": "fe2a6333ae7027e5",
 "source_card_id": 105802,
 "source_style": "pace",
 "anchor_rank": [
-5,
-2.253474742,
 3,
-6
+0.894258183,
+1,
+5
 ],
 "missing_target_skills": [
-200362,
-201111,
-201311,
-201901,
-105802211
+200331,
+201601,
+201702
 ],
 "added_skills": [
 100581
 ],
 "removed_skills": [
 110581,
-200154,
-200722,
-201112,
-201322,
-201342,
-210261,
-105802111
+200191,
+200332,
+201332,
+210101,
+910031,
+105802211
 ],
-"nominal_stat_budget": 5556,
-"nominal_skill_budget": 2770,
+"nominal_stat_budget": 5297,
+"nominal_skill_budget": 3250,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
 "stats": {
-"speed": 1468,
-"stamina": 816,
-"pow": 1280,
-"guts": 754,
-"wiz": 1238
+"speed": 1348,
+"stamina": 912,
+"pow": 1051,
+"guts": 746,
+"wiz": 1240
 },
 "aptitudes": {
 "proper_distance": [
 1,
-6,
-7,
+2,
+8,
 7
 ],
 "proper_running_style": [
@@ -16304,26 +16073,26 @@
 3
 ],
 "proper_ground": [
-7,
-5
+8,
+3
 ]
 },
 "skills": [
 100581,
 200012,
-200331,
-200492,
-200511,
+200362,
 201101,
-201312,
-201532,
+201111,
+201311,
+201321,
 201591,
-201601,
-201702,
-202372,
+201901,
+202371,
+202432,
 202532,
 202551,
-900591
+900061,
+910151
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
@@ -16342,61 +16111,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100581
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -16407,7 +16173,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -16422,55 +16187,52 @@
 "outfit_id": 105802,
 "running_style": "pace",
 "raw_runner_records": 57,
-"distinct_training_builds": 6,
+"distinct_training_builds": 9,
 "distinct_training_races": 36,
 "distinct_session_groups": 5,
 "holdout_records": 7,
 "support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 6,
-"source_build_fingerprint": "7414e4d04ba665a5",
+"pool_distinct_builds": 9,
+"source_build_fingerprint": "fe2a6333ae7027e5",
 "source_card_id": 105802,
 "source_style": "pace",
 "anchor_rank": [
-5,
-2.253474742,
 3,
-6
+0.894258183,
+1,
+5
 ],
 "missing_target_skills": [
-200362,
-201111,
-201311,
-201901,
-105802211
+200331,
+201601,
+201702
 ],
 "added_skills": [],
 "removed_skills": [
-200154,
-200722,
-201112,
-201322,
-201342,
-210261
+200191,
+200332,
+201332,
+210101,
+910031
 ],
-"nominal_stat_budget": 5556,
-"nominal_skill_budget": 3130,
+"nominal_stat_budget": 5297,
+"nominal_skill_budget": 3590,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1468,
-"stamina": 816,
-"pow": 1280,
-"guts": 754,
-"wiz": 1238
+"speed": 1348,
+"stamina": 912,
+"pow": 1051,
+"guts": 746,
+"wiz": 1240
 },
 "aptitudes": {
 "proper_distance": [
 1,
-6,
-7,
+2,
+8,
 7
 ],
 "proper_running_style": [
@@ -16480,27 +16242,27 @@
 3
 ],
 "proper_ground": [
-7,
-5
+8,
+3
 ]
 },
 "skills": [
 110581,
 200012,
-200331,
-200492,
-200511,
+200362,
 201101,
-201312,
-201532,
+201111,
+201311,
+201321,
 201591,
-201601,
-201702,
-202372,
+201901,
+202371,
+202432,
 202532,
 202551,
-900591,
-105802111
+900061,
+910151,
+105802211
 ],
 "legality_status": "observed_joint_profile",
 "uncertainty_flags": [
@@ -16518,61 +16280,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110581
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -16583,7 +16342,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -16604,14 +16362,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -16693,28 +16451,17 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 2,
-"source_build_fingerprint": "909cb51b8beee828",
+"pool_distinct_builds": 4,
+"source_build_fingerprint": "bab52b2accfd470a",
 "source_card_id": 105902,
 "source_style": "late",
 "anchor_rank": [
-10,
-2.5,
+0,
+0.0,
 0,
 0
 ],
-"missing_target_skills": [
-200152,
-200601,
-201112,
-201542,
-201601,
-201611,
-201661,
-202032,
-202531,
-900591
-],
+"missing_target_skills": [],
 "added_skills": [
 100591
 ],
@@ -16723,23 +16470,23 @@
 105902111,
 105902211
 ],
-"nominal_stat_budget": 5310,
-"nominal_skill_budget": 3270,
+"nominal_stat_budget": 5194,
+"nominal_skill_budget": 3230,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_character",
 "stats": {
-"speed": 1300,
-"stamina": 660,
-"pow": 1110,
-"guts": 1068,
-"wiz": 1172
+"speed": 1480,
+"stamina": 703,
+"pow": 1097,
+"guts": 641,
+"wiz": 1273
 },
 "aptitudes": {
 "proper_distance": [
 3,
 8,
-7,
+8,
 2
 ],
 "proper_running_style": [
@@ -16749,33 +16496,32 @@
 1
 ],
 "proper_ground": [
-7,
+8,
 1
 ]
 },
 "skills": [
 100591,
-200062,
+200152,
 200331,
-200352,
-200362,
 200492,
 200591,
+200601,
 201102,
-201111,
-201382,
-201392,
+201112,
+201542,
 201591,
-201702,
-202091,
-202152,
+201601,
+201611,
+201661,
+202032,
+202531,
 202551,
-900271
+900591
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile",
-"anchor_lacks_target_skills"
+"synthetic_joint_profile"
 ]
 },
 {
@@ -16789,14 +16535,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -16872,53 +16618,42 @@
 "outfit_id": 105902,
 "running_style": "late",
 "raw_runner_records": 28,
-"distinct_training_builds": 2,
+"distinct_training_builds": 4,
 "distinct_training_races": 14,
 "distinct_session_groups": 2,
 "holdout_records": 0,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 2,
-"source_build_fingerprint": "909cb51b8beee828",
+"pool_distinct_builds": 4,
+"source_build_fingerprint": "bab52b2accfd470a",
 "source_card_id": 105902,
 "source_style": "late",
 "anchor_rank": [
-10,
-2.5,
+0,
+0.0,
 0,
 0
 ],
-"missing_target_skills": [
-200152,
-200601,
-201112,
-201542,
-201601,
-201611,
-201661,
-202032,
-202531,
-900591
-],
+"missing_target_skills": [],
 "added_skills": [],
 "removed_skills": [],
-"nominal_stat_budget": 5310,
-"nominal_skill_budget": 3950,
+"nominal_stat_budget": 5194,
+"nominal_skill_budget": 3910,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1300,
-"stamina": 660,
-"pow": 1110,
-"guts": 1068,
-"wiz": 1172
+"speed": 1480,
+"stamina": 703,
+"pow": 1097,
+"guts": 641,
+"wiz": 1273
 },
 "aptitudes": {
 "proper_distance": [
 3,
 8,
-7,
+8,
 2
 ],
 "proper_running_style": [
@@ -16928,35 +16663,33 @@
 1
 ],
 "proper_ground": [
-7,
+8,
 1
 ]
 },
 "skills": [
 110591,
-200062,
+200152,
 200331,
-200352,
-200362,
 200492,
 200591,
+200601,
 201102,
-201111,
-201382,
-201392,
+201112,
+201542,
 201591,
-201702,
-202091,
-202152,
+201601,
+201611,
+201661,
+202032,
+202531,
 202551,
-900271,
+900591,
 105902111,
 105902211
 ],
 "legality_status": "observed_joint_profile",
-"uncertainty_flags": [
-"anchor_lacks_target_skills"
-]
+"uncertainty_flags": []
 },
 {
 "meta": "now",
@@ -16969,14 +16702,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -17058,7 +16791,7 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "chara",
-"pool_distinct_builds": 1,
+"pool_distinct_builds": 2,
 "source_build_fingerprint": "3e8995fea9422568",
 "source_card_id": 106002,
 "source_style": "late",
@@ -17141,14 +16874,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -17224,13 +16957,13 @@
 "outfit_id": 106002,
 "running_style": "late",
 "raw_runner_records": 14,
-"distinct_training_builds": 1,
+"distinct_training_builds": 2,
 "distinct_training_races": 7,
 "distinct_session_groups": 1,
 "holdout_records": 14,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 1,
+"pool_distinct_builds": 2,
 "source_build_fingerprint": "3e8995fea9422568",
 "source_card_id": 106002,
 "source_style": "late",
@@ -17307,14 +17040,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -17396,61 +17129,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100611
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -17461,7 +17191,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -17482,14 +17211,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -17571,61 +17300,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 110611
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -17636,7 +17362,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -17657,14 +17382,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -17825,59 +17550,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100641
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -17888,18 +17614,20 @@
 "skills": [
 100641,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -17913,60 +17641,61 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100641,
 202051
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1950,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2300,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "front_derived",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -17977,20 +17706,22 @@
 "skills": [
 100641,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
 202051,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
 "synthetic_front_derived_runaway",
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -18090,14 +17821,14 @@
 "holdout_records": 7,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -18173,13 +17904,13 @@
 "outfit_id": 106501,
 "running_style": "runaway",
 "raw_runner_records": 12,
-"distinct_training_builds": 1,
+"distinct_training_builds": 2,
 "distinct_training_races": 6,
 "distinct_session_groups": 1,
 "holdout_records": 5,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 1,
+"pool_distinct_builds": 2,
 "source_build_fingerprint": "3163a67da46c33c2",
 "source_card_id": 106501,
 "source_style": "runaway",
@@ -18257,59 +17988,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100661
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -18320,18 +18052,20 @@
 "skills": [
 100661,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -18345,60 +18079,61 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100661,
 202051
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1950,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2300,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "front_derived",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -18409,20 +18144,22 @@
 "skills": [
 100661,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
 202051,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
 "synthetic_front_derived_runaway",
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -18436,14 +18173,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -18616,14 +18353,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -18874,14 +18611,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -18957,19 +18694,19 @@
 "outfit_id": 106802,
 "running_style": "front",
 "raw_runner_records": 77,
-"distinct_training_builds": 11,
+"distinct_training_builds": 12,
 "distinct_training_races": 70,
 "distinct_session_groups": 6,
 "holdout_records": 19,
 "support_classification": "directly_supported",
 "template_source": "card",
-"pool_distinct_builds": 11,
+"pool_distinct_builds": 12,
 "source_build_fingerprint": "6d107a52a30bfaf6",
 "source_card_id": 106802,
 "source_style": "front",
 "anchor_rank": [
 1,
-1.422374429,
+1.440684926,
 1,
 10
 ],
@@ -19050,14 +18787,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -19139,59 +18876,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100691
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -19202,18 +18940,20 @@
 "skills": [
 100691,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -19301,42 +19041,44 @@
 "outfit_id": 107101,
 "running_style": "pace",
 "raw_runner_records": 42,
-"distinct_training_builds": 3,
+"distinct_training_builds": 6,
 "distinct_training_races": 21,
 "distinct_session_groups": 3,
 "holdout_records": 8,
-"support_classification": "very_sparse",
+"support_classification": "sparse",
 "template_source": "card",
-"pool_distinct_builds": 3,
-"source_build_fingerprint": "f5a3ae8cb254994c",
+"pool_distinct_builds": 6,
+"source_build_fingerprint": "0584461f395ea71b",
 "source_card_id": 107101,
 "source_style": "pace",
 "anchor_rank": [
-2,
-1.967177811,
-1,
-2
+7,
+1.770120724,
+0,
+0
 ],
 "missing_target_skills": [
-200012,
-201661
+200432,
+200462,
+200722,
+201322,
+201532,
+202432,
+900011
 ],
 "added_skills": [],
-"removed_skills": [
-200182,
-201312
-],
-"nominal_stat_budget": 5423,
-"nominal_skill_budget": 4120,
+"removed_skills": [],
+"nominal_stat_budget": 5333,
+"nominal_skill_budget": 4490,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "direct",
 "stats": {
-"speed": 1406,
-"stamina": 922,
-"pow": 931,
-"guts": 911,
-"wiz": 1253
+"speed": 1514,
+"stamina": 777,
+"pow": 1123,
+"guts": 763,
+"wiz": 1156
 },
 "aptitudes": {
 "proper_distance": [
@@ -19353,28 +19095,28 @@
 ],
 "proper_ground": [
 7,
-3
+2
 ]
 },
 "skills": [
 100711,
+200012,
 200331,
 200362,
-200432,
-200462,
 200492,
-200722,
+200682,
 201042,
-201322,
+201112,
+201311,
+201321,
 201332,
-201532,
 201591,
+201661,
 201902,
 202371,
-202432,
 202531,
 202551,
-900011,
+210261,
 107101111,
 107101211
 ],
@@ -19474,14 +19216,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -19563,61 +19305,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100721
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -19628,7 +19367,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -19649,61 +19387,58 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 88,
-"source_build_fingerprint": "524ba4a40ec8416b",
-"source_card_id": 103702,
+"pool_distinct_builds": 118,
+"source_build_fingerprint": "572ec197352f0de9",
+"source_card_id": 100601,
 "source_style": "late",
 "anchor_rank": [
 0,
-2.382415476,
-2,
-10
+0.923874109,
+6,
+7
 ],
 "missing_target_skills": [],
 "added_skills": [
 100741
 ],
 "removed_skills": [
-110371,
-200012,
-200032,
+100061,
 200352,
-201112,
-201172,
-201392,
-202422,
-900271,
-103702111,
-103702211
+200591,
+200601,
+201041,
+201101,
+202432,
+900271
 ],
-"nominal_stat_budget": 5161,
-"nominal_skill_budget": 2220,
+"nominal_stat_budget": 5480,
+"nominal_skill_budget": 2060,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1461,
-"stamina": 784,
-"pow": 1256,
-"guts": 432,
-"wiz": 1228
+"speed": 1455,
+"stamina": 775,
+"pow": 1226,
+"guts": 734,
+"wiz": 1290
 },
 "aptitudes": {
 "proper_distance": [
-1,
 3,
 7,
-7
+7,
+6
 ],
 "proper_running_style": [
-1,
+2,
 7,
 7,
-5
+6
 ],
 "proper_ground": [
 7,
-1
+7
 ]
 },
 "skills": [
@@ -19714,7 +19449,6 @@
 201591,
 201611,
 201661,
-201702,
 202531,
 202551,
 900591
@@ -19735,13 +19469,13 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 56,
+"pool_distinct_builds": 79,
 "source_build_fingerprint": "421c2cb0f7cfd11b",
 "source_card_id": 103301,
 "source_style": "end",
 "anchor_rank": [
 0,
-2.442404218,
+2.297190375,
 4,
 7
 ],
@@ -19819,14 +19553,14 @@
 "holdout_records": 14,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -19908,59 +19642,60 @@
 "holdout_records": 7,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100871
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -19971,18 +19706,20 @@
 "skills": [
 100871,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -19996,14 +19733,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -20079,13 +19816,13 @@
 "outfit_id": 109801,
 "running_style": "front",
 "raw_runner_records": 24,
-"distinct_training_builds": 1,
+"distinct_training_builds": 3,
 "distinct_training_races": 8,
 "distinct_session_groups": 1,
 "holdout_records": 0,
 "support_classification": "very_sparse",
 "template_source": "card",
-"pool_distinct_builds": 1,
+"pool_distinct_builds": 3,
 "source_build_fingerprint": "9ba685a081cfec5a",
 "source_card_id": 109801,
 "source_style": "front",
@@ -20164,14 +19901,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -20253,59 +19990,60 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 82,
-"source_build_fingerprint": "836c586d34ecba14",
-"source_card_id": 100901,
+"pool_distinct_builds": 107,
+"source_build_fingerprint": "63e77976929dc8f7",
+"source_card_id": 102602,
 "source_style": "front",
 "anchor_rank": [
-0,
-2.701638319,
-6,
-13
+1,
+1.743598298,
+1,
+12
 ],
-"missing_target_skills": [],
+"missing_target_skills": [
+200432
+],
 "added_skills": [
 100991
 ],
 "removed_skills": [
-100091,
-200032,
-200042,
-200192,
+110261,
+200012,
 200452,
-200482,
-200511,
+200462,
 200532,
-200542,
-201031,
-201041,
-201072,
+201042,
+201101,
+201111,
 201251,
-201571
+210261,
+910681,
+102602111,
+102602211
 ],
-"nominal_stat_budget": 5094,
-"nominal_skill_budget": 1750,
+"nominal_stat_budget": 5440,
+"nominal_skill_budget": 2100,
 "skills_without_cost": [],
 "unknown_to_engine": [],
 "imputation_method": "same_style_pool",
 "stats": {
-"speed": 1409,
-"stamina": 624,
-"pow": 1166,
-"guts": 753,
-"wiz": 1142
+"speed": 1514,
+"stamina": 701,
+"pow": 1155,
+"guts": 833,
+"wiz": 1237
 },
 "aptitudes": {
 "proper_distance": [
-2,
-8,
+5,
 7,
-6
+7,
+7
 ],
 "proper_running_style": [
 7,
-7,
 3,
+1,
 1
 ],
 "proper_ground": [
@@ -20316,18 +20054,20 @@
 "skills": [
 100991,
 200362,
-200432,
+201242,
 201262,
 201271,
 201522,
 201601,
 201661,
+202531,
 202551,
 900201
 ],
 "legality_status": "proxy_constrained_synthetic",
 "uncertainty_flags": [
-"synthetic_joint_profile"
+"synthetic_joint_profile",
+"anchor_lacks_target_skills"
 ]
 },
 {
@@ -20341,14 +20081,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
@@ -20430,14 +20170,14 @@
 "holdout_records": 0,
 "support_classification": "imputed",
 "template_source": "pooled",
-"pool_distinct_builds": 103,
+"pool_distinct_builds": 144,
 "source_build_fingerprint": "087e8b7b9eaa13ba",
 "source_card_id": 101802,
 "source_style": "pace",
 "anchor_rank": [
 0,
-1.380885786,
-5,
+1.519454107,
+4,
 12
 ],
 "missing_target_skills": [],
