@@ -663,6 +663,52 @@ mod draft {
     }
 
     #[test]
+    fn team_value_basis_ranks_by_team_points_and_defaults_to_individual() {
+        let mut c = cfg();
+        assert_eq!(c.value_basis, draftsim::ValueBasis::Individual);
+        // The field is left out of serialized configs at its default, so frozen configs keep their bytes.
+        assert!(!serde_json::to_string(&c).unwrap().contains("value_basis"));
+        let table = draftsim::build_value_table(&c, data(), 0, 4);
+        let v = table.variants[0];
+        let read = |c: &DraftConfig| {
+            let ctx = draftsim::Ctx {
+                cfg: c,
+                arm: &c.arms[0],
+                format: &c.formats[0],
+                table: &table,
+                map_table: &table,
+                salt: 0,
+                ablate: &[],
+            };
+            ctx.val(&table, v, 0, 0)
+        };
+        assert_eq!(read(&c), table.value(v, 0, 0));
+        c.value_basis = draftsim::ValueBasis::Team;
+        assert_eq!(
+            read(&c),
+            table.team_value(v, 0, 0).unwrap_or(draftsim::TEAM_DEFAULT)
+        );
+        assert!(
+            serde_json::to_string(&c)
+                .unwrap()
+                .contains("\"value_basis\":\"team\"")
+        );
+        // A full greedy draft runs on team values.
+        let ctx = draftsim::Ctx {
+            cfg: &c,
+            arm: &c.arms[0],
+            format: &c.formats[0],
+            table: &table,
+            map_table: &table,
+            salt: 7,
+            ablate: &[],
+        };
+        let p = c.policy("greedy").clone();
+        let st = draftsim::run_draft(&ctx, data(), [&p, &p], &mut Rng::new(3)).unwrap();
+        assert_eq!(st.banned.len(), 2 * c.formats[0].prebans_per_team);
+    }
+
+    #[test]
     fn chunked_draft_resumes_and_merges_to_the_unchunked_output() {
         let c = cfg();
         let mut prov = Provenance::default();

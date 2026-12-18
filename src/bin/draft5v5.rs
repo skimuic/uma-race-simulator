@@ -5,7 +5,7 @@
 //!   draft5v5 stamina <config.json> --out DIR [--threads N] [--spot-entry ...] [--data-dir D]
 //!   draft5v5 draft   <draft_config.json> --out DIR (--smoke | --pilot | --prereg-tag TAG) [--spot-entry ...] [--data-dir D]
 //!   draft5v5 draft-plan <draft_config.json>
-//!   draft5v5 study   <draft_config.json> --stage value|select|confirm|main|all --out DIR (--smoke | --pilot | --prereg-tag TAG) [--data-dir D]
+//!   draft5v5 study   <draft_config.json> --stage value|select|confirm|main|all|p3team --out DIR (--smoke | --pilot | --prereg-tag TAG) [--data-dir D]
 //!   draft5v5 study-plan <draft_config.json>
 //!
 //! `run` refuses without `--smoke` (capped at SMOKE_CAP races) or `--prereg-tag` (the frozen design tag, recorded in
@@ -572,7 +572,7 @@ fn study_main(a: &Args, text: &str) -> Result<(), String> {
     let stage = a
         .stage
         .clone()
-        .ok_or("--stage value|select|confirm|main|all is required")?;
+        .ok_or("--stage value|select|confirm|main|all|p3team is required")?;
     let design_tag = design_tag(a, study::plan(&cfg, &stage), text)?;
     let out = a.out.clone().ok_or("--out DIR is required")?;
     if stage == "value" || stage == "all" {

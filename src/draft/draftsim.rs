@@ -453,6 +453,23 @@ impl TiebreakerWeights {
     }
 }
 
+/// What the greedy drafter ranks by (Sean's review point 7, 2026-12-18; DESIGN §6.14).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ValueBasis {
+    /// The Uma's own points per race (4/2/1 for its own finish): the prereg-v1 drafter.
+    #[default]
+    Individual,
+    /// Its team's points per race with the Uma on the team, so effects on teammates and opponents count.
+    Team,
+}
+
+impl ValueBasis {
+    fn is_individual(&self) -> bool {
+        *self == ValueBasis::Individual
+    }
+}
+
 /// How the pro/anti-Runaway map policies score a map's Runaway edge (A6b S-28).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -610,6 +627,9 @@ pub struct DraftConfig {
     /// Runaway edge used by map policies (A6b S-28).
     #[serde(default)]
     pub map_edge: MapEdge,
+    /// Greedy drafter values: individual (default, prereg-v1) or team points (DESIGN §6.14).
+    #[serde(default, skip_serializing_if = "ValueBasis::is_individual")]
+    pub value_basis: ValueBasis,
     /// Tiebreaker draw weights. Default: the Drafter client's (Codex API audit 2026-12-15) excludeDirtSprint=true,
     /// dirtWeight=0.5. The server's history balancing is not modelled. Uniform: `{"exclude_dirt_sprint": false,
     /// "dirt_weight": 1.0}`.
@@ -1630,7 +1650,18 @@ pub(crate) fn tie_key(salt: u64, x: u64) -> u64 {
 
 const TIE_EPS: f64 = 1e-12;
 
+/// Team points per race when a lookup has no samples: half of the 7 points a race gives out.
+pub const TEAM_DEFAULT: f64 = 3.5;
+
 impl Ctx<'_> {
+    /// A drafter value from `t` by the config's basis (same fallback rules as `ValueTable::value`).
+    pub fn val(&self, t: &ValueTable, v: Variant, m: usize, k: usize) -> f64 {
+        match self.cfg.value_basis {
+            ValueBasis::Individual => t.value(v, m, k),
+            ValueBasis::Team => t.team_value(v, m, k).unwrap_or(TEAM_DEFAULT),
+        }
+    }
+
     /// Best allowed style of an Uma and its summed value over `maps`, given `k` Runaways among the others.
     fn best(&self, u: usize, maps: &[usize], k: usize) -> (Style, f64) {
         self.best_masked(u, maps, k, &[])
@@ -1644,7 +1675,7 @@ impl Ctx<'_> {
             if mask.contains(&v) {
                 continue;
             }
-            let x: f64 = maps.iter().map(|&m| self.table.value(v, m, k)).sum();
+            let x: f64 = maps.iter().map(|&m| self.val(self.table, v, m, k)).sum();
             let better = match best {
                 None => true,
                 Some((bs, bx)) => {
@@ -1698,7 +1729,7 @@ impl Ctx<'_> {
         let (mut best_r, mut best_o, mut sum, mut n) =
             (f64::NEG_INFINITY, f64::NEG_INFINITY, 0.0, 0);
         for &v in &self.map_table.variants {
-            let x = self.map_table.value(v, m, 0);
+            let x = self.val(self.map_table, v, m, 0);
             if v.style == Style::Runaway {
                 best_r = best_r.max(x);
             } else {
@@ -2054,7 +2085,9 @@ fn greedy_lineup(ctx: &Ctx, kept: &[usize], maps: &[usize], opp_r: usize) -> Vec
                 .iter()
                 .map(|&v| {
                     let k = own_r - (v.style == Style::Runaway) as usize + opp_r;
-                    maps.iter().map(|&m| ctx.table.value(v, m, k)).sum::<f64>()
+                    maps.iter()
+                        .map(|&m| ctx.val(ctx.table, v, m, k))
+                        .sum::<f64>()
                 })
                 .sum();
             let mut sorted: Vec<(usize, usize)> =

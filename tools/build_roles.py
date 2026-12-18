@@ -159,6 +159,8 @@ def main():
     ap.add_argument("--family", choices=("representative",) + tuple(FAMILY_Q), default="representative")
     ap.add_argument("--names", default="data/names.json")
     ap.add_argument("--db", default="data/master_sim.db")
+    ap.add_argument("--bootstrap-seed", type=int, help="DESIGN §6.14: resample the meta's training session groups with "
+                    "replacement (seeded); a group drawn k times counts as k distinct clusters (copy-tagged fingerprints)")
     a = ap.parse_args()
 
     names = json.load(open(a.names, encoding="utf-8"))
@@ -183,6 +185,20 @@ def main():
 
     raw = read_builds(os.path.join(a.gm_out, "gm_builds.csv"))
     train_raw = [b for b in raw if part.get(b["file"]) == "train"]
+    boot = None
+    if a.bootstrap_seed is not None:
+        tg = sorted({group_of[f] for f, p in part.items() if p == "train"})
+        draws = []
+        for i in range(len(tg)):
+            h = int.from_bytes(hashlib.sha256(f"runaway-bootstrap-v1|{a.meta}|{a.bootstrap_seed}|{i}".encode()).digest()[:8], "big")
+            draws.append(tg[h % len(tg)])
+        boot = collections.Counter(draws)
+        # Cluster bootstrap: the k-th draw of a group goes to replicate layer k (copy tag on the fingerprint), so
+        # repeated draws are not merged by the deduplication and multiplicities are kept. Within one layer the
+        # estimator's own cross-group deduplication still applies (as in the base run, where a build seen in two
+        # date groups counts once); layer 0 is exactly the base estimator on the groups drawn at least once.
+        train_raw = [b if k == 0 else dict(b, fp=f"{b['fp']}#c{k}")
+                     for b in train_raw for k in range(boot.get(group_of[b["file"]], 0))]
     hold_raw = [b for b in raw if part.get(b["file"]) == "holdout"]
     distinct, records, races, groups = {}, collections.Counter(), collections.defaultdict(set), collections.defaultdict(set)
     for b in train_raw:
@@ -293,7 +309,7 @@ def main():
             out.update({k: list(b[k]) for k in APTS})
             out["skills"] = [{"id": s, "level": l} for s, l in sorted(kit)]
             prov = {"template_source": tier, "pool_distinct_builds": len(pool),
-                    "source_build_fingerprint": b["fp"], "source_card_id": b["card_id"],
+                    "source_build_fingerprint": b["fp"].split("#c")[0], "source_card_id": b["card_id"],
                     "source_style": b["style"], "anchor_rank": list(rk[:4]),
                     "missing_target_skills": sorted(tskills - {s for s, _ in b["generic"]}),
                     "added_skills": sorted(set(added)), "removed_skills": sorted(set(removed)),
@@ -403,6 +419,8 @@ def main():
            "training_records": len(train_raw), "holdout_records": len(hold_raw), "resources": resources,
            "ceilings": ceilings, "summary": {f"{k[0]}|{k[1]}": v for k, v in sorted(summary.items())},
            "roles": manifest}
+    if boot is not None:
+        doc["bootstrap"] = {"seed": a.bootstrap_seed, "group_draws": dict(sorted(boot.items()))}
     json.dump(doc, open(a.out_support, "w", encoding="utf-8"), indent=0, ensure_ascii=False)
     unsup = [r for r in manifest if r["legality_status"] == "unsupported"]
     print(f"{a.meta} {a.family} kit={a.kit} share={a.min_share}: {len(roster)} outfits, "

@@ -1300,10 +1300,52 @@ pub fn run_stage(
                 &sel,
             )
         }
+        "p3team" => p3_team(&s, prov, out, threads),
         x => Err(io(format!(
-            "unknown stage {x} (value, select, confirm, main, all)"
+            "unknown stage {x} (value, select, confirm, main, all, p3team)"
         ))),
     }
+}
+
+/// DESIGN §6.14 (Sean's review point 7): the MAIN P3 drafts again with the team-points drafter
+/// (`value_basis: team`), on the same MAIN.p3 keys and value tables, into p3_main_team.csv (paired with p3_main.csv).
+fn p3_team(s: &Study, prov: &Provenance, out: &Path, threads: usize) -> std::io::Result<()> {
+    if out.join("p3_main_team.csv").exists() {
+        return Err(io("p3_main_team.csv exists; stage already done"));
+    }
+    if s.spec.p3_drafts == 0 {
+        return Err(io("study.p3_drafts is 0"));
+    }
+    let sel: Selection = serde_json::from_slice(
+        &std::fs::read(out.join("selection.json"))
+            .map_err(|e| io(format!("selection.json: {e} (run --stage select first)")))?,
+    )
+    .map_err(io)?;
+    let mut cfg2 = s.cfg.clone();
+    cfg2.value_basis = draftsim::ValueBasis::Team;
+    let s2 = Study::new(&cfg2, s.data, s.table).map_err(io)?;
+    let gv: Vec<Vec<Variant>> = sel
+        .groups
+        .iter()
+        .map(|g| s2.group_variants(g))
+        .collect::<Result<_, _>>()
+        .map_err(io)?;
+    let mut h = String::from("draft,step,pre_ban");
+    for g in &sel.groups {
+        let _ = write!(h, ",ablated_{0},changed_{0}", g.name);
+    }
+    let p3_table: Option<ValueTable> = match s2.spec.p3_arm.as_ref().filter(|p| **p != s2.spec.arm)
+    {
+        Some(_) => {
+            Some(serde_json::from_slice(&std::fs::read(out.join("value_p3.json"))?).map_err(io)?)
+        }
+        None => None,
+    };
+    let mut w = csv_writer(out, "p3_main_team.csv", prov, &h)?;
+    s2.p3(&gv, p3_table.as_ref().unwrap_or(s2.table), threads, &mut w)?;
+    finish(out, "p3_main_team.csv", w)?;
+    println!("MAIN: P3 with the team-points drafter done");
+    Ok(())
 }
 
 fn select(
