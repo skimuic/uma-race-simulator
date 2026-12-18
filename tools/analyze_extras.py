@@ -12,7 +12,8 @@ Outputs, per meta (same family size M and interval method as analyze_study.py):
   spread      change in the variance of team A points per race, focal minus replacement. Per block
               Y_i = sum_c w_c [(f_ci - mean f_c)^2 - (r_ci - mean r_c)^2]; normal interval with z_{1-alpha/(2M)}
               (influence-function form of the variance difference); paired excess vs each comparator on shared blocks.
-  per_outfit  Runaway P1 split by focal outfit, over the courses where that outfit is focal (weights renormalised).
+  per_outfit  Runaway P1 split by each row's focal outfit (ties are broken per block), weights renormalised by the
+              outfit's expected course weight.
   worst7      P1 excess on a 7-course bundle found by local search to maximise the aggregate point excess
               (min over comparators of the course-mean excess; heuristic, chosen on the same data), equal weights.
   replacement VALUE_1 team value (k = 0) of the replacement vs its MAIN mean team points, per (course, unit).
@@ -109,27 +110,31 @@ def extras(meta, fam, name, p1raw, value_csv, support):
     sp["runaway_excess_by_comparator"] = per
     sp["runaway_excess"] = excess_of(per)
     out["spread"] = sp
-    # Per outfit.
+    # Per outfit, by each row's actual focal role (VALUE_1 ties are broken per block). For outfit o and block i,
+    # X_i = sum over courses where o is focal in block i of w_c * d_ci / W_o, with W_o = sum_c w_c * share_c(o).
     rr = p1raw["runaway"]
-    focal_courses = collections.defaultdict(list)
+    share = collections.defaultdict(dict)
     for c, bl in rr.items():
-        fs = collections.Counter(v[2] for v in bl.values())
-        focal_courses[fs.most_common(1)[0][0]].append(c)
+        cnt = collections.Counter(v[2] for v in bl.values())
+        for o, n in cnt.items():
+            share[o][c] = n / len(bl)
     po = {}
-    for o, cs in sorted(focal_courses.items()):
-        W = sum(meta.w[c] for c in cs)
+    for o in sorted(share):
+        cs = sorted(share[o])
+        W = sum(meta.w[c] * share[o][c] for c in cs)
         if W <= 0:
             po[o] = {"courses": len(cs), "weight": 0.0}
             continue
-        wn = {c: meta.w[c] / W for c in cs}
 
         def x(u):
-            return [sum(wn[c] * (p1raw[u][c][i][0] - p1raw[u][c][i][1]) for c in cs) for i in blocks]
+            return [sum(meta.w[c] * (p1raw[u][c][i][0] - p1raw[u][c][i][1]) for c in cs if rr[c][i][2] == o) / W
+                    for i in blocks]
 
         xr = x("runaway")
         perk = {k: fam.interval([a - b for a, b in zip(xr, x(k))], 2 * AS.W_THETA["P1"]) for k in comps}
         exc = excess_of(perk)
-        po[o] = {"courses": len(cs), "pool_weight": W / (1 - meta.w_missing),
+        po[o] = {"courses": len(cs), "mixed_courses": sum(share[o][c] < 1 for c in cs),
+                 "pool_weight": W / (1 - meta.w_missing),
                  "theta": fam.interval(xr, AS.W_THETA["P1"]), "excess_by_comparator": perk, "excess": exc,
                  "verdict": AS.classify_abs(exc), "verdict_delta": classify_delta(exc, DELTA["P1"])}
     out["per_outfit"] = po
@@ -189,7 +194,8 @@ def extras(meta, fam, name, p1raw, value_csv, support):
         o = [b for _, b, _ in ps]
         rc[u] = {"cells": len(ps), "mean_pred": sum(p) / len(p), "mean_obs": sum(o) / len(o),
                  "mean_gap_obs_minus_pred": sum(b - a for a, b in zip(p, o)) / len(p),
-                 "corr": statistics.correlation(p, o) if len(ps) > 2 else None}
+                 "corr": (statistics.correlation(p, o)
+                          if len(ps) > 2 and len(set(p)) > 1 and len(set(o)) > 1 else None)}
     out["replacement"] = rc
     out["support"] = support
     return out
