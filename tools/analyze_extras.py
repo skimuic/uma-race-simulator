@@ -185,33 +185,38 @@ def support_counts(roles_dir, meta_name, variant):
     return [{k: e.get(k) for k in keys} for e in d["roles"] if e.get("running_style") == "runaway"]
 
 
+def fiv(e):
+    return "n/a" if not e else f"[{e[0]:.3f}, {e[1]:.3f}]"
+
+
+def fnum(x, f=".3f"):
+    return "n/a" if x is None else format(x, f)
+
+
 def md(rep):
     L = [f"# Secondary analyses (DESIGN §6.13), {rep['method']}, M = {rep['family_size_M']}", ""]
     for name, x in rep["metas"].items():
         L += [f"## {name}", "", "| Construct | Excess | Primary | Margin δ | Verdict (δ) |", "|---|---|---|---|---|"]
         for cn, v in x["margin"]["constructs"].items():
-            e = v["excess"]
-            L.append(f"| {cn} | [{e[0]:.3f}, {e[1]:.3f}] | {v['verdict_primary']} | {v['delta']} | {v['verdict_delta']} |")
+            L.append(f"| {cn} | {fiv(v['excess'])} | {v['verdict_primary']} | {v['delta']} | {v['verdict_delta']} |")
         L += ["", f"Courses (δ {DELTA_COURSE}): {x['margin']['courses_delta']}. C-Abs (δ): {x['margin']['c_abs_delta']}.", ""]
         sp = x["spread"]
         L.append("Spread (variance of team points per race, focal minus replacement):")
         for u, iv in sp["by_unit"].items():
             if iv:
                 L.append(f"- {u}: {iv['mean']:.3f} [{iv['lower']:.3f}, {iv['upper']:.3f}]")
-        e = sp["runaway_excess"]
-        if e:
-            L.append(f"- Runaway excess over the strongest comparator: [{e[0]:.3f}, {e[1]:.3f}]")
+        L.append(f"- Runaway excess over the strongest comparator: {fiv(sp['runaway_excess'])}")
         L += ["", "| Runaway outfit (focal) | Courses | Pool weight | P1 excess | Verdict | Verdict (δ) |", "|---|---|---|---|---|---|"]
         for o, v in x["per_outfit"].items():
-            if "excess" in v and v["excess"]:
-                e = v["excess"]
-                L.append(f"| {o} | {v['courses']} | {v['pool_weight']:.3f} | [{e[0]:.3f}, {e[1]:.3f}] | {v['verdict']} | {v['verdict_delta']} |")
+            if "excess" in v:
+                L.append(f"| {o} | {v['courses']} | {v['pool_weight']:.3f} | {fiv(v['excess'])} | {v['verdict']} | {v['verdict_delta']} |")
+            else:
+                L.append(f"| {o} | {v['courses']} | 0 | n/a | n/a | n/a |")
         w = x["worst7"]
-        e = w["excess"]
-        L += ["", f"Worst 7 courses {w['courses']}: excess [{e[0]:.3f}, {e[1]:.3f}], {w['verdict']} / (δ) {w['verdict_delta']}.", ""]
+        L += ["", f"Worst 7 courses {w['courses']}: excess {fiv(w['excess'])}, {w['verdict']} / (δ) {w['verdict_delta']}.", ""]
         L.append("Replacement check (VALUE_1 predicted vs MAIN observed team points):")
         for u, v in x["replacement"].items():
-            L.append(f"- {u}: {v['cells']} cells, gap {v['mean_gap_obs_minus_pred']:+.3f}, corr {v['corr']:.3f}")
+            L.append(f"- {u}: {v['cells']} cells, gap {fnum(v['mean_gap_obs_minus_pred'], '+.3f')}, corr {fnum(v['corr'])}")
         if x["support"]:
             L += ["", "Runaway role support: " + "; ".join(
                 f"{s['outfit_id']}: {s['distinct_training_builds']} builds / {s['raw_runner_records']} records ({s['support_classification']})"
