@@ -193,8 +193,10 @@ def main():
             h = int.from_bytes(hashlib.sha256(f"runaway-bootstrap-v1|{a.meta}|{a.bootstrap_seed}|{i}".encode()).digest()[:8], "big")
             draws.append(tg[h % len(tg)])
         boot = collections.Counter(draws)
-        # Cluster bootstrap: the k-th extra draw of a group is a distinct cluster, so its builds get a copy tag on
-        # the fingerprint and are not merged with copy 0 by the deduplication (multiplicities are kept).
+        # Cluster bootstrap: the k-th draw of a group goes to replicate layer k (copy tag on the fingerprint), so
+        # repeated draws are not merged by the deduplication and multiplicities are kept. Within one layer the
+        # estimator's own cross-group deduplication still applies (as in the base run, where a build seen in two
+        # date groups counts once); layer 0 is exactly the base estimator on the groups drawn at least once.
         train_raw = [b if k == 0 else dict(b, fp=f"{b['fp']}#c{k}")
                      for b in train_raw for k in range(boot.get(group_of[b["file"]], 0))]
     hold_raw = [b for b in raw if part.get(b["file"]) == "holdout"]
