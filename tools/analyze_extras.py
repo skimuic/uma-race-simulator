@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Secondary analyses registered in DESIGN §6.13 (prereg-v4, 2026-12-18). Primary verdicts stay in analyze_study.py.
+
+Usage:
+    python3 -I tools/analyze_extras.py --now NOW_DIR [--then THEN_DIR] [--method eb] [--alpha 0.05]
+        [--missing-weight W] [--roles-dir configs/draft5v5/roles] [--roles-variant representative]
+        [--out extras.json] [--md extras.md]
+
+Outputs, per meta (same family size M and interval method as analyze_study.py):
+  margin      practical-margin verdicts: within (delta) if the excess upper bound <= delta, outside (delta) if the
+              lower bound > delta (P1/P4 0.05 team pts/race, P1m 0.01, P2 0.005 flips per rerun, P3 0.02, course 0.05).
+  spread      change in the variance of team A points per race, focal minus replacement. Per block
+              Y_i = sum_c w_c [(f_ci - mean f_c)^2 - (r_ci - mean r_c)^2]; normal interval with z_{1-alpha/(2M)}
+              (influence-function form of the variance difference); paired excess vs each comparator on shared blocks.
+  per_outfit  Runaway P1 split by focal outfit, over the courses where that outfit is focal (weights renormalised).
+  worst7      P1 excess on the 7 courses with the highest point estimate of Runaway excess (chosen on the same data,
+              so it leans toward the Runaway), equal weights.
+  replacement VALUE_1 team value (k = 0) of the replacement vs its MAIN mean team points, per (course, unit).
+  support     Runaway role support counts from the role manifests.
+Standard library only.
+"""
+import argparse
+import collections
+import csv
+import importlib.util
+import json
+import math
+import os
+import statistics
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location("analyze_study", os.path.join(HERE, "analyze_study.py"))
+AS = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(AS)
+
+DELTA = {"P1": 0.05, "P1m": 0.01, "P2": 0.005, "P3": 0.02, "P4": 0.05}
+DELTA_COURSE = 0.05
+
+
+def classify_delta(iv, d):
+    if iv is None:
+        return "inconclusive"
+    if iv[0] > d:
+        return "outside"
+    if iv[1] <= d:
+        return "within"
+    return "inconclusive"
+
+
+def agg(vs):
+    return AS.aggregate_abs(vs)
+
+
+def load_p1(path):
+    """unit -> course -> {block: (f, r, focal, replacement)}"""
+    out = collections.defaultdict(lambda: collections.defaultdict(dict))
+    for r in AS.rows(path):
+        out[r["unit"]][int(r["course_set_id"])][int(r["block"])] = (
+            int(r["team_f"]), int(r["team_r"]), r["focal"], r["replacement"])
+    return out
+
+
+def normal_iv(xs, z):
+    n = len(xs)
+    if n < 2:
+        return None
+    m = sum(xs) / n
+    h = z * statistics.stdev(xs) / math.sqrt(n)
+    return {"n": n, "mean": m, "lower": m - h, "upper": m + h, "half_width": h}
+
+
+def excess_of(per):
+    ivs = [v for v in per.values() if v]
+    if not ivs or len(ivs) != len(per):
+        return None
+    return [min(v["lower"] for v in ivs), min(v["upper"] for v in ivs)]
+
+
+def extras(meta, fam, name, p1raw, value_csv, support):
+    out = {"meta": name}
+    comps = [g for g in meta.groups if g != "runaway"]
+    # Margin verdicts, on the primary intervals.
+    prim = AS.analyse(meta, fam, name)
+    mv = {}
+    for cn, v in prim["constructs"].items():
+        mv[cn] = {"excess": v["excess_full_pool"], "verdict_primary": v["verdict"],
+                  "delta": DELTA[cn], "verdict_delta": classify_delta(v["excess_full_pool"], DELTA[cn])}
+    cv = {c: classify_delta(v["excess"], DELTA_COURSE) for c, v in prim["course_safeguards"].items()}
+    cc = collections.Counter(cv.values())
+    allv = [mv[c]["verdict_delta"] for c in mv] + list(cv.values())
+    out["margin"] = {"constructs": mv, "courses_delta": dict(cc),
+                     "c_abs_delta": agg(allv + (["inconclusive"] if meta.w_missing > 0 else []))}
+    blocks = meta.blocks
+    z = AS.norm_ppf(1 - fam.alpha / (2 * fam.m))
+    # Spread.
+    ys = {}
+    for u, courses in p1raw.items():
+        y = [0.0] * len(blocks)
+        for c, bl in courses.items():
+            f = [bl[i][0] for i in blocks]
+            r = [bl[i][1] for i in blocks]
+            mf, mr = sum(f) / len(f), sum(r) / len(r)
+            w = meta.w[c]
+            for j in range(len(blocks)):
+                y[j] += w * ((f[j] - mf) ** 2 - (r[j] - mr) ** 2)
+        ys[u] = y
+    sp = {"by_unit": {u: normal_iv(y, z) for u, y in ys.items()}}
+    per = {k: normal_iv([a - b for a, b in zip(ys["runaway"], ys[k])], z) for k in comps if k in ys}
+    sp["runaway_excess_by_comparator"] = per
+    sp["runaway_excess"] = excess_of(per)
+    out["spread"] = sp
+    # Per outfit.
+    rr = p1raw["runaway"]
+    focal_courses = collections.defaultdict(list)
+    for c, bl in rr.items():
+        fs = collections.Counter(v[2] for v in bl.values())
+        focal_courses[fs.most_common(1)[0][0]].append(c)
+    po = {}
+    for o, cs in sorted(focal_courses.items()):
+        W = sum(meta.w[c] for c in cs)
+        if W <= 0:
+            po[o] = {"courses": len(cs), "weight": 0.0}
+            continue
+        wn = {c: meta.w[c] / W for c in cs}
+
+        def x(u):
+            return [sum(wn[c] * (p1raw[u][c][i][0] - p1raw[u][c][i][1]) for c in cs) for i in blocks]
+
+        xr = x("runaway")
+        perk = {k: fam.interval([a - b for a, b in zip(xr, x(k))], 2 * AS.W_THETA["P1"]) for k in comps}
+        exc = excess_of(perk)
+        po[o] = {"courses": len(cs), "pool_weight": W / (1 - meta.w_missing),
+                 "theta": fam.interval(xr, AS.W_THETA["P1"]), "excess_by_comparator": perk, "excess": exc,
+                 "verdict": AS.classify_abs(exc), "verdict_delta": classify_delta(exc, DELTA["P1"])}
+    out["per_outfit"] = po
+    # Worst 7 courses.
+    est = {}
+    for c in rr:
+        d_r = [rr[c][i][0] - rr[c][i][1] for i in blocks]
+        est[c] = min(sum(a - (p1raw[k][c][i][0] - p1raw[k][c][i][1]) for a, i in zip(d_r, blocks)) / len(blocks)
+                     for k in comps)
+    top = sorted(est, key=lambda c: -est[c])[:7]
+    perk = {}
+    for k in comps:
+        e = [sum((rr[c][i][0] - rr[c][i][1]) - (p1raw[k][c][i][0] - p1raw[k][c][i][1]) for c in top) / len(top)
+             for i in blocks]
+        perk[k] = fam.interval(e, 2 * AS.W_THETA["P1"])
+    exc = excess_of(perk)
+    out["worst7"] = {"courses": top, "point_excess": {c: est[c] for c in top}, "excess_by_comparator": perk,
+                     "excess": exc, "verdict": AS.classify_abs(exc), "verdict_delta": classify_delta(exc, DELTA["P1"])}
+    # Replacement check.
+    pred = {}
+    if value_csv and os.path.exists(value_csv):
+        for r in AS.rows(value_csv):
+            if r["other_runaways"] == "0":
+                pred[(int(r["course_set_id"]), f'{r["card_id"]}:{r["style"]}')] = float(r["mean_team_points"])
+    pairs = collections.defaultdict(list)
+    for u, courses in p1raw.items():
+        for c, bl in courses.items():
+            obs = collections.defaultdict(list)
+            for v in bl.values():
+                obs[v[3]].append(v[1])
+            for rep, xs in obs.items():
+                if (c, rep) in pred and len(xs) >= 100:
+                    pairs[u].append((pred[(c, rep)], sum(xs) / len(xs), len(xs)))
+    rc = {}
+    for u, ps in pairs.items():
+        p = [a for a, _, _ in ps]
+        o = [b for _, b, _ in ps]
+        rc[u] = {"cells": len(ps), "mean_pred": sum(p) / len(p), "mean_obs": sum(o) / len(o),
+                 "mean_gap_obs_minus_pred": sum(b - a for a, b in zip(p, o)) / len(p),
+                 "corr": statistics.correlation(p, o) if len(ps) > 2 else None}
+    out["replacement"] = rc
+    out["support"] = support
+    return out
+
+
+def support_counts(roles_dir, meta_name, variant):
+    p = os.path.join(roles_dir, f"{meta_name}_{variant}_support.json")
+    if not os.path.exists(p):
+        return None
+    d = json.load(open(p, encoding="utf-8"))
+    keys = ("outfit_id", "raw_runner_records", "distinct_training_builds", "distinct_session_groups",
+            "holdout_records", "support_classification", "template_source")
+    return [{k: e.get(k) for k in keys} for e in d["roles"] if e.get("running_style") == "runaway"]
+
+
+def md(rep):
+    L = [f"# Secondary analyses (DESIGN §6.13), {rep['method']}, M = {rep['family_size_M']}", ""]
+    for name, x in rep["metas"].items():
+        L += [f"## {name}", "", "| Construct | Excess | Primary | Margin δ | Verdict (δ) |", "|---|---|---|---|---|"]
+        for cn, v in x["margin"]["constructs"].items():
+            e = v["excess"]
+            L.append(f"| {cn} | [{e[0]:.3f}, {e[1]:.3f}] | {v['verdict_primary']} | {v['delta']} | {v['verdict_delta']} |")
+        L += ["", f"Courses (δ {DELTA_COURSE}): {x['margin']['courses_delta']}. C-Abs (δ): {x['margin']['c_abs_delta']}.", ""]
+        sp = x["spread"]
+        L.append("Spread (variance of team points per race, focal minus replacement):")
+        for u, iv in sp["by_unit"].items():
+            if iv:
+                L.append(f"- {u}: {iv['mean']:.3f} [{iv['lower']:.3f}, {iv['upper']:.3f}]")
+        e = sp["runaway_excess"]
+        if e:
+            L.append(f"- Runaway excess over the strongest comparator: [{e[0]:.3f}, {e[1]:.3f}]")
+        L += ["", "| Runaway outfit (focal) | Courses | Pool weight | P1 excess | Verdict | Verdict (δ) |", "|---|---|---|---|---|---|"]
+        for o, v in x["per_outfit"].items():
+            if "excess" in v and v["excess"]:
+                e = v["excess"]
+                L.append(f"| {o} | {v['courses']} | {v['pool_weight']:.3f} | [{e[0]:.3f}, {e[1]:.3f}] | {v['verdict']} | {v['verdict_delta']} |")
+        w = x["worst7"]
+        e = w["excess"]
+        L += ["", f"Worst 7 courses {w['courses']}: excess [{e[0]:.3f}, {e[1]:.3f}], {w['verdict']} / (δ) {w['verdict_delta']}.", ""]
+        L.append("Replacement check (VALUE_1 predicted vs MAIN observed team points):")
+        for u, v in x["replacement"].items():
+            L.append(f"- {u}: {v['cells']} cells, gap {v['mean_gap_obs_minus_pred']:+.3f}, corr {v['corr']:.3f}")
+        if x["support"]:
+            L += ["", "Runaway role support: " + "; ".join(
+                f"{s['outfit_id']}: {s['distinct_training_builds']} builds / {s['raw_runner_records']} records ({s['support_classification']})"
+                for s in x["support"])]
+        L.append("")
+    return "\n".join(L)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--now", required=True)
+    ap.add_argument("--then")
+    ap.add_argument("--domain", default="MAIN")
+    ap.add_argument("--method", choices=("eb", "hoeffding", "normal"), default="eb")
+    ap.add_argument("--alpha", type=float, default=0.05)
+    ap.add_argument("--missing-weight", type=float, default=1 / 104)
+    ap.add_argument("--roles-dir", default=os.path.join(HERE, "..", "configs", "draft5v5", "roles"))
+    ap.add_argument("--roles-variant", default="representative")
+    ap.add_argument("--out")
+    ap.add_argument("--md")
+    a = ap.parse_args()
+    dirs = [("now", a.now)] + ([("then", a.then)] if a.then else [])
+    metas = [(n, d, AS.Meta(d, a.domain, a.missing_weight)) for n, d in dirs]
+    fam = AS.Family(a.method, a.alpha, AS.family_size([m for _, _, m in metas]))
+    rep = {"method": a.method, "alpha": a.alpha, "family_size_M": fam.m, "deltas": DELTA, "delta_course": DELTA_COURSE,
+           "metas": {}}
+    for n, d, m in metas:
+        p1raw = load_p1(os.path.join(d, f"p1_{a.domain.lower()}.csv"))
+        rep["metas"][n] = extras(m, fam, n, p1raw, os.path.join(d, "value_rep0.csv"),
+                                 support_counts(a.roles_dir, n, a.roles_variant))
+    s = json.dumps(rep, indent=1)
+    if a.out:
+        open(a.out, "w", encoding="utf-8").write(s)
+    text = md(rep)
+    if a.md:
+        open(a.md, "w", encoding="utf-8").write(text)
+    print(text)
+
+
+if __name__ == "__main__":
+    main()
