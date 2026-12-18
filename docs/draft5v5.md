@@ -516,6 +516,10 @@ and stays in the grid, flagged. Race-clustered uncertainty is left to the analys
   `p3_main_team.csv` (paired with `p3_main.csv`). No races are run.
 - `draft_now_v2_team.json` / `draft_then_v2_team.json`: the v1 draft companions with `value_basis: team`, seeds from
   600M / 690M.
+- Running prereg-v5 configs: the `--prereg-tag` guard looks for every manifest config beside the one being run, and
+  prereg-v5 spans `configs/draft5v5/` and `configs/draft5v5/bootstrap/`. Stage them first with
+  `python3 -I tools/stage_prereg.py prereg/prereg-v5.json STAGED` (copies all 48 into one folder and checks each hash)
+  and run from there, e.g. `draft5v5 study STAGED/study_now.json --stage p3team --prereg-tag prereg-v5 ...`.
 - Build resampling: `tools/build_roles.py --bootstrap-seed r` resamples the meta's training session groups with
   replacement; a group drawn k times counts as k distinct clusters (copy-tagged fingerprints, so multiplicities are kept). `tools/make_bootstrap_configs.py`
   writes `configs/draft5v5/bootstrap/study_<meta>_bsNN.json` (r = 1..20; seeds Now from 1,000M and Then from 1,035M,
