@@ -13,8 +13,8 @@ Outputs, per meta (same family size M and interval method as analyze_study.py):
               Y_i = sum_c w_c [(f_ci - mean f_c)^2 - (r_ci - mean r_c)^2]; normal interval with z_{1-alpha/(2M)}
               (influence-function form of the variance difference); paired excess vs each comparator on shared blocks.
   per_outfit  Runaway P1 split by focal outfit, over the courses where that outfit is focal (weights renormalised).
-  worst7      P1 excess on the 7 courses with the highest point estimate of Runaway excess (chosen on the same data,
-              so it leans toward the Runaway), equal weights.
+  worst7      P1 excess on a 7-course bundle found by local search to maximise the aggregate point excess
+              (min over comparators of the course-mean excess; heuristic, chosen on the same data), equal weights.
   replacement VALUE_1 team value (k = 0) of the replacement vs its MAIN mean team points, per (course, unit).
   support     Runaway role support counts from the role manifests.
 Standard library only.
@@ -134,19 +134,39 @@ def extras(meta, fam, name, p1raw, value_csv, support):
                  "verdict": AS.classify_abs(exc), "verdict_delta": classify_delta(exc, DELTA["P1"])}
     out["per_outfit"] = po
     # Worst 7 courses.
-    est = {}
+    # Mean excess per (comparator, course); the bundle maximises the aggregate objective
+    # min_k mean_{c in S} m[k][c] by local search (start: the 7 best per-course estimates, then single swaps until
+    # none improves). A heuristic search, not a guaranteed optimum.
+    m = {k: {} for k in comps}
     for c in rr:
         d_r = [rr[c][i][0] - rr[c][i][1] for i in blocks]
-        est[c] = min(sum(a - (p1raw[k][c][i][0] - p1raw[k][c][i][1]) for a, i in zip(d_r, blocks)) / len(blocks)
-                     for k in comps)
+        for k in comps:
+            m[k][c] = sum(a - (p1raw[k][c][i][0] - p1raw[k][c][i][1]) for a, i in zip(d_r, blocks)) / len(blocks)
+    est = {c: min(m[k][c] for k in comps) for c in rr}
+
+    def obj(S):
+        return min(sum(m[k][c] for c in S) / len(S) for k in comps)
+
     top = sorted(est, key=lambda c: -est[c])[:7]
+    cur, improved = obj(top), True
+    while improved:
+        improved = False
+        for i in range(len(top)):
+            for c in rr:
+                if c in top:
+                    continue
+                cand = top[:i] + [c] + top[i + 1:]
+                v = obj(cand)
+                if v > cur + 1e-12:
+                    top, cur, improved = cand, v, True
+    top = sorted(top)
     perk = {}
     for k in comps:
         e = [sum((rr[c][i][0] - rr[c][i][1]) - (p1raw[k][c][i][0] - p1raw[k][c][i][1]) for c in top) / len(top)
              for i in blocks]
         perk[k] = fam.interval(e, 2 * AS.W_THETA["P1"])
     exc = excess_of(perk)
-    out["worst7"] = {"courses": top, "point_excess": {c: est[c] for c in top}, "excess_by_comparator": perk,
+    out["worst7"] = {"courses": top, "objective": cur, "point_excess": {c: est[c] for c in top}, "excess_by_comparator": perk,
                      "excess": exc, "verdict": AS.classify_abs(exc), "verdict_delta": classify_delta(exc, DELTA["P1"])}
     # Replacement check.
     pred = {}
