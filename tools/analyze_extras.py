@@ -3,7 +3,7 @@
 
 Usage:
     python3 -I tools/analyze_extras.py --now NOW_DIR [--then THEN_DIR] [--method eb] [--alpha 0.05]
-        [--missing-weight W] [--roles-dir configs/draft5v5/roles] [--roles-variant representative]
+        [--missing-weight W] [--missing-weight-now W] [--missing-weight-then W] [--roles-dir configs/draft5v5/roles] [--roles-variant representative]
         [--out extras.json] [--md extras.md]
 
 Outputs, per meta (same family size M and interval method as analyze_study.py):
@@ -130,12 +130,14 @@ def extras(meta, fam, name, p1raw, value_csv, support):
             return [sum(meta.w[c] * (p1raw[u][c][i][0] - p1raw[u][c][i][1]) for c in cs if rr[c][i][2] == o) / W
                     for i in blocks]
 
+        # Range of the normalised statistic: a block can put all of sum_{c in cs} w_c on this outfit.
+        scale = sum(meta.w[c] for c in cs) / W
         xr = x("runaway")
-        perk = {k: fam.interval([a - b for a, b in zip(xr, x(k))], 2 * AS.W_THETA["P1"]) for k in comps}
+        perk = {k: fam.interval([a - b for a, b in zip(xr, x(k))], 2 * AS.W_THETA["P1"] * scale) for k in comps}
         exc = excess_of(perk)
         po[o] = {"courses": len(cs), "mixed_courses": sum(share[o][c] < 1 for c in cs),
                  "pool_weight": W / (1 - meta.w_missing),
-                 "theta": fam.interval(xr, AS.W_THETA["P1"]), "excess_by_comparator": perk, "excess": exc,
+                 "range_scale": scale, "theta": fam.interval(xr, AS.W_THETA["P1"] * scale), "excess_by_comparator": perk, "excess": exc,
                  "verdict": AS.classify_abs(exc), "verdict_delta": classify_delta(exc, DELTA["P1"])}
     out["per_outfit"] = po
     # Worst 7 courses.
@@ -259,13 +261,17 @@ def main():
     ap.add_argument("--method", choices=("eb", "hoeffding", "normal"), default="eb")
     ap.add_argument("--alpha", type=float, default=0.05)
     ap.add_argument("--missing-weight", type=float, default=1 / 104)
+    ap.add_argument("--missing-weight-now", type=float, help="Now-meta 11504 share (default --missing-weight)")
+    ap.add_argument("--missing-weight-then", type=float, help="Then-meta 11504 share (default --missing-weight)")
     ap.add_argument("--roles-dir", default=os.path.join(HERE, "..", "configs", "draft5v5", "roles"))
     ap.add_argument("--roles-variant", default="representative")
     ap.add_argument("--out")
     ap.add_argument("--md")
     a = ap.parse_args()
     dirs = [("now", a.now)] + ([("then", a.then)] if a.then else [])
-    metas = [(n, d, AS.Meta(d, a.domain, a.missing_weight)) for n, d in dirs]
+    mw = {"now": a.missing_weight if a.missing_weight_now is None else a.missing_weight_now,
+          "then": a.missing_weight if a.missing_weight_then is None else a.missing_weight_then}
+    metas = [(n, d, AS.Meta(d, a.domain, mw[n])) for n, d in dirs]
     fam = AS.Family(a.method, a.alpha, AS.family_size([m for _, _, m in metas]))
     rep = {"method": a.method, "alpha": a.alpha, "family_size_M": fam.m, "deltas": DELTA, "delta_course": DELTA_COURSE,
            "metas": {}}
