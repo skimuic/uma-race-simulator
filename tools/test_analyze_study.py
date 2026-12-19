@@ -141,6 +141,9 @@ class AnalyzerChecks(unittest.TestCase):
         self.assertEqual(len(meta.p1["runaway"]), N1 - 1)
         self.assertEqual(len(meta.p1["front"]), N1 - 1)
         self.assertTrue(any("incomplete blocks" in p for p in meta.problems))
+        for u in meta.p1:
+            d = meta.p1_desc[u]
+            self.assertAlmostEqual(d["direct"] + d["spillover"], sum(meta.p1[u]) / len(meta.p1[u]), places=12)
 
     def test_duplicates_never_enter_statistics(self):
         _, _, before = run(self.d)

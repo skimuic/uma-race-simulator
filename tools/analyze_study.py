@@ -224,6 +224,7 @@ class Meta:
         # P1: one row per (unit, block, course), complete grid.
         n1 = sizes.get("p1_blocks")
         p1 = {u: {} for u in self.groups}
+        desc_rows = {u: {} for u in self.groups}
         self.p1_desc = collections.defaultdict(lambda: collections.Counter())
         for r in load(f"p1_{tag}.csv"):
             c, i, u = int(r["course_set_id"]), int(r["block"]), r["unit"]
@@ -235,13 +236,11 @@ class Meta:
                 continue  # the first row counts
             dd = int(r["team_f"]) - int(r["team_r"])
             p1[u][(i, c)] = dd
-            w = self.w[c]
             direct = int(r["ind_f"]) - int(r["ind_r"])
-            self.p1_desc[u]["direct"] += w * direct
-            self.p1_desc[u]["spillover"] += w * (dd - direct)
-            self.p1_desc[u]["allied_back"] += w * (int(r["allyback_f"]) - int(r["allyback_r"]))
-            self.p1_desc[u]["opp_back"] += w * (int(r["oppback_f"]) - int(r["oppback_r"]))
-            self.p1_desc[u]["opp_team"] += w * (int(r["opp_f"]) - int(r["opp_r"]))
+            desc_rows[u][(i, c)] = {"direct": direct, "spillover": dd - direct,
+                                    "allied_back": int(r["allyback_f"]) - int(r["allyback_r"]),
+                                    "opp_back": int(r["oppback_f"]) - int(r["oppback_r"]),
+                                    "opp_team": int(r["opp_f"]) - int(r["opp_r"])}
         blocks = sorted({i for u in p1 for (i, _) in p1[u]})
         if n1 is not None and blocks != list(range(n1)):
             problems.append(f"P1 blocks {len(blocks)} != registered {n1}")
@@ -251,11 +250,6 @@ class Meta:
                 problems.append(f"P1 unit {u}: {len(grid - set(p1[u]))} missing (block, course) cells")
             if not p1[u] and blocks:
                 problems.append(f"P1 unit {u} has no rows")
-        self.blocks = blocks
-        nb = max(1, len(blocks))
-        for u in self.p1_desc:
-            for k in self.p1_desc[u]:
-                self.p1_desc[u][k] /= nb
         p1 = {u: v for u, v in p1.items() if v}
         # Only blocks complete for every unit and course enter the statistics, so units stay paired by block and a
         # missing cell is never counted as a zero effect (with --allow-incomplete; strict runs are complete).
@@ -266,6 +260,14 @@ class Meta:
         self.p1_runnable = {u: [sum(self.w_runnable[c] * v[(i, c)] for c in maps) for i in full]
                             for u, v in p1.items()}
         self.p1_course = {u: {c: [v[(i, c)] for i in full] for c in maps} for u, v in p1.items()}
+        self.blocks = full
+        # Descriptive decomposition over the same blocks, so direct + spillover = the P1 mean.
+        nb = max(1, len(full))
+        for u in p1:
+            for i in full:
+                for c in maps:
+                    for k, x in desc_rows[u][(i, c)].items():
+                        self.p1_desc[u][k] += self.w[c] * x / nb
         self.maps = maps
         # P2 and the P1 match companion: keyed by block (RT-B-03).
         n2 = sizes.get("p2_matches")
