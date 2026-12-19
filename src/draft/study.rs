@@ -484,6 +484,7 @@ impl<'a> Study<'a> {
                     self.cfg.motivation,
                     !arm.runaway_ban,
                     self.cfg.stat_override.as_ref(),
+                    self.cfg.aptitude_rule.as_ref(),
                     self.data,
                     map,
                 );

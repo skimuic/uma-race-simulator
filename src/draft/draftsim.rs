@@ -77,6 +77,23 @@ pub struct UmaStats {
     pub proper_ground: [i32; 2],
     #[serde(default)]
     pub skills: Vec<SkillSpec>,
+    /// prereg-v6 (red-team RT-B-02): the build's distance and surface grades are the outfit's game base grades
+    /// (tools/build_roles.py, roles imputed from another outfit's logs), raised on each map by the config's
+    /// `aptitude_rule` (the equal-build spark rule). Logged own-outfit builds keep their trained grades (false).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub spark: bool,
+}
+
+/// Per-map spark rule for `spark` builds (prereg-v6): same semantics as `StatOverride::raise_aptitude_from`,
+/// `aptitude_budget` and `aptitude_order`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AptitudeRule {
+    pub raise_aptitude_from: i32,
+    #[serde(default)]
+    pub aptitude_budget: Option<i32>,
+    #[serde(default)]
+    pub aptitude_order: AptitudeOrder,
 }
 
 /// A draftable Uma with one build per style it can run. A `runaway` build makes it Runaway-capable.
@@ -124,11 +141,34 @@ impl RosterUma {
         motivation: i32,
         runaway_skill: bool,
         ovr: Option<&StatOverride>,
+        rule: Option<&AptitudeRule>,
         data: &GameData,
         map: &CourseSpec,
     ) -> crate::api::HorseInput {
         match ovr {
-            None => self.horse_input(style, motivation, runaway_skill),
+            None => match rule {
+                Some(r) if self.stats(style).spark => {
+                    let key = if self.builds.contains_key(&style) {
+                        style
+                    } else {
+                        Style::Runaway
+                    };
+                    let mut u = self.clone();
+                    let b = u.builds.get_mut(&key).expect("style checked by styles()");
+                    let (cat, dirt) = map_class(data, map);
+                    let (d, g) = raise_aptitudes(
+                        b.proper_distance[cat],
+                        b.proper_ground[dirt as usize],
+                        r.raise_aptitude_from,
+                        r.aptitude_budget,
+                        r.aptitude_order,
+                    );
+                    b.proper_distance[cat] = d;
+                    b.proper_ground[dirt as usize] = g;
+                    u.horse_input(style, motivation, runaway_skill)
+                }
+                _ => self.horse_input(style, motivation, runaway_skill),
+            },
             Some(o) => {
                 let run_style = if style == Style::Runaway && !runaway_skill {
                     Style::Front
@@ -645,6 +685,9 @@ pub struct DraftConfig {
     /// (course, style) from `draft5v5 std-stamina`. Aptitudes and skills stay as logged. Unset: logged stats.
     #[serde(default)]
     pub stat_override: Option<StatOverride>,
+    /// Spark rule for roster builds marked `spark` (prereg-v6). Unset: every build runs its listed grades.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aptitude_rule: Option<AptitudeRule>,
 }
 
 /// One stat line per style; stamina per course and style (solved so that `target_share` of skill-less runners of
@@ -1492,6 +1535,7 @@ pub fn run_lineups(
                 cfg.motivation,
                 !arm.runaway_ban,
                 cfg.stat_override.as_ref(),
+                cfg.aptitude_rule.as_ref(),
                 data,
                 map,
             );

@@ -2012,6 +2012,51 @@ mod std_stats {
     }
 
     #[test]
+    fn spark_builds_follow_the_aptitude_rule_and_others_do_not() {
+        let c = cfg();
+        let map = &c.maps[0];
+        let (cat, dirt) = draftsim::map_class(data(), map);
+        let mut u = c
+            .roster
+            .iter()
+            .find(|u| u.builds.contains_key(&Style::Pace))
+            .unwrap()
+            .clone();
+        {
+            let b = u.builds.get_mut(&Style::Pace).unwrap();
+            b.proper_distance = [3; 4];
+            b.proper_ground = [3, 3];
+        }
+        let rule = draftsim::AptitudeRule {
+            raise_aptitude_from: 3,
+            aptitude_budget: Some(4),
+            aptitude_order: Default::default(),
+        };
+        // Not marked: grades as listed, rule or not.
+        let x = u.horse_input_on(Style::Pace, 5, true, None, Some(&rule), data(), map);
+        assert_eq!(
+            (x.proper_distance[cat], x.proper_ground[dirt as usize]),
+            (3, 3)
+        );
+        // Marked: E + E with budget 4 -> A + E (closer first, distance on a tie).
+        u.builds.get_mut(&Style::Pace).unwrap().spark = true;
+        let y = u.horse_input_on(Style::Pace, 5, true, None, Some(&rule), data(), map);
+        assert_eq!(
+            (y.proper_distance[cat], y.proper_ground[dirt as usize]),
+            (7, 3)
+        );
+        // Other categories are untouched; without a rule the listed grades run.
+        assert!(
+            y.proper_distance
+                .iter()
+                .enumerate()
+                .all(|(i, &g)| i == cat || g == 3)
+        );
+        let z = u.horse_input_on(Style::Pace, 5, true, None, None, data(), map);
+        assert_eq!(z.proper_distance[cat], 3);
+    }
+
+    #[test]
     fn equal_kits_set_base_aptitudes_and_the_kit() {
         let mut c = cfg();
         with_equal(&mut c);
@@ -2022,7 +2067,7 @@ mod std_stats {
             .iter()
             .find(|u| u.builds.contains_key(&Style::Pace))
             .unwrap();
-        let x = u.horse_input_on(Style::Pace, 5, true, Some(&o), data(), map);
+        let x = u.horse_input_on(Style::Pace, 5, true, Some(&o), None, data(), map);
         assert_eq!(x.proper_running_style, [6, 7, 7, 7]);
         assert_eq!(x.proper_ground, [7, 3]);
         assert_eq!(x.proper_distance, [3, 4, 5, 6]);
@@ -2032,14 +2077,14 @@ mod std_stats {
         let mut o2 = o.clone();
         o2.raise_aptitude_from = Some(3);
         o2.aptitude_budget = Some(4);
-        let y = u.horse_input_on(Style::Pace, 5, true, Some(&o2), data(), map);
+        let y = u.horse_input_on(Style::Pace, 5, true, Some(&o2), None, data(), map);
         let (cat, dirt) = draftsim::map_class(data(), map);
         assert_eq!(y.proper_distance[cat], 7);
         assert_eq!(y.proper_ground[dirt as usize], 7);
         // Own-off kit.
         let mut o3 = o.clone();
         o3.equal.as_mut().unwrap().own_off = true;
-        let z = u.horse_input_on(Style::Pace, 5, true, Some(&o3), data(), map);
+        let z = u.horse_input_on(Style::Pace, 5, true, Some(&o3), None, data(), map);
         assert_eq!(
             z.skills.iter().map(|k| k.skill_id).collect::<Vec<_>>(),
             vec![200012]
@@ -2091,14 +2136,14 @@ mod std_stats {
             .find(|(_, u)| u.builds.contains_key(&Style::Pace))
             .unwrap();
         let logged = u.horse_input(Style::Pace, 5, true);
-        let std = u.horse_input_on(Style::Pace, 5, true, Some(&o), data(), map);
+        let std = u.horse_input_on(Style::Pace, 5, true, Some(&o), None, data(), map);
         let (sp, sta, ..) = o.line(Style::Pace, map.course_set_id).unwrap();
         assert_eq!(std.speed, sp);
         assert_eq!(std.stamina, sta);
         assert_eq!(std.skills.len(), logged.skills.len());
         // A banned Runaway runs the Front line.
         if let Some(r) = c.roster.iter().find(|u| u.runaway_capable()) {
-            let x = r.horse_input_on(Style::Runaway, 5, false, Some(&o), data(), map);
+            let x = r.horse_input_on(Style::Runaway, 5, false, Some(&o), None, data(), map);
             assert_eq!(x.speed, o.line(Style::Front, map.course_set_id).unwrap().0);
         }
         // run_lineups takes the override.
@@ -2130,8 +2175,8 @@ mod std_stats {
             let (cat, dirt) = draftsim::map_class(data(), m);
             for u in &c.roster {
                 for (&st, b) in &u.builds {
-                    let x = u.horse_input_on(st, 5, true, Some(&o2), data(), m);
-                    let y = u.horse_input_on(st, 5, true, Some(&o), data(), m);
+                    let x = u.horse_input_on(st, 5, true, Some(&o2), None, data(), m);
+                    let y = u.horse_input_on(st, 5, true, Some(&o), None, data(), m);
                     for (i, (&got, &was)) in
                         x.proper_distance.iter().zip(&b.proper_distance).enumerate()
                     {
