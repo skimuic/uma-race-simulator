@@ -135,6 +135,13 @@ class AnalyzerChecks(unittest.TestCase):
         with self.assertRaises(AS.DataError):
             AS.Meta(self.d, "MAIN")
 
+    def test_incomplete_p1_block_left_out_not_zero(self):
+        self._rewrite("p1_main.csv", lambda rows: [r for r in rows if not (r[2] == "runaway" and r[1] == 0)])
+        meta = AS.Meta(self.d, "MAIN", strict=False)
+        self.assertEqual(len(meta.p1["runaway"]), N1 - 1)
+        self.assertEqual(len(meta.p1["front"]), N1 - 1)
+        self.assertTrue(any("incomplete blocks" in p for p in meta.problems))
+
     def test_incomplete_p2_pairs_by_block(self):
         # Drop runaway block 0 and front block 4: only blocks 1-3 may be paired, each with itself.
         self._rewrite("p2_main.csv", lambda rows: [r for r in rows if not ((r[0] == "runaway" and r[1] == 0)

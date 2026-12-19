@@ -256,10 +256,15 @@ class Meta:
             for k in self.p1_desc[u]:
                 self.p1_desc[u][k] /= nb
         p1 = {u: v for u, v in p1.items() if v}
-        self.p1 = {u: [sum(self.w[c] * v.get((i, c), 0) for c in maps) for i in blocks] for u, v in p1.items()}
-        self.p1_runnable = {u: [sum(self.w_runnable[c] * v.get((i, c), 0) for c in maps) for i in blocks]
+        # Only blocks complete for every unit and course enter the statistics, so units stay paired by block and a
+        # missing cell is never counted as a zero effect (with --allow-incomplete; strict runs are complete).
+        full = [i for i in blocks if all((i, c) in v for v in p1.values() for c in maps)]
+        if len(full) != len(blocks):
+            problems.append(f"P1: {len(blocks) - len(full)} incomplete blocks left out of the statistics")
+        self.p1 = {u: [sum(self.w[c] * v[(i, c)] for c in maps) for i in full] for u, v in p1.items()}
+        self.p1_runnable = {u: [sum(self.w_runnable[c] * v[(i, c)] for c in maps) for i in full]
                             for u, v in p1.items()}
-        self.p1_course = {u: {c: [v.get((i, c), 0) for i in blocks] for c in maps} for u, v in p1.items()}
+        self.p1_course = {u: {c: [v[(i, c)] for i in full] for c in maps} for u, v in p1.items()}
         self.maps = maps
         # P2 and the P1 match companion: keyed by block (RT-B-03).
         n2 = sizes.get("p2_matches")
