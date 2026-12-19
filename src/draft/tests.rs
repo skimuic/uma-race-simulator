@@ -1641,6 +1641,25 @@ mod study {
                 assert!(!r["action"].starts_with("veto:"), "{r:?}");
             }
         }
+        // Retained-outfit P3 reruns the same drafts; a mask that keeps every member reproduces p3_main.csv.
+        study::run_stage(&c, data(), &prov, &d, 2, "p3retained").unwrap();
+        let rep = std::fs::read_to_string(d.join("p3_retained_report.txt")).unwrap();
+        let (a, b) = (
+            read_csv(&d.join("p3_main.csv")),
+            read_csv(&d.join("p3_main_retained.csv")),
+        );
+        assert_eq!(a.len(), b.len());
+        if rep.contains("masks unchanged") {
+            assert_eq!(a, b);
+        }
+        for (x, y) in a.iter().zip(&b) {
+            assert_eq!(
+                (&x["draft"], &x["step"], &x["pre_ban"]),
+                (&y["draft"], &y["step"], &y["pre_ban"])
+            );
+            assert_eq!(x["changed_runaway"], y["changed_runaway"]);
+        }
+        assert!(study::run_stage(&c, data(), &prov, &d, 2, "p3retained").is_err());
         // Lineup mode keeps the old menu.
         assert_eq!(
             cfg().study.unwrap().counter_menu().len(),

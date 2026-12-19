@@ -1347,10 +1347,101 @@ pub fn run_stage(
             )
         }
         "p3team" => p3_team(&s, prov, out, threads),
+        "p3retained" => p3_retained(&s, prov, out, threads),
         x => Err(io(format!(
-            "unknown stage {x} (value, select, confirm, main, all, p3team)"
+            "unknown stage {x} (value, select, confirm, main, all, p3team, p3retained)"
         ))),
     }
+}
+
+/// Retained-outfit P3 sensitivity (prereg-v6, red-team RT-B-13): every Runaway outfit keeps another role when its
+/// Runaway role is masked, but a comparator mask can remove an outfit entirely (its only role). This reruns the MAIN
+/// P3 drafts, on the same keys and tables, with each group's mask restricted to members whose outfit keeps at least
+/// one unmasked role in the P3 arm, into p3_main_retained.csv (paired with p3_main.csv). Dropped members and groups
+/// left with no member are listed in p3_retained_report.txt; an empty mask ablates nothing (changed = 0).
+fn p3_retained(s: &Study, prov: &Provenance, out: &Path, threads: usize) -> std::io::Result<()> {
+    if out.join("p3_main_retained.csv").exists() {
+        return Err(io("p3_main_retained.csv exists; stage already done"));
+    }
+    if s.spec.p3_drafts == 0 {
+        return Err(io("study.p3_drafts is 0"));
+    }
+    let sel: Selection = serde_json::from_slice(
+        &std::fs::read(out.join("selection.json"))
+            .map_err(|e| io(format!("selection.json: {e} (run --stage select first)")))?,
+    )
+    .map_err(io)?;
+    let arm = match &s.spec.p3_arm {
+        Some(n) => s.cfg.arms.iter().find(|a| &a.name == n).unwrap(),
+        None => &s.cfg.arms[s.arm_idx],
+    };
+    let full: Vec<Vec<Variant>> = sel
+        .groups
+        .iter()
+        .map(|g| s.group_variants(g))
+        .collect::<Result<_, _>>()
+        .map_err(io)?;
+    let mut report = String::new();
+    let gv: Vec<Vec<Variant>> = sel
+        .groups
+        .iter()
+        .zip(&full)
+        .map(|(g, mask)| {
+            let kept: Vec<Variant> = mask
+                .iter()
+                .copied()
+                .filter(|v| {
+                    s.cfg.roster[v.uma]
+                        .styles(arm.runaway_ban)
+                        .into_iter()
+                        .any(|st| {
+                            !mask.contains(&Variant {
+                                uma: v.uma,
+                                style: st,
+                            })
+                        })
+                })
+                .collect();
+            for v in mask.iter().filter(|v| !kept.contains(v)) {
+                let _ = writeln!(
+                    report,
+                    "group {}: dropped {} (outfit has no other role)",
+                    g.name,
+                    s.label(*v)
+                );
+            }
+            if kept.is_empty() {
+                let _ = writeln!(
+                    report,
+                    "group {}: no retained member; ablates nothing",
+                    g.name
+                );
+            }
+            kept
+        })
+        .collect();
+    if report.is_empty() {
+        report.push_str("every member keeps another role; masks unchanged\n");
+    }
+    std::fs::write(
+        out.join("p3_retained_report.txt"),
+        format!("{}{report}", prov.header()),
+    )?;
+    let mut h = String::from("draft,step,pre_ban");
+    for g in &sel.groups {
+        let _ = write!(h, ",ablated_{0},changed_{0}", g.name);
+    }
+    let p3_table: Option<ValueTable> = match s.spec.p3_arm.as_ref().filter(|p| **p != s.spec.arm) {
+        Some(_) => {
+            Some(serde_json::from_slice(&std::fs::read(out.join("value_p3.json"))?).map_err(io)?)
+        }
+        None => None,
+    };
+    let mut w = csv_writer(out, "p3_main_retained.csv", prov, &h)?;
+    s.p3(&gv, p3_table.as_ref().unwrap_or(s.table), threads, &mut w)?;
+    finish(out, "p3_main_retained.csv", w)?;
+    println!("MAIN: P3 with retained-outfit masks done");
+    Ok(())
 }
 
 /// DESIGN §6.14 (Sean's review point 7): the MAIN P3 drafts again with the team-points drafter
