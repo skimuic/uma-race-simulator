@@ -232,6 +232,7 @@ class Meta:
                 continue
             if (i, c) in p1[u]:
                 problems.append(f"P1 duplicate {u}/{i}/{c}")
+                continue  # the first row counts
             dd = int(r["team_f"]) - int(r["team_r"])
             p1[u][(i, c)] = dd
             w = self.w[c]
@@ -276,6 +277,7 @@ class Meta:
                 continue
             if b in m2[u]:
                 problems.append(f"P2 duplicate {u}/{b}")
+                continue  # the first row counts
             ff, fr = int(r["flips_f"]), int(r["flips_r"])
             if not (0 <= ff <= self.reruns and 0 <= fr <= self.reruns):
                 problems.append(f"P2 flips out of range {u}/{b}")
@@ -301,6 +303,7 @@ class Meta:
                 dr, sp = int(r["draft"]), int(r["step"])
                 if sp in steps[dr]:
                     problems.append(f"P3 duplicate draft {dr} step {sp}")
+                    continue  # the first row counts; a duplicate never enters the statistic
                 steps[dr].add(sp)
                 for g in self.groups:
                     per[dr][g] += int(r[f"changed_{g}"])
@@ -328,7 +331,8 @@ class Meta:
                 if r["policy"] == pol:
                     if b in tgt[u]:
                         problems.append(f"P4 duplicate {u}/{pol}/{b}")
-                    tgt[u][b] = res
+                    else:
+                        tgt[u][b] = res
         if n4:
             for u in self.groups:
                 for nm, tgt in (("selected", self.p4), ("none", self.p4_none)):

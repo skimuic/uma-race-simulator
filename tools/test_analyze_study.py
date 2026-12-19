@@ -142,6 +142,18 @@ class AnalyzerChecks(unittest.TestCase):
         self.assertEqual(len(meta.p1["front"]), N1 - 1)
         self.assertTrue(any("incomplete blocks" in p for p in meta.problems))
 
+    def test_duplicates_never_enter_statistics(self):
+        _, _, before = run(self.d)
+        for name in ("p1_main.csv", "p2_main.csv", "p3_main.csv", "p4_main.csv"):
+            self._rewrite(name, lambda rows: rows + rows)
+        meta = AS.Meta(self.d, "MAIN", strict=False)
+        self.assertTrue(meta.problems)
+        fam = AS.Family("eb", 0.05, AS.family_size([meta]))
+        after = AS.analyse(meta, fam, "now")
+        after.pop("provenance", None)
+        for cn in AS.CONSTRUCTS + ("P1m",):
+            self.assertTrue(close(before["constructs"][cn], after["constructs"][cn]), cn)
+
     def test_incomplete_p2_pairs_by_block(self):
         # Drop runaway block 0 and front block 4: only blocks 1-3 may be paired, each with itself.
         self._rewrite("p2_main.csv", lambda rows: [r for r in rows if not ((r[0] == "runaway" and r[1] == 0)
