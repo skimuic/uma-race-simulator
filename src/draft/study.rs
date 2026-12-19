@@ -35,6 +35,7 @@ use crate::draft::rules::{Team, play_match};
 use crate::draft::run::{self, RunnerResult, SlotSpec, splitmix64};
 
 pub const TAG_FIELD: u64 = 0x4649_454C; // "FIEL"
+pub const TAG_VETO: u64 = 0x5645_544F; // "VETO"
 pub const TAG_STUDY_COND: u64 = 0x5343_4F4E; // "SCON"
 pub const TAG_P3: u64 = 0x5033_4452; // "P3DR"
 pub const DOMAINS: [&str; 3] = ["CAL_SELECT", "CAL_CONFIRM", "MAIN"];
@@ -97,6 +98,35 @@ pub struct StudySpec {
     /// same value seeds (value_p3.json), as the draft harness does for its arms.
     #[serde(default)]
     pub p3_arm: Option<String>,
+    /// What the P4 map vetoes may see (prereg-v6, red-team RT-B-01). `lineup` (v1-v5): each side vetoes the opponent
+    /// map worst for it given both teams' lineups, which Drafter does not allow (map picks and vetoes come before
+    /// any Uma pick). `blind`: map-stage information only; each side vetoes one opponent map drawn from the block's
+    /// veto key, the same in every arm and policy, and the `alt_veto` counter is not available.
+    #[serde(default)]
+    pub p4_veto: P4Veto,
+    /// prereg-v6 (Sean 2026-12-19, red-team A-19): with an equal-build override, every runner of a P2 / P1m / P4 match
+    /// keeps one build for the whole schedule (draftsim::MatchBuild). P1 (one race per course) is unchanged.
+    #[serde(default)]
+    pub eq_match_builds: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum P4Veto {
+    #[default]
+    Lineup,
+    Blind,
+}
+
+impl StudySpec {
+    /// Counter menu for P4 (selection order = menu order; ties go to the earlier policy).
+    pub fn counter_menu(&self) -> Vec<&'static str> {
+        COUNTERS
+            .iter()
+            .copied()
+            .filter(|&c| !(self.p4_veto == P4Veto::Blind && c == "alt_veto"))
+            .collect()
+    }
 }
 
 fn three() -> usize {
@@ -419,6 +449,18 @@ impl<'a> Study<'a> {
     }
 
     /// The map with conditions drawn from `cfg.conditions` by weight (keyed by the race key).
+    /// The match's fixed equal build (None unless `eq_match_builds` is on and the config has equal kits).
+    fn match_build(&self, schedule: &[CourseSpec]) -> Option<draftsim::MatchBuild> {
+        let eq = self
+            .cfg
+            .stat_override
+            .as_ref()
+            .is_some_and(|o| o.equal.is_some());
+        (self.spec.eq_match_builds && eq)
+            .then(|| draftsim::MatchBuild::new(self.data, schedule))
+            .flatten()
+    }
+
     fn course(&self, m: usize, key: u64) -> CourseSpec {
         let mut map = self.cfg.maps[m].clone();
         if !self.cfg.conditions.is_empty() {
@@ -448,18 +490,21 @@ impl<'a> Study<'a> {
         b: &[Variant],
         key: u64,
         salt: Option<(usize, u64)>,
+        mb: Option<&draftsim::MatchBuild>,
     ) -> Vec<RunnerResult> {
         let arm = &self.cfg.arms[self.arm_idx];
         let mut slots = Vec::new();
         for (t, l) in [(Team::A, a), (Team::B, b)] {
             for v in l {
-                let input = self.cfg.roster[v.uma].horse_input_on(
+                let input = self.cfg.roster[v.uma].horse_input_fixed(
                     v.style,
                     self.cfg.motivation,
                     !arm.runaway_ban,
                     self.cfg.stat_override.as_ref(),
+                    self.cfg.aptitude_rule.as_ref(),
                     self.data,
                     map,
+                    mb,
                 );
                 slots.push(SlotSpec {
                     team: t,
@@ -572,7 +617,7 @@ impl<'a> Study<'a> {
                 let mut seat = |v: Variant| -> Seat {
                     *cache.entry(v).or_insert_with(|| {
                         let a = Self::with_focal(&field[..ts - 1], pos, v);
-                        let res = self.race(&map, &a, &field[ts - 1..], key, None);
+                        let res = self.race(&map, &a, &field[ts - 1..], key, None, None);
                         let tp = run::team_points(&res);
                         let mut s = Seat {
                             team: tp[0],
@@ -682,6 +727,7 @@ impl<'a> Study<'a> {
                 let maps = self.draw_maps(&mut rng, mr, &mut Vec::new());
                 let courses: Vec<CourseSpec> =
                     (0..mr).map(|k| self.course(maps[k], keys[k])).collect();
+                let mb = self.match_build(&courses);
                 let on_field: HashSet<i32> = field
                     .iter()
                     .map(|v| self.cfg.roster[v.uma].card_id)
@@ -696,6 +742,7 @@ impl<'a> Study<'a> {
                             &field[ts - 1..],
                             keys[k],
                             Some((pos, s)),
+                            mb.as_ref(),
                         ))
                     })
                 };
@@ -823,15 +870,27 @@ impl<'a> Study<'a> {
             let rw = (f.style == Style::Runaway).then_some(f);
             let team_f = Self::with_focal(mates, pos, f);
             let team_a = Self::with_focal(mates, pos, a);
+            // Blind vetoes (prereg-v6): drawn from the veto key, independent of lineups, arms and policies.
+            let blind = self.spec.p4_veto == P4Veto::Blind;
+            let mut vr = Rng::new(splitmix64(keys[0] ^ TAG_VETO));
+            let (bfv, bv0) = (
+                picks[os][vr.below(picks[os].len())],
+                picks[fs][vr.below(picks[fs].len())],
+            );
             // Fixed focal veto (Runaway-agnostic): the opponent map best for the opponent against the A team.
-            let fv = *picks[os]
-                .iter()
-                .max_by(|&&x, &&y| {
-                    let g =
-                        |m| self.lineup_value(&opp0, m, None) - self.lineup_value(&team_a, m, None);
-                    g(x).total_cmp(&g(y))
-                })
-                .unwrap();
+            let fv = if blind {
+                bfv
+            } else {
+                *picks[os]
+                    .iter()
+                    .max_by(|&&x, &&y| {
+                        let g = |m| {
+                            self.lineup_value(&opp0, m, None) - self.lineup_value(&team_a, m, None)
+                        };
+                        g(x).total_cmp(&g(y))
+                    })
+                    .unwrap()
+            };
             let adv = |m: usize, team: &[Variant], opp: &[Variant], r: Option<Variant>| {
                 self.lineup_value(team, m, r) - self.lineup_value(opp, m, r)
             };
@@ -841,7 +900,7 @@ impl<'a> Study<'a> {
                     .max_by(|&&x, &&y| adv(x, team, &opp0, r).total_cmp(&adv(y, team, &opp0, r)))
                     .unwrap()
             };
-            let v0 = pick_veto(&team_a, None);
+            let v0 = if blind { bv0 } else { pick_veto(&team_a, None) };
             let schedule = |ov: usize| -> Vec<usize> {
                 let surv = |side: usize, vetoed: usize| -> Vec<usize> {
                     picks[side]
@@ -873,6 +932,9 @@ impl<'a> Study<'a> {
                 let (mut opp, mut veto, mut action) = (opp0.clone(), v0, "none".to_string());
                 match pol {
                     "none" => {}
+                    "alt_veto" if blind => {
+                        return Err("alt_veto is not available with p4_veto = blind".into());
+                    }
                     "alt_veto" => {
                         let v = pick_veto(&team_f, rw);
                         if v != v0 {
@@ -928,18 +990,18 @@ impl<'a> Study<'a> {
                     p => return Err(format!("unknown counter policy {p}")),
                 }
                 let sched = schedule(veto);
+                let courses: Vec<CourseSpec> = sched
+                    .iter()
+                    .enumerate()
+                    .map(|(k, &m)| self.course(m, keys[k]))
+                    .collect();
+                let mb = self.match_build(&courses);
                 let run_traj = |team: &[Variant]| -> Vec<[i32; 2]> {
-                    sched
+                    courses
                         .iter()
                         .enumerate()
-                        .map(|(k, &m)| {
-                            run::team_points(&self.race(
-                                &self.course(m, keys[k]),
-                                team,
-                                &opp,
-                                keys[k],
-                                None,
-                            ))
+                        .map(|(k, c)| {
+                            run::team_points(&self.race(c, team, &opp, keys[k], None, mb.as_ref()))
                         })
                         .collect()
                 };
@@ -1177,7 +1239,12 @@ pub fn plan(cfg: &DraftConfig, stage: &str) -> u64 {
             }
             + s.p4_matches as u64 * groups * pols * 2 * mr
     };
-    let select = dom("CAL_SELECT", short_units, COUNTERS.len() as u64, false);
+    let select = dom(
+        "CAL_SELECT",
+        short_units,
+        st.counter_menu().len() as u64,
+        false,
+    );
     let confirm = dom("CAL_CONFIRM", groups, 2, true);
     let main = dom("MAIN", groups, 2, true);
     match stage {
@@ -1301,10 +1368,101 @@ pub fn run_stage(
             )
         }
         "p3team" => p3_team(&s, prov, out, threads),
+        "p3retained" => p3_retained(&s, prov, out, threads),
         x => Err(io(format!(
-            "unknown stage {x} (value, select, confirm, main, all, p3team)"
+            "unknown stage {x} (value, select, confirm, main, all, p3team, p3retained)"
         ))),
     }
+}
+
+/// Retained-outfit P3 sensitivity (prereg-v6, red-team RT-B-13): every Runaway outfit keeps another role when its
+/// Runaway role is masked, but a comparator mask can remove an outfit entirely (its only role). This reruns the MAIN
+/// P3 drafts, on the same keys and tables, with each group's mask restricted to members whose outfit keeps at least
+/// one unmasked role in the P3 arm, into p3_main_retained.csv (paired with p3_main.csv). Dropped members and groups
+/// left with no member are listed in p3_retained_report.txt; an empty mask ablates nothing (changed = 0).
+fn p3_retained(s: &Study, prov: &Provenance, out: &Path, threads: usize) -> std::io::Result<()> {
+    if out.join("p3_main_retained.csv").exists() {
+        return Err(io("p3_main_retained.csv exists; stage already done"));
+    }
+    if s.spec.p3_drafts == 0 {
+        return Err(io("study.p3_drafts is 0"));
+    }
+    let sel: Selection = serde_json::from_slice(
+        &std::fs::read(out.join("selection.json"))
+            .map_err(|e| io(format!("selection.json: {e} (run --stage select first)")))?,
+    )
+    .map_err(io)?;
+    let arm = match &s.spec.p3_arm {
+        Some(n) => s.cfg.arms.iter().find(|a| &a.name == n).unwrap(),
+        None => &s.cfg.arms[s.arm_idx],
+    };
+    let full: Vec<Vec<Variant>> = sel
+        .groups
+        .iter()
+        .map(|g| s.group_variants(g))
+        .collect::<Result<_, _>>()
+        .map_err(io)?;
+    let mut report = String::new();
+    let gv: Vec<Vec<Variant>> = sel
+        .groups
+        .iter()
+        .zip(&full)
+        .map(|(g, mask)| {
+            let kept: Vec<Variant> = mask
+                .iter()
+                .copied()
+                .filter(|v| {
+                    s.cfg.roster[v.uma]
+                        .styles(arm.runaway_ban)
+                        .into_iter()
+                        .any(|st| {
+                            !mask.contains(&Variant {
+                                uma: v.uma,
+                                style: st,
+                            })
+                        })
+                })
+                .collect();
+            for v in mask.iter().filter(|v| !kept.contains(v)) {
+                let _ = writeln!(
+                    report,
+                    "group {}: dropped {} (outfit has no other role)",
+                    g.name,
+                    s.label(*v)
+                );
+            }
+            if kept.is_empty() {
+                let _ = writeln!(
+                    report,
+                    "group {}: no retained member; ablates nothing",
+                    g.name
+                );
+            }
+            kept
+        })
+        .collect();
+    if report.is_empty() {
+        report.push_str("every member keeps another role; masks unchanged\n");
+    }
+    std::fs::write(
+        out.join("p3_retained_report.txt"),
+        format!("{}{report}", prov.header()),
+    )?;
+    let mut h = String::from("draft,step,pre_ban");
+    for g in &sel.groups {
+        let _ = write!(h, ",ablated_{0},changed_{0}", g.name);
+    }
+    let p3_table: Option<ValueTable> = match s.spec.p3_arm.as_ref().filter(|p| **p != s.spec.arm) {
+        Some(_) => {
+            Some(serde_json::from_slice(&std::fs::read(out.join("value_p3.json"))?).map_err(io)?)
+        }
+        None => None,
+    };
+    let mut w = csv_writer(out, "p3_main_retained.csv", prov, &h)?;
+    s.p3(&gv, p3_table.as_ref().unwrap_or(s.table), threads, &mut w)?;
+    finish(out, "p3_main_retained.csv", w)?;
+    println!("MAIN: P3 with retained-outfit masks done");
+    Ok(())
 }
 
 /// DESIGN §6.14 (Sean's review point 7): the MAIN P3 drafts again with the team-points drafter
@@ -1440,13 +1598,14 @@ fn select(
         .zip(&gv)
         .map(|(g, v)| (g.name.clone(), v.clone()))
         .collect();
-    let pols: Vec<Vec<&str>> = gunits.iter().map(|_| COUNTERS.to_vec()).collect();
+    let menu = s.spec.counter_menu();
+    let pols: Vec<Vec<&str>> = gunits.iter().map(|_| menu.clone()).collect();
     let mut w = csv_writer(out, "p4_cal_select.csv", prov, P4_HEADER)?;
     let acc = s.p4("CAL_SELECT", &gunits, &pols, &ex, threads, &mut w)?;
     finish(out, "p4_cal_select.csv", w)?;
     let mut counters = Vec::new();
     for (g, a) in groups.iter().zip(&acc) {
-        let best = (0..COUNTERS.len())
+        let best = (0..menu.len())
             .filter(|&i| a[i].0.n > 0)
             .min_by(|&x, &y| {
                 a[x].0
@@ -1461,13 +1620,13 @@ fn select(
             report,
             "counter {}: {} (residuals {})",
             g.name,
-            COUNTERS[best],
-            (0..COUNTERS.len())
-                .map(|i| format!("{}={:.4}", COUNTERS[i], a[i].0.mean()))
+            menu[best],
+            (0..menu.len())
+                .map(|i| format!("{}={:.4}", menu[i], a[i].0.mean()))
                 .collect::<Vec<_>>()
                 .join(" ")
         );
-        counters.push(COUNTERS[best].to_string());
+        counters.push(menu[best].to_string());
     }
     std::fs::write(
         out.join("select_report.txt"),

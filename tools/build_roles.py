@@ -58,6 +58,7 @@ B = 6
 RUNAWAY_SKILL = 202051
 RUNAWAY_UMAS = {1002: "Silence Suzuka", 1065: "Daitaku Helios", 1064: "Mejiro Palmer", 1066: "Twin Turbo"}
 STYLE_APT_INDEX = {"front": 0, "pace": 1, "late": 2, "end": 3}
+STYLE_RAISE, APT_A = 2, 7  # --own-aptitudes: style grade = base + 2, capped at A (as tools/build_equal_kits.py)
 STYLES = ("front", "pace", "late", "end")
 STATS = ("speed", "stamina", "pow", "guts", "wiz")
 APTS = ("proper_distance", "proper_running_style", "proper_ground")
@@ -157,6 +158,9 @@ def main():
     ap.add_argument("--min-share", type=float, default=0.5)
     ap.add_argument("--kit", choices=("majority", "observed"), default="majority")
     ap.add_argument("--family", choices=("representative",) + tuple(FAMILY_Q), default="representative")
+    ap.add_argument("--own-aptitudes", action="store_true",
+                    help="prereg-v6: roles anchored on another outfit's build run this outfit's base aptitudes "
+                         "(distance/surface raised per map by the config's aptitude_rule; style base + 2, max A)")
     ap.add_argument("--names", default="data/names.json")
     ap.add_argument("--db", default="data/master_sim.db")
     ap.add_argument("--bootstrap-seed", type=int, help="DESIGN §6.14: resample the meta's training session groups with "
@@ -308,7 +312,19 @@ def main():
             out = {k: b[k] for k in STATS}
             out.update({k: list(b[k]) for k in APTS})
             out["skills"] = [{"id": s, "level": l} for s, l in sorted(kit)]
-            prov = {"template_source": tier, "pool_distinct_builds": len(pool),
+            apt_from = "anchor"
+            if a.own_aptitudes and b["card_id"] != card:
+                if not apt_row:
+                    sys.exit(f"--own-aptitudes: no base aptitudes for outfit {card} in names.json")
+                # prereg-v6 (RT-B-02): a donor's trained grades are not this outfit's. Distance and surface start
+                # from the outfit's game base grades and are raised per map by the config's aptitude_rule (spark);
+                # style is the base grade + STYLE_RAISE, never past A (the equal-build rule, an S base counts as A).
+                out["proper_distance"] = list(apt_row[4:8])
+                out["proper_ground"] = list(apt_row[12:14])
+                out["proper_running_style"] = [min(g + STYLE_RAISE, APT_A) for g in apt_row[8:12]]
+                out["spark"] = True
+                apt_from = "own_base_spark_rule"
+            prov = {"aptitudes_from": apt_from, "template_source": tier, "pool_distinct_builds": len(pool),
                     "source_build_fingerprint": b["fp"].split("#c")[0], "source_card_id": b["card_id"],
                     "source_style": b["style"], "anchor_rank": list(rk[:4]),
                     "missing_target_skills": sorted(tskills - {s for s, _ in b["generic"]}),
@@ -415,7 +431,7 @@ def main():
     json.dump(roster, open(a.out_roster, "w", encoding="utf-8"), ensure_ascii=False)
     summary = collections.Counter((r["legality_status"], r["support_classification"]) for r in manifest)
     doc = {"tool": "tools/build_roles.py", "meta": a.meta, "split_rule": split["rule"],
-           "min_share": a.min_share, "kit": a.kit, "family": a.family, "min_n": MIN_N, "base_aptitude_min": B,
+           "min_share": a.min_share, "kit": a.kit, "family": a.family, "min_n": MIN_N, "base_aptitude_min": B, "own_aptitudes": a.own_aptitudes,
            "training_records": len(train_raw), "holdout_records": len(hold_raw), "resources": resources,
            "ceilings": ceilings, "summary": {f"{k[0]}|{k[1]}": v for k, v in sorted(summary.items())},
            "roles": manifest}

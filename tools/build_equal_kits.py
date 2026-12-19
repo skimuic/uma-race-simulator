@@ -128,6 +128,9 @@ def main():
     ap.add_argument("--names", default="data/names.json")
     ap.add_argument("--db", default="data/master_sim.db")
     ap.add_argument("--report")
+    ap.add_argument("--runaway-inherits", choices=("pooled", "by_distance"), default="pooled",
+                    help="Runaway inherited uniques: pooled over eras/distances (prereg-v3) or this meta by distance "
+                         "category (prereg-v6)")
     a = ap.parse_args()
     meta, other = a.meta, ("now" if a.meta == "then" else "then")
 
@@ -198,12 +201,24 @@ def main():
     for st in ("front", "pace", "late", "end"):
         for d in range(4):
             inh_rank[(st, d)] = share_rank(pool_for(st, d), lambda s: 900000 <= s < 1000000)
-    rw = by_s.get("runaway", [])
-    if len(rw) < MIN_POOL:
-        rw = rw + distinct(logs[other])
-        rw = [b for b in rw if b["style"] == "runaway"]
-    for d in range(4):
-        inh_rank[("runaway", d)] = share_rank(rw, lambda s: 900000 <= s < 1000000)
+    if a.runaway_inherits == "pooled":
+        rw = by_s.get("runaway", [])
+        if len(rw) < MIN_POOL:
+            rw = rw + distinct(logs[other])
+            rw = [b for b in rw if b["style"] == "runaway"]
+        for d in range(4):
+            inh_rank[("runaway", d)] = share_rank(rw, lambda s: 900000 <= s < 1000000)
+    else:
+        # prereg-v6 (red-team RT-B-10): this meta only, by distance category. Runaway builds at the category, else
+        # this meta's Runaway builds at any distance, else the Front pool of the category (Runaway = Front kit);
+        # a Runaway pool needs MIN_OWN (5) distinct builds, the threshold of the own-skill layer.
+        for d in range(4):
+            rw = by_sd.get(("runaway", d), [])
+            if len(rw) < MIN_OWN:
+                rw = by_s.get("runaway", [])
+            if len(rw) < MIN_OWN:
+                rw = pool_for("front", d)
+            inh_rank[("runaway", d)] = share_rank(rw, lambda s: 900000 <= s < 1000000)
 
     # Own white skill shares per (card, style): this meta, pooled with the other when < MIN_OWN distinct builds.
     def own_pool(card, style):

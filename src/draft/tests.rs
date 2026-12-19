@@ -1615,9 +1615,61 @@ mod study {
             p3_arm: None,
             recovery_off_courses: Vec::new(),
             own_skills_off: false,
+            p4_veto: study::P4Veto::Lineup,
+            eq_match_builds: false,
         });
         c.validate().unwrap();
         c
+    }
+
+    #[test]
+    fn blind_veto_drops_alt_veto_and_never_moves_the_veto() {
+        let mut c = cfg();
+        c.study.as_mut().unwrap().p4_veto = study::P4Veto::Blind;
+        let prov = Provenance::default();
+        let d = tmp("study_blind");
+        study::run_stage(&c, data(), &prov, &d, 2, "all").unwrap();
+        let f = files(&d);
+        let sel: study::Selection = serde_json::from_slice(&f["selection.json"]).unwrap();
+        assert!(
+            sel.counters.iter().all(|x| x != "alt_veto"),
+            "{:?}",
+            sel.counters
+        );
+        for name in ["p4_cal_select.csv", "p4_main.csv"] {
+            for r in read_csv(&d.join(name)) {
+                assert_ne!(r["policy"], "alt_veto");
+                assert!(!r["action"].starts_with("veto:"), "{r:?}");
+            }
+        }
+        // Retained-outfit P3 reruns the same drafts; a mask that keeps every member reproduces p3_main.csv.
+        study::run_stage(&c, data(), &prov, &d, 2, "p3retained").unwrap();
+        let rep = std::fs::read_to_string(d.join("p3_retained_report.txt")).unwrap();
+        let (a, b) = (
+            read_csv(&d.join("p3_main.csv")),
+            read_csv(&d.join("p3_main_retained.csv")),
+        );
+        assert_eq!(a.len(), b.len());
+        if rep.contains("masks unchanged") {
+            assert_eq!(a, b);
+        }
+        for (x, y) in a.iter().zip(&b) {
+            assert_eq!(
+                (&x["draft"], &x["step"], &x["pre_ban"]),
+                (&y["draft"], &y["step"], &y["pre_ban"])
+            );
+            assert_eq!(x["changed_runaway"], y["changed_runaway"]);
+        }
+        assert!(study::run_stage(&c, data(), &prov, &d, 2, "p3retained").is_err());
+        // Lineup mode keeps the old menu.
+        assert_eq!(
+            cfg().study.unwrap().counter_menu().len(),
+            study::COUNTERS.len()
+        );
+        assert_eq!(
+            c.study.unwrap().counter_menu(),
+            vec!["none", "bench_swap", "role_swap"]
+        );
     }
 
     fn files(dir: &Path) -> BTreeMap<String, Vec<u8>> {
@@ -1961,6 +2013,121 @@ mod std_stats {
     }
 
     #[test]
+    fn match_build_keeps_one_equal_build_for_the_match() {
+        let mut c = cfg();
+        with_equal(&mut c);
+        let cats: Vec<usize> = c
+            .maps
+            .iter()
+            .map(|m| draftsim::map_class(data(), m).0)
+            .collect();
+        // A schedule with two maps of one category and one of another: the pair's category is the anchor.
+        let (i, j) = (0..c.maps.len())
+            .flat_map(|i| (i + 1..c.maps.len()).map(move |j| (i, j)))
+            .find(|&(i, j)| cats[i] == cats[j])
+            .expect("two maps of one distance category");
+        let k = (0..c.maps.len())
+            .find(|&k| cats[k] != cats[i])
+            .expect("another category");
+        let sched = vec![c.maps[k].clone(), c.maps[j].clone(), c.maps[i].clone()];
+        let mb = draftsim::MatchBuild::new(data(), &sched).unwrap();
+        assert_eq!(mb.anchor.course_set_id, c.maps[j].course_set_id);
+        // Stamina: the most any scheduled map needs.
+        let o = c.stat_override.as_mut().unwrap();
+        o.stamina
+            .get_mut(&c.maps[k].course_set_id)
+            .unwrap()
+            .insert(Style::Pace, 950);
+        let o = c.stat_override.clone().unwrap();
+        let u = c
+            .roster
+            .iter()
+            .find(|u| u.builds.contains_key(&Style::Pace))
+            .unwrap();
+        let x = u.horse_input_fixed(
+            Style::Pace,
+            5,
+            true,
+            Some(&o),
+            None,
+            data(),
+            &c.maps[i],
+            Some(&mb),
+        );
+        let y = u.horse_input_on(Style::Pace, 5, true, Some(&o), None, data(), &c.maps[j]);
+        assert_eq!(x.stamina, 950);
+        assert_eq!(y.stamina, 800);
+        // Kit and aptitudes are the anchor's, whichever map is run.
+        let z = u.horse_input_fixed(
+            Style::Pace,
+            5,
+            true,
+            Some(&o),
+            None,
+            data(),
+            &c.maps[k],
+            Some(&mb),
+        );
+        assert_eq!(z.skills.len(), y.skills.len());
+        assert_eq!(z.proper_distance, y.proper_distance);
+        // Without an equal override the match build is ignored.
+        let plain = cfg();
+        let p = &plain.roster[0];
+        let st = *p.builds.keys().next().unwrap();
+        assert_eq!(
+            p.horse_input_fixed(st, 5, true, None, None, data(), &c.maps[k], Some(&mb))
+                .stamina,
+            p.horse_input_on(st, 5, true, None, None, data(), &c.maps[k])
+                .stamina
+        );
+    }
+
+    #[test]
+    fn spark_builds_follow_the_aptitude_rule_and_others_do_not() {
+        let c = cfg();
+        let map = &c.maps[0];
+        let (cat, dirt) = draftsim::map_class(data(), map);
+        let mut u = c
+            .roster
+            .iter()
+            .find(|u| u.builds.contains_key(&Style::Pace))
+            .unwrap()
+            .clone();
+        {
+            let b = u.builds.get_mut(&Style::Pace).unwrap();
+            b.proper_distance = [3; 4];
+            b.proper_ground = [3, 3];
+        }
+        let rule = draftsim::AptitudeRule {
+            raise_aptitude_from: 3,
+            aptitude_budget: Some(4),
+            aptitude_order: Default::default(),
+        };
+        // Not marked: grades as listed, rule or not.
+        let x = u.horse_input_on(Style::Pace, 5, true, None, Some(&rule), data(), map);
+        assert_eq!(
+            (x.proper_distance[cat], x.proper_ground[dirt as usize]),
+            (3, 3)
+        );
+        // Marked: E + E with budget 4 -> A + E (closer first, distance on a tie).
+        u.builds.get_mut(&Style::Pace).unwrap().spark = true;
+        let y = u.horse_input_on(Style::Pace, 5, true, None, Some(&rule), data(), map);
+        assert_eq!(
+            (y.proper_distance[cat], y.proper_ground[dirt as usize]),
+            (7, 3)
+        );
+        // Other categories are untouched; without a rule the listed grades run.
+        assert!(
+            y.proper_distance
+                .iter()
+                .enumerate()
+                .all(|(i, &g)| i == cat || g == 3)
+        );
+        let z = u.horse_input_on(Style::Pace, 5, true, None, None, data(), map);
+        assert_eq!(z.proper_distance[cat], 3);
+    }
+
+    #[test]
     fn equal_kits_set_base_aptitudes_and_the_kit() {
         let mut c = cfg();
         with_equal(&mut c);
@@ -1971,7 +2138,7 @@ mod std_stats {
             .iter()
             .find(|u| u.builds.contains_key(&Style::Pace))
             .unwrap();
-        let x = u.horse_input_on(Style::Pace, 5, true, Some(&o), data(), map);
+        let x = u.horse_input_on(Style::Pace, 5, true, Some(&o), None, data(), map);
         assert_eq!(x.proper_running_style, [6, 7, 7, 7]);
         assert_eq!(x.proper_ground, [7, 3]);
         assert_eq!(x.proper_distance, [3, 4, 5, 6]);
@@ -1981,14 +2148,14 @@ mod std_stats {
         let mut o2 = o.clone();
         o2.raise_aptitude_from = Some(3);
         o2.aptitude_budget = Some(4);
-        let y = u.horse_input_on(Style::Pace, 5, true, Some(&o2), data(), map);
+        let y = u.horse_input_on(Style::Pace, 5, true, Some(&o2), None, data(), map);
         let (cat, dirt) = draftsim::map_class(data(), map);
         assert_eq!(y.proper_distance[cat], 7);
         assert_eq!(y.proper_ground[dirt as usize], 7);
         // Own-off kit.
         let mut o3 = o.clone();
         o3.equal.as_mut().unwrap().own_off = true;
-        let z = u.horse_input_on(Style::Pace, 5, true, Some(&o3), data(), map);
+        let z = u.horse_input_on(Style::Pace, 5, true, Some(&o3), None, data(), map);
         assert_eq!(
             z.skills.iter().map(|k| k.skill_id).collect::<Vec<_>>(),
             vec![200012]
@@ -2040,14 +2207,14 @@ mod std_stats {
             .find(|(_, u)| u.builds.contains_key(&Style::Pace))
             .unwrap();
         let logged = u.horse_input(Style::Pace, 5, true);
-        let std = u.horse_input_on(Style::Pace, 5, true, Some(&o), data(), map);
+        let std = u.horse_input_on(Style::Pace, 5, true, Some(&o), None, data(), map);
         let (sp, sta, ..) = o.line(Style::Pace, map.course_set_id).unwrap();
         assert_eq!(std.speed, sp);
         assert_eq!(std.stamina, sta);
         assert_eq!(std.skills.len(), logged.skills.len());
         // A banned Runaway runs the Front line.
         if let Some(r) = c.roster.iter().find(|u| u.runaway_capable()) {
-            let x = r.horse_input_on(Style::Runaway, 5, false, Some(&o), data(), map);
+            let x = r.horse_input_on(Style::Runaway, 5, false, Some(&o), None, data(), map);
             assert_eq!(x.speed, o.line(Style::Front, map.course_set_id).unwrap().0);
         }
         // run_lineups takes the override.
@@ -2079,8 +2246,8 @@ mod std_stats {
             let (cat, dirt) = draftsim::map_class(data(), m);
             for u in &c.roster {
                 for (&st, b) in &u.builds {
-                    let x = u.horse_input_on(st, 5, true, Some(&o2), data(), m);
-                    let y = u.horse_input_on(st, 5, true, Some(&o), data(), m);
+                    let x = u.horse_input_on(st, 5, true, Some(&o2), None, data(), m);
+                    let y = u.horse_input_on(st, 5, true, Some(&o), None, data(), m);
                     for (i, (&got, &was)) in
                         x.proper_distance.iter().zip(&b.proper_distance).enumerate()
                     {

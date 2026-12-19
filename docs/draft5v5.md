@@ -166,7 +166,7 @@ Rules, with source:
 | Duplicates | none: an outfit banned, picked or vetoed is gone for both teams; other outfits of the same character stay draftable | author ("Allow duplicates" off; outfits are different Umas, 2026-12-15) |
 | Runaway | only Umas with a `runaway` build can run it; ban arm runs them as Fronts without the skill | author |
 | Pre-bans | format arms: `2ban` = 2 each, 2-1-2-1 (ranked default, S3 API `preBanOrder`; **primary**: the Drafter developer's stated goal, 2026-12-15); `3ban` = 3 each, 2-1-1-2-2-1 snake. The snake is a **deliberate design choice** (author, 2026-12-15): the Nov 22-24 three-ban test recorded in the Drafter API used 2-1-2-1-2-1 | author + screenshot; Drafter API audit 2026-12-15 |
-| Picks | snake 1-2-2-1-1-2-2-1-1-2, then one veto each (1 then 2), then final picks 2-1-1-2 | uma.guide; final order: author 2026-12-15 |
+| Picks | snake 1-2-2-1-1-2-2-1-1-2, then one veto each, then final picks 2-1-1-2. Uma veto order: the code default is 1 then 2 (used by prereg v1-v5); Drafter runs **2 then 1** (audit, 23 drafts), so prereg-v6 configs set `draft.uma_steps` explicitly with Team 2 vetoing first | uma.guide; final order: author 2026-12-15; veto order: Drafter audit / red-team 2026-12-19 |
 | Map picks / vetoes | 4 picks each alternating from Team 1, then Team 1 vetoes one of Team 2's picks, then Team 2 one of Team 1's | author's draft-review screenshot 2026-12-15 |
 | Map limits | max 3 Dirt and max 2 per distance category, per team over its own picks | author 2026-12-15 (screenshot shows a team with 3 middles under Arabian) |
 | Goddess | one per match, drawn once at the start, equal odds Barb / Arabian / Turk | author 2026-12-15 |
