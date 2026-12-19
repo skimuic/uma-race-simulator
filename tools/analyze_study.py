@@ -34,6 +34,7 @@ import csv
 import json
 import math
 import os
+import re
 import statistics
 import sys
 
@@ -59,6 +60,16 @@ def read(path):
             else:
                 lines.append(l)
     return meta, list(csv.DictReader(lines))
+
+
+def p3_steps(cfg):
+    """Pre-ban step indices of the study's P3 draft format (2 x prebans_per_team), or None if unknown."""
+    name = cfg["study"].get("format")
+    for f in cfg.get("formats") or []:
+        if f.get("name") == name:
+            return set(range(2 * int(f["prebans_per_team"])))
+    m = re.fullmatch(r"(\d+)ban", name or "")
+    return set(range(2 * int(m.group(1)))) if m else None
 
 
 class DataError(ValueError):
@@ -273,6 +284,8 @@ class Meta:
         keys2 = sorted(set().union(*[set(v) for v in m2.values()])) if m2 else []
         self.p2 = {u: [rec[b][0] for b in keys2 if b in rec] for u, rec in m2.items() if rec}
         self.p1m = {u: [rec[b][1] for b in keys2 if b in rec] for u, rec in m2.items() if rec}
+        self.p2_by = {u: {b: v[0] for b, v in rec.items()} for u, rec in m2.items() if rec}
+        self.p1m_by = {u: {b: v[1] for b, v in rec.items()} for u, rec in m2.items() if rec}
         # P3: every draft has the same distinct steps (RT-B-06).
         self.p3 = collections.defaultdict(list)
         p3 = os.path.join(d, "p3_main.csv")
@@ -289,6 +302,11 @@ class Meta:
             n3 = st.get("p3_drafts")
             if n3 is not None and sorted(per) != list(range(n3)):
                 problems.append(f"P3 drafts {len(per)} != registered {n3}")
+            want3 = p3_steps(cfg)
+            if want3 is not None:
+                bad = sum(1 for v in steps.values() if v != want3)
+                if bad:
+                    problems.append(f"P3: {bad} drafts lack the format's pre-ban steps {sorted(want3)}")
             shapes = {frozenset(v) for v in steps.values()}
             if len(shapes) > 1:
                 problems.append(f"P3 drafts have {len(shapes)} different step sets")
@@ -337,11 +355,11 @@ class Meta:
     def paired(self, construct, u, k):
         """Focal-group and comparator statistics on the same keys. P4 joins by block id; the other constructs are
         built on one shared, validated key list (P1 blocks, P2 blocks, P3 drafts)."""
-        if construct == "P4":
-            a, b = self.p4.get(u, {}), self.p4.get(k, {})
+        keyed = {"P4": self.p4, "P2": self.p2_by, "P1m": self.p1m_by}.get(construct)
+        if keyed is not None:
+            # Joined on block id; with --allow-incomplete only blocks present for both units are paired.
+            a, b = keyed.get(u, {}), keyed.get(k, {})
             keys = sorted(set(a) & set(b))
-            if len(keys) != len(a) or len(keys) != len(b):
-                return [], []
             return [a[i] for i in keys], [b[i] for i in keys]
         return self.stat(construct, u), self.stat(construct, k)
 

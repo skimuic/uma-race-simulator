@@ -40,7 +40,7 @@ def make_study(d, seed=1, shuffle=False):
     maps = pool_maps(3)
     weights = {str(c): w for c, w in zip(maps, (0.5, 0.3, 0.19))}   # 0.01 left for the unrunnable rest
     cfg = {"maps": [{"course_set_id": c} for c in maps],
-           "study": {"course_weights": weights, "p2_reruns": 4, "p3_drafts": N3,
+           "study": {"course_weights": weights, "p2_reruns": 4, "format": "2ban", "p3_drafts": N3,
                      "main": {"p1_blocks": N1, "p2_matches": N2, "p4_matches": N4}}}
     sel = {"k": 1, "groups": [{"name": g, "members": []} for g in GROUPS], "counters": ["alt_veto", "alt_veto", "role_swap"]}
     json.dump(cfg, open(os.path.join(d, "config.json"), "w"))
@@ -129,6 +129,21 @@ class AnalyzerChecks(unittest.TestCase):
         self._rewrite("p1_main.csv", lambda rows: rows[:-1])
         with self.assertRaises(AS.DataError):
             AS.Meta(self.d, "MAIN")
+
+    def test_missing_p3_step_in_every_draft_rejected(self):
+        self._rewrite("p3_main.csv", lambda rows: [r for r in rows if r[1] != 0])
+        with self.assertRaises(AS.DataError):
+            AS.Meta(self.d, "MAIN")
+
+    def test_incomplete_p2_pairs_by_block(self):
+        # Drop runaway block 0 and front block 4: only blocks 1-3 may be paired, each with itself.
+        self._rewrite("p2_main.csv", lambda rows: [r for r in rows if not ((r[0] == "runaway" and r[1] == 0)
+                                                                           or (r[0] == "front" and r[1] == 4))])
+        meta = AS.Meta(self.d, "MAIN", strict=False)
+        a, b = meta.paired("P2", "runaway", "front")
+        self.assertEqual(len(a), N2 - 2)
+        self.assertEqual(a, [meta.p2_by["runaway"][i] for i in range(1, N2 - 1)])
+        self.assertEqual(b, [meta.p2_by["front"][i] for i in range(1, N2 - 1)])
 
     def test_incomplete_allowed_when_not_strict(self):
         self._rewrite("p4_main.csv", lambda rows: rows[1:])
