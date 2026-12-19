@@ -1615,9 +1615,41 @@ mod study {
             p3_arm: None,
             recovery_off_courses: Vec::new(),
             own_skills_off: false,
+            p4_veto: study::P4Veto::Lineup,
         });
         c.validate().unwrap();
         c
+    }
+
+    #[test]
+    fn blind_veto_drops_alt_veto_and_never_moves_the_veto() {
+        let mut c = cfg();
+        c.study.as_mut().unwrap().p4_veto = study::P4Veto::Blind;
+        let prov = Provenance::default();
+        let d = tmp("study_blind");
+        study::run_stage(&c, data(), &prov, &d, 2, "all").unwrap();
+        let f = files(&d);
+        let sel: study::Selection = serde_json::from_slice(&f["selection.json"]).unwrap();
+        assert!(
+            sel.counters.iter().all(|x| x != "alt_veto"),
+            "{:?}",
+            sel.counters
+        );
+        for name in ["p4_cal_select.csv", "p4_main.csv"] {
+            for r in read_csv(&d.join(name)) {
+                assert_ne!(r["policy"], "alt_veto");
+                assert!(!r["action"].starts_with("veto:"), "{r:?}");
+            }
+        }
+        // Lineup mode keeps the old menu.
+        assert_eq!(
+            cfg().study.unwrap().counter_menu().len(),
+            study::COUNTERS.len()
+        );
+        assert_eq!(
+            c.study.unwrap().counter_menu(),
+            vec!["none", "bench_swap", "role_swap"]
+        );
     }
 
     fn files(dir: &Path) -> BTreeMap<String, Vec<u8>> {

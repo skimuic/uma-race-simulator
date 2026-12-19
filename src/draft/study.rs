@@ -35,6 +35,7 @@ use crate::draft::rules::{Team, play_match};
 use crate::draft::run::{self, RunnerResult, SlotSpec, splitmix64};
 
 pub const TAG_FIELD: u64 = 0x4649_454C; // "FIEL"
+pub const TAG_VETO: u64 = 0x5645_544F; // "VETO"
 pub const TAG_STUDY_COND: u64 = 0x5343_4F4E; // "SCON"
 pub const TAG_P3: u64 = 0x5033_4452; // "P3DR"
 pub const DOMAINS: [&str; 3] = ["CAL_SELECT", "CAL_CONFIRM", "MAIN"];
@@ -97,6 +98,31 @@ pub struct StudySpec {
     /// same value seeds (value_p3.json), as the draft harness does for its arms.
     #[serde(default)]
     pub p3_arm: Option<String>,
+    /// What the P4 map vetoes may see (prereg-v6, red-team RT-B-01). `lineup` (v1-v5): each side vetoes the opponent
+    /// map worst for it given both teams' lineups, which Drafter does not allow (map picks and vetoes come before
+    /// any Uma pick). `blind`: map-stage information only; each side vetoes one opponent map drawn from the block's
+    /// veto key, the same in every arm and policy, and the `alt_veto` counter is not available.
+    #[serde(default)]
+    pub p4_veto: P4Veto,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum P4Veto {
+    #[default]
+    Lineup,
+    Blind,
+}
+
+impl StudySpec {
+    /// Counter menu for P4 (selection order = menu order; ties go to the earlier policy).
+    pub fn counter_menu(&self) -> Vec<&'static str> {
+        COUNTERS
+            .iter()
+            .copied()
+            .filter(|&c| !(self.p4_veto == P4Veto::Blind && c == "alt_veto"))
+            .collect()
+    }
 }
 
 fn three() -> usize {
@@ -823,15 +849,27 @@ impl<'a> Study<'a> {
             let rw = (f.style == Style::Runaway).then_some(f);
             let team_f = Self::with_focal(mates, pos, f);
             let team_a = Self::with_focal(mates, pos, a);
+            // Blind vetoes (prereg-v6): drawn from the veto key, independent of lineups, arms and policies.
+            let blind = self.spec.p4_veto == P4Veto::Blind;
+            let mut vr = Rng::new(splitmix64(keys[0] ^ TAG_VETO));
+            let (bfv, bv0) = (
+                picks[os][vr.below(picks[os].len())],
+                picks[fs][vr.below(picks[fs].len())],
+            );
             // Fixed focal veto (Runaway-agnostic): the opponent map best for the opponent against the A team.
-            let fv = *picks[os]
-                .iter()
-                .max_by(|&&x, &&y| {
-                    let g =
-                        |m| self.lineup_value(&opp0, m, None) - self.lineup_value(&team_a, m, None);
-                    g(x).total_cmp(&g(y))
-                })
-                .unwrap();
+            let fv = if blind {
+                bfv
+            } else {
+                *picks[os]
+                    .iter()
+                    .max_by(|&&x, &&y| {
+                        let g = |m| {
+                            self.lineup_value(&opp0, m, None) - self.lineup_value(&team_a, m, None)
+                        };
+                        g(x).total_cmp(&g(y))
+                    })
+                    .unwrap()
+            };
             let adv = |m: usize, team: &[Variant], opp: &[Variant], r: Option<Variant>| {
                 self.lineup_value(team, m, r) - self.lineup_value(opp, m, r)
             };
@@ -841,7 +879,7 @@ impl<'a> Study<'a> {
                     .max_by(|&&x, &&y| adv(x, team, &opp0, r).total_cmp(&adv(y, team, &opp0, r)))
                     .unwrap()
             };
-            let v0 = pick_veto(&team_a, None);
+            let v0 = if blind { bv0 } else { pick_veto(&team_a, None) };
             let schedule = |ov: usize| -> Vec<usize> {
                 let surv = |side: usize, vetoed: usize| -> Vec<usize> {
                     picks[side]
@@ -873,6 +911,9 @@ impl<'a> Study<'a> {
                 let (mut opp, mut veto, mut action) = (opp0.clone(), v0, "none".to_string());
                 match pol {
                     "none" => {}
+                    "alt_veto" if blind => {
+                        return Err("alt_veto is not available with p4_veto = blind".into());
+                    }
                     "alt_veto" => {
                         let v = pick_veto(&team_f, rw);
                         if v != v0 {
@@ -1177,7 +1218,12 @@ pub fn plan(cfg: &DraftConfig, stage: &str) -> u64 {
             }
             + s.p4_matches as u64 * groups * pols * 2 * mr
     };
-    let select = dom("CAL_SELECT", short_units, COUNTERS.len() as u64, false);
+    let select = dom(
+        "CAL_SELECT",
+        short_units,
+        st.counter_menu().len() as u64,
+        false,
+    );
     let confirm = dom("CAL_CONFIRM", groups, 2, true);
     let main = dom("MAIN", groups, 2, true);
     match stage {
@@ -1440,13 +1486,14 @@ fn select(
         .zip(&gv)
         .map(|(g, v)| (g.name.clone(), v.clone()))
         .collect();
-    let pols: Vec<Vec<&str>> = gunits.iter().map(|_| COUNTERS.to_vec()).collect();
+    let menu = s.spec.counter_menu();
+    let pols: Vec<Vec<&str>> = gunits.iter().map(|_| menu.clone()).collect();
     let mut w = csv_writer(out, "p4_cal_select.csv", prov, P4_HEADER)?;
     let acc = s.p4("CAL_SELECT", &gunits, &pols, &ex, threads, &mut w)?;
     finish(out, "p4_cal_select.csv", w)?;
     let mut counters = Vec::new();
     for (g, a) in groups.iter().zip(&acc) {
-        let best = (0..COUNTERS.len())
+        let best = (0..menu.len())
             .filter(|&i| a[i].0.n > 0)
             .min_by(|&x, &y| {
                 a[x].0
@@ -1461,13 +1508,13 @@ fn select(
             report,
             "counter {}: {} (residuals {})",
             g.name,
-            COUNTERS[best],
-            (0..COUNTERS.len())
-                .map(|i| format!("{}={:.4}", COUNTERS[i], a[i].0.mean()))
+            menu[best],
+            (0..menu.len())
+                .map(|i| format!("{}={:.4}", menu[i], a[i].0.mean()))
                 .collect::<Vec<_>>()
                 .join(" ")
         );
-        counters.push(COUNTERS[best].to_string());
+        counters.push(menu[best].to_string());
     }
     std::fs::write(
         out.join("select_report.txt"),
