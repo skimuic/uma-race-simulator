@@ -104,6 +104,10 @@ pub struct StudySpec {
     /// veto key, the same in every arm and policy, and the `alt_veto` counter is not available.
     #[serde(default)]
     pub p4_veto: P4Veto,
+    /// prereg-v6 (Sean 2026-12-19, red-team A-19): with an equal-build override, every runner of a P2 / P1m / P4 match
+    /// keeps one build for the whole schedule (draftsim::MatchBuild). P1 (one race per course) is unchanged.
+    #[serde(default)]
+    pub eq_match_builds: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -445,6 +449,18 @@ impl<'a> Study<'a> {
     }
 
     /// The map with conditions drawn from `cfg.conditions` by weight (keyed by the race key).
+    /// The match's fixed equal build (None unless `eq_match_builds` is on and the config has equal kits).
+    fn match_build(&self, schedule: &[CourseSpec]) -> Option<draftsim::MatchBuild> {
+        let eq = self
+            .cfg
+            .stat_override
+            .as_ref()
+            .is_some_and(|o| o.equal.is_some());
+        (self.spec.eq_match_builds && eq)
+            .then(|| draftsim::MatchBuild::new(self.data, schedule))
+            .flatten()
+    }
+
     fn course(&self, m: usize, key: u64) -> CourseSpec {
         let mut map = self.cfg.maps[m].clone();
         if !self.cfg.conditions.is_empty() {
@@ -474,12 +490,13 @@ impl<'a> Study<'a> {
         b: &[Variant],
         key: u64,
         salt: Option<(usize, u64)>,
+        mb: Option<&draftsim::MatchBuild>,
     ) -> Vec<RunnerResult> {
         let arm = &self.cfg.arms[self.arm_idx];
         let mut slots = Vec::new();
         for (t, l) in [(Team::A, a), (Team::B, b)] {
             for v in l {
-                let input = self.cfg.roster[v.uma].horse_input_on(
+                let input = self.cfg.roster[v.uma].horse_input_fixed(
                     v.style,
                     self.cfg.motivation,
                     !arm.runaway_ban,
@@ -487,6 +504,7 @@ impl<'a> Study<'a> {
                     self.cfg.aptitude_rule.as_ref(),
                     self.data,
                     map,
+                    mb,
                 );
                 slots.push(SlotSpec {
                     team: t,
@@ -599,7 +617,7 @@ impl<'a> Study<'a> {
                 let mut seat = |v: Variant| -> Seat {
                     *cache.entry(v).or_insert_with(|| {
                         let a = Self::with_focal(&field[..ts - 1], pos, v);
-                        let res = self.race(&map, &a, &field[ts - 1..], key, None);
+                        let res = self.race(&map, &a, &field[ts - 1..], key, None, None);
                         let tp = run::team_points(&res);
                         let mut s = Seat {
                             team: tp[0],
@@ -709,6 +727,7 @@ impl<'a> Study<'a> {
                 let maps = self.draw_maps(&mut rng, mr, &mut Vec::new());
                 let courses: Vec<CourseSpec> =
                     (0..mr).map(|k| self.course(maps[k], keys[k])).collect();
+                let mb = self.match_build(&courses);
                 let on_field: HashSet<i32> = field
                     .iter()
                     .map(|v| self.cfg.roster[v.uma].card_id)
@@ -723,6 +742,7 @@ impl<'a> Study<'a> {
                             &field[ts - 1..],
                             keys[k],
                             Some((pos, s)),
+                            mb.as_ref(),
                         ))
                     })
                 };
@@ -970,18 +990,18 @@ impl<'a> Study<'a> {
                     p => return Err(format!("unknown counter policy {p}")),
                 }
                 let sched = schedule(veto);
+                let courses: Vec<CourseSpec> = sched
+                    .iter()
+                    .enumerate()
+                    .map(|(k, &m)| self.course(m, keys[k]))
+                    .collect();
+                let mb = self.match_build(&courses);
                 let run_traj = |team: &[Variant]| -> Vec<[i32; 2]> {
-                    sched
+                    courses
                         .iter()
                         .enumerate()
-                        .map(|(k, &m)| {
-                            run::team_points(&self.race(
-                                &self.course(m, keys[k]),
-                                team,
-                                &opp,
-                                keys[k],
-                                None,
-                            ))
+                        .map(|(k, c)| {
+                            run::team_points(&self.race(c, team, &opp, keys[k], None, mb.as_ref()))
                         })
                         .collect()
                 };

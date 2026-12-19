@@ -1616,6 +1616,7 @@ mod study {
             recovery_off_courses: Vec::new(),
             own_skills_off: false,
             p4_veto: study::P4Veto::Lineup,
+            eq_match_builds: false,
         });
         c.validate().unwrap();
         c
@@ -2009,6 +2010,76 @@ mod std_stats {
         o.equal = Some(equal_for(c));
         c.stat_override = Some(o);
         c.validate().unwrap();
+    }
+
+    #[test]
+    fn match_build_keeps_one_equal_build_for_the_match() {
+        let mut c = cfg();
+        with_equal(&mut c);
+        let cats: Vec<usize> = c
+            .maps
+            .iter()
+            .map(|m| draftsim::map_class(data(), m).0)
+            .collect();
+        // A schedule with two maps of one category and one of another: the pair's category is the anchor.
+        let (i, j) = (0..c.maps.len())
+            .flat_map(|i| (i + 1..c.maps.len()).map(move |j| (i, j)))
+            .find(|&(i, j)| cats[i] == cats[j])
+            .expect("two maps of one distance category");
+        let k = (0..c.maps.len())
+            .find(|&k| cats[k] != cats[i])
+            .expect("another category");
+        let sched = vec![c.maps[k].clone(), c.maps[j].clone(), c.maps[i].clone()];
+        let mb = draftsim::MatchBuild::new(data(), &sched).unwrap();
+        assert_eq!(mb.anchor.course_set_id, c.maps[j].course_set_id);
+        // Stamina: the most any scheduled map needs.
+        let o = c.stat_override.as_mut().unwrap();
+        o.stamina
+            .get_mut(&c.maps[k].course_set_id)
+            .unwrap()
+            .insert(Style::Pace, 950);
+        let o = c.stat_override.clone().unwrap();
+        let u = c
+            .roster
+            .iter()
+            .find(|u| u.builds.contains_key(&Style::Pace))
+            .unwrap();
+        let x = u.horse_input_fixed(
+            Style::Pace,
+            5,
+            true,
+            Some(&o),
+            None,
+            data(),
+            &c.maps[i],
+            Some(&mb),
+        );
+        let y = u.horse_input_on(Style::Pace, 5, true, Some(&o), None, data(), &c.maps[j]);
+        assert_eq!(x.stamina, 950);
+        assert_eq!(y.stamina, 800);
+        // Kit and aptitudes are the anchor's, whichever map is run.
+        let z = u.horse_input_fixed(
+            Style::Pace,
+            5,
+            true,
+            Some(&o),
+            None,
+            data(),
+            &c.maps[k],
+            Some(&mb),
+        );
+        assert_eq!(z.skills.len(), y.skills.len());
+        assert_eq!(z.proper_distance, y.proper_distance);
+        // Without an equal override the match build is ignored.
+        let plain = cfg();
+        let p = &plain.roster[0];
+        let st = *p.builds.keys().next().unwrap();
+        assert_eq!(
+            p.horse_input_fixed(st, 5, true, None, None, data(), &c.maps[k], Some(&mb))
+                .stamina,
+            p.horse_input_on(st, 5, true, None, None, data(), &c.maps[k])
+                .stamina
+        );
     }
 
     #[test]
