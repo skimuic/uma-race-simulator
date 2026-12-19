@@ -52,7 +52,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--main", required=True)
     ap.add_argument("--runs", nargs="+", required=True)
-    ap.add_argument("--missing-weight", type=float, default=1 / 104)
+    ap.add_argument("--missing-weight", type=float, default=None,
+                    help="11504 share; default derived from the config (see analyze_study.resolve_missing_weight)")
     ap.add_argument("--delta", type=float, default=0.05)
     ap.add_argument("--out")
     a = ap.parse_args()
