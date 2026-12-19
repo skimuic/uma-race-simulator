@@ -43,9 +43,57 @@ W_THETA = {"P1": 14.0, "P1m": 2.0, "P2": 2.0, "P3": 1.0, "P4": 14.0}
 
 
 def rows(path):
+    return read(path)[1]
+
+
+def read(path):
+    """(header metadata from the `# key=value` lines, data rows)."""
+    meta = {}
     with open(path, encoding="utf-8") as fh:
-        lines = [l for l in fh if not l.startswith("#")]
-    return list(csv.DictReader(lines))
+        lines = []
+        for l in fh:
+            if l.startswith("#"):
+                if "=" in l:
+                    k, v = l[1:].strip().split("=", 1)
+                    meta[k.strip()] = v.strip()
+            else:
+                lines.append(l)
+    return meta, list(csv.DictReader(lines))
+
+
+class DataError(ValueError):
+    """Study outputs that are incomplete, duplicated or mixed (A8/red-team RT-B-03, RT-B-06, RT-B-20)."""
+
+
+PROVENANCE_KEYS = ("label", "design_tag", "engine_commit", "engine_dirty", "executable_fnv64",
+                   "data_dir_manifest_fnv64", "config_fnv64")
+
+
+def resolve_missing_weight(cfg, override=None):
+    """Full-pool share of the course(s) without engine data (RT-B-05). With frozen course weights it is
+    1 - sum(weights over the runnable maps); without weights (equal weighting) it is 1/(runnable + missing courses).
+    An explicit override (an era-specific sensitivity) is returned as given; the derived value is reported beside it."""
+    st = cfg["study"]
+    cw = st.get("course_weights") or {}
+    n_missing = len(GLOBAL_POOL - {m["course_set_id"] for m in cfg["maps"]})
+    if cw:
+        derived = max(0.0, 1.0 - sum(cw.values()))
+    else:
+        derived = n_missing / (len(cfg["maps"]) + n_missing)
+    return (derived if override is None else override), derived, n_missing
+
+
+def _pool():
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "configs", "draft5v5", "global_map_pool.json")
+    try:
+        j = json.load(open(p, encoding="utf-8"))
+    except OSError:
+        return set()
+    items = j.get("maps", j) if isinstance(j, dict) else j
+    return {int(m["course_set_id"]) for m in items}
+
+
+GLOBAL_POOL = _pool()
 
 
 def norm_ppf(p):
@@ -77,6 +125,13 @@ class Family:
 
     def interval(self, xs, width):
         self.used += 1
+        return self._interval(xs, width)
+
+    def interval_unregistered(self, xs, width):
+        """Same interval, but not counted against the registered family (sensitivity output)."""
+        return self._interval(xs, width)
+
+    def _interval(self, xs, width):
         n = len(xs)
         if n == 0:
             return None
@@ -124,28 +179,50 @@ def aggregate_abs(vs):
 class Meta:
     """Per-block statistics of one study folder."""
 
-    def __init__(self, d, domain, missing_weight):
+    def __init__(self, d, domain, missing_weight=None, strict=True):
         self.d, self.domain = d, domain
         tag = domain.lower()
         cfg = json.load(open(os.path.join(d, "config.json"), encoding="utf-8"))
         self.sel = json.load(open(os.path.join(d, "selection.json"), encoding="utf-8"))
         st = cfg["study"]
+        sizes = st.get(tag, {})
+        problems = []
         cw = {int(k): v for k, v in (st.get("course_weights") or {}).items()}
         maps = [m["course_set_id"] for m in cfg["maps"]]
         raw = {c: (cw[c] if cw else 1.0) for c in maps}
         tot = sum(raw.values())
-        self.w_missing = missing_weight
-        self.w = {c: raw[c] / tot * (1 - missing_weight) for c in maps}
+        mw, derived, n_missing = resolve_missing_weight(cfg, missing_weight)
+        if not 0 <= mw < 1:
+            raise DataError(f"missing weight {mw} not in [0, 1)")
+        self.w_missing, self.w_missing_derived = mw, derived
+        # A course of the pool without engine data stays unevaluated whatever weight it gets (RT-B-09).
+        self.n_unevaluated = n_missing if GLOBAL_POOL else (1 if mw > 0 else 0)
+        self.w = {c: raw[c] / tot * (1 - mw) for c in maps}
+        self.w_runnable = {c: raw[c] / tot for c in maps}
         self.reruns = st.get("p2_reruns", 4)
         self.groups = [g["name"] for g in self.sel["groups"]]
         self.counters = dict(zip(self.groups, self.sel["counters"]))
-        # P1
-        p1 = collections.defaultdict(lambda: collections.defaultdict(dict))
+        self.provenance = {}
+
+        def load(name):
+            path = os.path.join(d, name)
+            hdr, rs = read(path)
+            self.provenance[name] = {k: hdr.get(k) for k in PROVENANCE_KEYS}
+            return rs
+
+        # P1: one row per (unit, block, course), complete grid.
+        n1 = sizes.get("p1_blocks")
+        p1 = {u: {} for u in self.groups}
         self.p1_desc = collections.defaultdict(lambda: collections.Counter())
-        for r in rows(os.path.join(d, f"p1_{tag}.csv")):
+        for r in load(f"p1_{tag}.csv"):
             c, i, u = int(r["course_set_id"]), int(r["block"]), r["unit"]
+            if u not in p1:
+                problems.append(f"P1 unknown unit {u}")
+                continue
+            if (i, c) in p1[u]:
+                problems.append(f"P1 duplicate {u}/{i}/{c}")
             dd = int(r["team_f"]) - int(r["team_r"])
-            p1[u][i][c] = dd
+            p1[u][(i, c)] = dd
             w = self.w[c]
             direct = int(r["ind_f"]) - int(r["ind_r"])
             self.p1_desc[u]["direct"] += w * direct
@@ -153,41 +230,97 @@ class Meta:
             self.p1_desc[u]["allied_back"] += w * (int(r["allyback_f"]) - int(r["allyback_r"]))
             self.p1_desc[u]["opp_back"] += w * (int(r["oppback_f"]) - int(r["oppback_r"]))
             self.p1_desc[u]["opp_team"] += w * (int(r["opp_f"]) - int(r["opp_r"]))
-        self.blocks = sorted(next(iter(p1.values())).keys()) if p1 else []
+        blocks = sorted({i for u in p1 for (i, _) in p1[u]})
+        if n1 is not None and blocks != list(range(n1)):
+            problems.append(f"P1 blocks {len(blocks)} != registered {n1}")
+        grid = {(i, c) for i in blocks for c in maps}
+        for u in self.groups:
+            if p1[u] and set(p1[u]) != grid:
+                problems.append(f"P1 unit {u}: {len(grid - set(p1[u]))} missing (block, course) cells")
+            if not p1[u] and blocks:
+                problems.append(f"P1 unit {u} has no rows")
+        self.blocks = blocks
+        nb = max(1, len(blocks))
         for u in self.p1_desc:
             for k in self.p1_desc[u]:
-                self.p1_desc[u][k] /= max(1, len(self.blocks))
-        self.p1 = {u: [sum(self.w[c] * x for c, x in p1[u][i].items()) for i in self.blocks] for u in p1}
-        self.p1_course = {u: {c: [p1[u][i][c] for i in self.blocks] for c in maps} for u in p1}
+                self.p1_desc[u][k] /= nb
+        p1 = {u: v for u, v in p1.items() if v}
+        self.p1 = {u: [sum(self.w[c] * v.get((i, c), 0) for c in maps) for i in blocks] for u, v in p1.items()}
+        self.p1_runnable = {u: [sum(self.w_runnable[c] * v.get((i, c), 0) for c in maps) for i in blocks]
+                            for u, v in p1.items()}
+        self.p1_course = {u: {c: [v.get((i, c), 0) for i in blocks] for c in maps} for u, v in p1.items()}
         self.maps = maps
-        # P2 and the P1 match companion
-        self.p2, self.p1m = collections.defaultdict(list), collections.defaultdict(list)
-        for r in rows(os.path.join(d, f"p2_{tag}.csv")):
-            u = r["unit"]
-            self.p2[u].append(int(r["flips_f"]) / self.reruns - int(r["flips_r"]) / self.reruns)
-            self.p1m[u].append((r["winner0_f"] == "A") - (r["winner0_r"] == "A"))
-        # P3
+        # P2 and the P1 match companion: keyed by block (RT-B-03).
+        n2 = sizes.get("p2_matches")
+        m2 = {u: {} for u in self.groups}
+        for r in load(f"p2_{tag}.csv"):
+            u, b = r["unit"], int(r["block"])
+            if u not in m2:
+                problems.append(f"P2 unknown unit {u}")
+                continue
+            if b in m2[u]:
+                problems.append(f"P2 duplicate {u}/{b}")
+            ff, fr = int(r["flips_f"]), int(r["flips_r"])
+            if not (0 <= ff <= self.reruns and 0 <= fr <= self.reruns):
+                problems.append(f"P2 flips out of range {u}/{b}")
+            if r["winner0_f"] not in ("A", "B") or r["winner0_r"] not in ("A", "B"):
+                problems.append(f"P2 winner not A/B {u}/{b}")
+            m2[u][b] = ((ff - fr) / self.reruns, (r["winner0_f"] == "A") - (r["winner0_r"] == "A"))
+        for u, rec in m2.items():
+            want = set(range(n2)) if n2 is not None else set(m2[self.groups[0]])
+            if set(rec) != want:
+                problems.append(f"P2 unit {u}: {len(want - set(rec))} missing, {len(set(rec) - want)} unexpected blocks")
+        keys2 = sorted(set().union(*[set(v) for v in m2.values()])) if m2 else []
+        self.p2 = {u: [rec[b][0] for b in keys2 if b in rec] for u, rec in m2.items() if rec}
+        self.p1m = {u: [rec[b][1] for b in keys2 if b in rec] for u, rec in m2.items() if rec}
+        # P3: every draft has the same distinct steps (RT-B-06).
         self.p3 = collections.defaultdict(list)
         p3 = os.path.join(d, "p3_main.csv")
         if domain == "MAIN" and os.path.exists(p3):
             per = collections.defaultdict(lambda: collections.Counter())
-            steps = collections.Counter()
-            for r in rows(p3):
-                steps[r["draft"]] += 1
+            steps = collections.defaultdict(set)
+            for r in load("p3_main.csv"):
+                dr, sp = int(r["draft"]), int(r["step"])
+                if sp in steps[dr]:
+                    problems.append(f"P3 duplicate draft {dr} step {sp}")
+                steps[dr].add(sp)
                 for g in self.groups:
-                    per[r["draft"]][g] += int(r[f"changed_{g}"])
-            for dr in sorted(per, key=int):
+                    per[dr][g] += int(r[f"changed_{g}"])
+            n3 = st.get("p3_drafts")
+            if n3 is not None and sorted(per) != list(range(n3)):
+                problems.append(f"P3 drafts {len(per)} != registered {n3}")
+            shapes = {frozenset(v) for v in steps.values()}
+            if len(shapes) > 1:
+                problems.append(f"P3 drafts have {len(shapes)} different step sets")
+            for dr in sorted(per):
                 for g in self.groups:
-                    self.p3[g].append(per[dr][g] / steps[dr])
-        # P4 (selected counter, and the no-counter reference)
+                    self.p3[g].append(per[dr][g] / len(steps[dr]))
+        # P4 (selected counter, and the no-counter reference), keyed by block.
+        n4 = sizes.get("p4_matches")
         self.p4, self.p4_none = collections.defaultdict(dict), collections.defaultdict(dict)
-        for r in rows(os.path.join(d, f"p4_{tag}.csv")):
+        for r in load(f"p4_{tag}.csv"):
             u, b = r["unit"], int(r["block"])
             res = (int(r["pts_f"]) - int(r["pts_r"])) / 7.0
-            if r["policy"] == self.counters[u]:
-                self.p4[u][b] = res
-            if r["policy"] == "none":
-                self.p4_none[u][b] = res
+            for pol, tgt in ((self.counters.get(u), self.p4), ("none", self.p4_none)):
+                if r["policy"] == pol:
+                    if b in tgt[u]:
+                        problems.append(f"P4 duplicate {u}/{pol}/{b}")
+                    tgt[u][b] = res
+        if n4:
+            for u in self.groups:
+                for nm, tgt in (("selected", self.p4), ("none", self.p4_none)):
+                    if set(tgt.get(u, {})) != set(range(n4)):
+                        problems.append(f"P4 {nm} unit {u}: {len(tgt.get(u, {}))} blocks != registered {n4}")
+        # Provenance: every file of a run must come from the same run (RT-B-20).
+        for k in PROVENANCE_KEYS:
+            vals = {v[k] for v in self.provenance.values() if v[k] is not None}
+            if len(vals) > 1:
+                problems.append(f"files disagree on {k}: {sorted(vals)}")
+        cfg_fnv = {v["config_fnv64"] for v in self.provenance.values() if v["config_fnv64"]}
+        self.config_fnv64 = next(iter(cfg_fnv), None)
+        self.problems = problems
+        if problems and strict:
+            raise DataError(f"{d}: " + "; ".join(problems[:10]) + (f" (+{len(problems) - 10} more)" if len(problems) > 10 else ""))
 
     def stat(self, construct, u):
         if construct == "P1":
@@ -200,6 +333,17 @@ class Meta:
             return self.p3.get(u, [])
         d = self.p4.get(u, {})
         return [d[b] for b in sorted(d)]
+
+    def paired(self, construct, u, k):
+        """Focal-group and comparator statistics on the same keys. P4 joins by block id; the other constructs are
+        built on one shared, validated key list (P1 blocks, P2 blocks, P3 drafts)."""
+        if construct == "P4":
+            a, b = self.p4.get(u, {}), self.p4.get(k, {})
+            keys = sorted(set(a) & set(b))
+            if len(keys) != len(a) or len(keys) != len(b):
+                return [], []
+            return [a[i] for i in keys], [b[i] for i in keys]
+        return self.stat(construct, u), self.stat(construct, k)
 
 
 def family_size(metas):
@@ -220,11 +364,11 @@ def analyse(meta, fam, name):
         theta = fam.interval(r, W_THETA[cn]) if cn != "P1m" else None
         per = {}
         for k in comps:
-            s = meta.stat(cn, k)
-            if len(s) != len(r) or not r:
+            rr, s = meta.paired(cn, "runaway", k)
+            if len(s) != len(rr) or not rr:
                 per[k] = None
                 continue
-            per[k] = fam.interval([a - b for a, b in zip(r, s)], 2 * W_THETA[cn])
+            per[k] = fam.interval([a - b for a, b in zip(rr, s)], 2 * W_THETA[cn])
         ivs = [v for v in per.values() if v]
         exc = None
         if ivs and len(ivs) == len(comps):
@@ -232,12 +376,21 @@ def analyse(meta, fam, name):
         full = exc
         if cn == "P1" and exc is not None and meta.w_missing > 0:
             full = [exc[0] - 14 * meta.w_missing, exc[1] + 14 * meta.w_missing]
+        norm = None
+        if cn == "P1" and meta.p1_runnable.get("runaway"):
+            # Runnable pool with the weights renormalised to 1 (RT-B-08); reported beside the registered form.
+            rn = meta.p1_runnable["runaway"]
+            ivn = [fam.interval_unregistered([a - b for a, b in zip(rn, meta.p1_runnable[k])], 2 * W_THETA[cn])
+                   for k in comps if meta.p1_runnable.get(k)]
+            if ivn and len(ivn) == len(comps):
+                norm = [min(v["lower"] for v in ivn), min(v["upper"] for v in ivn)]
         if theta and cn == "P1" and meta.w_missing > 0:
             theta = dict(theta, lower=theta["lower"] - 7 * meta.w_missing, upper=theta["upper"] + 7 * meta.w_missing)
         out["constructs"][cn] = {
             "theta_runaway": theta,
             "paired_excess_by_comparator": per,
             "excess_runnable_pool": exc,
+            "excess_runnable_pool_normalised": norm,
             "excess_full_pool": full,
             "verdict_runnable_pool": classify_abs(exc),
             "verdict": classify_abs(full),
@@ -272,7 +425,10 @@ def analyse(meta, fam, name):
     out["c_abs_runnable_pool"] = aggregate_abs(
         [out["constructs"][c]["verdict_runnable_pool"] for c in CONSTRUCTS + ("P1m",)] + course)
     # A course without engine data is unevaluated, so the all-course verdict can't clear.
-    out["c_abs"] = aggregate_abs(verdicts + course + (["inconclusive"] if meta.w_missing > 0 else []))
+    out["c_abs"] = aggregate_abs(verdicts + course + (["inconclusive"] if meta.n_unevaluated > 0 else []))
+    out["unevaluated_courses"] = meta.n_unevaluated
+    out["missing_weight"] = {"used": meta.w_missing, "derived_from_config": meta.w_missing_derived}
+    out["provenance"] = {"config_fnv64": meta.config_fnv64, "files": meta.provenance, "problems": meta.problems}
     return out
 
 
@@ -283,23 +439,33 @@ def main():
     ap.add_argument("--domain", default="MAIN")
     ap.add_argument("--method", choices=("eb", "hoeffding", "normal"), default="eb")
     ap.add_argument("--alpha", type=float, default=0.05)
-    ap.add_argument("--missing-weight", type=float, default=1 / 104,
-                    help="full-pool weight of the course without engine data (11504); default 1/104 = equal weights")
+    ap.add_argument("--missing-weight", type=float, default=None,
+                    help="full-pool weight of the course(s) without engine data (11504). Default: derived from the "
+                         "config (1 - sum of frozen course weights, or the equal-weight share); the derived value is "
+                         "always reported beside the one used")
     ap.add_argument("--missing-weight-now", type=float, help="Now-meta 11504 share (default --missing-weight)")
     ap.add_argument("--missing-weight-then", type=float, help="Then-meta 11504 share (default --missing-weight)")
+    ap.add_argument("--allow-incomplete", action="store_true",
+                    help="report data problems (missing/duplicate units, provenance mismatch) instead of stopping")
     ap.add_argument("--out")
     a = ap.parse_args()
     mw_now = a.missing_weight if a.missing_weight_now is None else a.missing_weight_now
     mw_then = a.missing_weight if a.missing_weight_then is None else a.missing_weight_then
     for v in (mw_now, mw_then):
-        if not 0 <= v < 1:
+        if v is not None and not 0 <= v < 1:
             sys.exit("missing weights must be in [0, 1)")
-    metas = {"now": Meta(a.now, a.domain, mw_now)}
-    if a.then:
-        metas["then"] = Meta(a.then, a.domain, mw_then)
+    try:
+        metas = {"now": Meta(a.now, a.domain, mw_now, strict=not a.allow_incomplete)}
+        if a.then:
+            metas["then"] = Meta(a.then, a.domain, mw_then, strict=not a.allow_incomplete)
+    except DataError as e:
+        sys.exit(f"data check failed: {e} (use --allow-incomplete to report instead)")
     m = family_size(list(metas.values()))
     fam = Family(a.method, a.alpha, m)
-    rep = {"method": a.method, "alpha": a.alpha, "family_size_M": m, "domain": a.domain, "metas": {}}
+    scope = "joint two-era family" if len(metas) == 2 else "single-era family (not the registered joint family)"
+    rep = {"method": a.method, "alpha": a.alpha, "family_size_M": m, "family_scope": scope, "domain": a.domain,
+           "missing_weight": {n: {"used": mt.w_missing, "derived": mt.w_missing_derived} for n, mt in metas.items()},
+           "data_problems": {n: mt.problems for n, mt in metas.items()}, "metas": {}}
     for name, meta in metas.items():
         rep["metas"][name] = analyse(meta, fam, name)
     if "then" in metas:
@@ -319,7 +485,12 @@ def main():
     txt = json.dumps(rep, indent=1, default=str)
     if a.out:
         open(a.out, "w", encoding="utf-8").write(txt)
-    print(f"M = {m}, intervals used {fam.used}, method {a.method}")
+    print(f"M = {m} ({scope}), intervals used {fam.used}, method {a.method}")
+    for n, mt in metas.items():
+        flag = "" if abs(mt.w_missing - mt.w_missing_derived) < 1e-9 else "  (override differs from derived)"
+        print(f"{n}: missing weight used {mt.w_missing:.9f}, derived {mt.w_missing_derived:.9f}{flag}")
+        for pr in mt.problems:
+            print(f"{n}: DATA PROBLEM {pr}")
     for name, r in rep["metas"].items():
         print(f"{name}: C-Abs {r['c_abs']} (runnable pool {r['c_abs_runnable_pool']}); "
               + ", ".join(f"{c} {r['constructs'][c]['verdict']}" for c in CONSTRUCTS + ("P1m",)))

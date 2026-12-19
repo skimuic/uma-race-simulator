@@ -91,7 +91,7 @@ def extras(meta, fam, name, p1raw, value_csv, support):
     cc = collections.Counter(cv.values())
     allv = [mv[c]["verdict_delta"] for c in mv] + list(cv.values())
     out["margin"] = {"constructs": mv, "courses_delta": dict(cc),
-                     "c_abs_delta": agg(allv + (["inconclusive"] if meta.w_missing > 0 else []))}
+                     "c_abs_delta": agg(allv + (["inconclusive"] if meta.n_unevaluated > 0 else []))}
     blocks = meta.blocks
     z = AS.norm_ppf(1 - fam.alpha / (2 * fam.m))
     # Spread.
@@ -282,7 +282,8 @@ def main():
     ap.add_argument("--domain", default="MAIN")
     ap.add_argument("--method", choices=("eb", "hoeffding", "normal"), default="eb")
     ap.add_argument("--alpha", type=float, default=0.05)
-    ap.add_argument("--missing-weight", type=float, default=1 / 104)
+    ap.add_argument("--missing-weight", type=float, default=None,
+                    help="11504 share; default derived from the config (see analyze_study.resolve_missing_weight)")
     ap.add_argument("--missing-weight-now", type=float, help="Now-meta 11504 share (default --missing-weight)")
     ap.add_argument("--missing-weight-then", type=float, help="Then-meta 11504 share (default --missing-weight)")
     ap.add_argument("--roles-dir", default=os.path.join(HERE, "..", "configs", "draft5v5", "roles"))
