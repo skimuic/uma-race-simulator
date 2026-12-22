@@ -1,0 +1,13 @@
+{
+ "tag": "prereg-v9",
+ "design_repo": "skimuic/runaway-paper",
+ "design_commit": "f064af0f649742708e47fe62aa727556441cac84",
+ "configs": {
+  "study_now_eq_v7_back.json": "07c7ec02a665919c",
+  "study_then_eq_v7_back.json": "e710256ee98e95ec"
+ },
+ "engine_commit": "dc532d5e9ccb74eaa9c794a309126d815e9aa639",
+ "data_manifest_fnv64": "557d2310957c2330",
+ "allowed_overrides": [],
+ "analysis_commit": "69afb63b7f87f6e539147b7a275b2a0ddf4869d0"
+}
