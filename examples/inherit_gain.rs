@@ -1,6 +1,6 @@
 //! Exploratory: direct value of one inherit. The focal runner carries every candidate muted; the paired race unmutes
 //! one. Both share seeds, so the finish-time difference is that skill's effect. No placings or points are read.
-//!   inherit_gain <study_eq.json> <data_dir> <reps> <threads> <out.csv> <style_skill.csv> <course,course,...|all>
+//!   inherit_gain <study_eq.json> <data_dir> <reps> <threads> <out.csv> <style_skill.csv> <course,course,...|all> [seed block, default 9]
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 use std::sync::Mutex;
@@ -25,6 +25,7 @@ fn main() {
         pool.entry(s.into()).or_default().push(c.parse().unwrap());
     }
     let want: Vec<i32> = a[6].split(',').filter(|x| *x != "all").map(|x| x.parse().unwrap()).collect();
+    let block: u64 = a.get(7).map_or(9, |x| x.parse().unwrap());
     let maps: Vec<_> = cfg.maps.iter().filter(|m| want.is_empty() || want.contains(&m.course_set_id)).collect();
     let styles = [Style::Runaway, Style::Front, Style::Pace, Style::Late, Style::End];
     let jobs = maps.len() * styles.len() * reps;
@@ -43,7 +44,7 @@ fn main() {
                     let map = maps[j / reps / styles.len()];
                     let st = styles[j / reps % styles.len()];
                     let cand = &pool[st.name()];
-                    let key = (9u64 << 40) + j as u64;
+                    let key = (block << 40) + j as u64;
                     let mut rng = Rng::new(key);
                     let can: Vec<usize> = (0..cfg.roster.len())
                         .filter(|&u| cfg.roster[u].builds.contains_key(&st))
