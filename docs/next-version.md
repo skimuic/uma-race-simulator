@@ -1,6 +1,7 @@
 # Next-version tools (tuned builds, line-ups, picks)
 
-Tools for the version after `prereg-v9`. Nothing here is frozen: the rules are a draft in runaway-paper DESIGN.md §6.17.
+Tools for the version after `prereg-v9`. The rules are in runaway-paper DESIGN.md §6.17.
+Part A (`tune`) is frozen as `prereg-v10`. Part B (the other tools) gets its own tag once the tuned builds are locked.
 Code: `src/draft/next.rs` (builds, scores) and `src/draft/warp.rs` (line-ups, picks, matches).
 
 | Command | What it does | Needs |

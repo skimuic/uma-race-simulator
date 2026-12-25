@@ -37,7 +37,7 @@ HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 CONF = os.path.join(HERE, "configs", "draft5v5")
 STYLES = ("runaway", "front", "pace", "late", "end")
 POOL_SHARE, GRADES = 0.05, 4
-SEEDS = {"now": 1_300_000_000, "then": 1_450_000_000}
+SEEDS = {"now": 1_800_000_000, "then": 1_950_000_000}
 SHIFTS = [100, -100, 200, 50, -50, 300]  # Stamina moves the tuning run tries
 SIZES = {
     "rungs": [(96, 600), (32, 1800), (8, 7200), (3, 16000)], "own_rungs": [(24, 1500), (3, 6000)], "rounds": 2,
