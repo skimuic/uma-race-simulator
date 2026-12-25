@@ -40,15 +40,15 @@ POOL_SHARE, GRADES = 0.05, 4
 SEEDS = {"now": 1_300_000_000, "then": 1_450_000_000}
 SHIFTS = [100, -100, 200, 50, -50, 300]  # Stamina moves the tuning run tries
 SIZES = {
-    "rungs": [(96, 600), (32, 1800), (8, 7200), (3, 16000)], "own_rungs": [(12, 1500), (3, 6000)], "rounds": 2,
+    "rungs": [(96, 600), (32, 1800), (8, 7200), (3, 16000)], "own_rungs": [(24, 1500), (3, 6000)], "rounds": 2,
     "drop": {"screen": 3000, "most": 8, "last": 12000}, "stamina": [(7, 1000), (3, 4000)], "uma_stamina": [(7, 800), (3, 3000)],
-    "score": {"first": 512, "keep": 15, "second": 4096}, "lineup_races": 1024,
+    "score": {"first": 512, "keep": 4, "second": 4096}, "lineup_races": 1024,
     "warp": {"by_mean": 2, "by_peak": 2, "peak_share": 0.1, "races": 2048}, "matches": {"matches": 8192, "pool": 40},
 }
 SMOKE = {
-    "rungs": [(6, 6), (3, 8), (2, 10)], "own_rungs": [(3, 2), (2, 2)], "rounds": 1,
+    "rungs": [(6, 4), (3, 4), (2, 5)], "own_rungs": [(24, 1), (2, 1)], "rounds": 1,
     "drop": {"screen": 2, "most": 2, "last": 4}, "stamina": [(3, 2)], "uma_stamina": [(3, 2)],
-    "score": {"first": 1, "keep": 3, "second": 2}, "lineup_races": 2,
+    "score": {"first": 1, "keep": 1, "second": 2}, "lineup_races": 2,
     "warp": {"by_mean": 1, "by_peak": 1, "peak_share": 0.1, "races": 2}, "matches": {"matches": 6, "pool": 40},
 }
 

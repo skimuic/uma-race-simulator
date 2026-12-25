@@ -17,7 +17,7 @@ use crate::draft::draftsim::{
 };
 use crate::draft::experiment::{Moments, ordered_parallel};
 use crate::draft::next::{
-    Fields, PLAIN, TAG_CAND, TAG_FIELD, listed, race, start_of, with_conditions, write_atomic,
+    Fields, TAG_CAND, TAG_FIELD, listed, race, start_of, with_conditions, write_atomic,
 };
 use crate::draft::rules::{Team, play_match};
 use crate::draft::run::{self, RunnerResult, splitmix64};
@@ -125,6 +125,15 @@ struct Sum {
 }
 
 impl Sum {
+    fn plus(&self, o: &Sum) -> Sum {
+        let mut s = *self;
+        s.n += o.n;
+        for (a, b) in s.x.iter_mut().zip(o.x) {
+            *a += b;
+        }
+        s
+    }
+
     fn add(&mut self, r: &RunnerResult) {
         self.n += 1;
         for (a, b) in self.x.iter_mut().zip(measure(r)) {
@@ -232,7 +241,6 @@ pub fn lineups(
     let capable: Vec<usize> = (0..cfg.roster.len())
         .filter(|&u| cfg.roster[u].runaway_capable())
         .collect();
-    let cards: HashSet<i32> = capable.iter().map(|&u| cfg.roster[u].card_id).collect();
     // Most runners any line-up needs, per team and group.
     let most = |team: usize, k: usize| {
         l.types
@@ -241,7 +249,7 @@ pub fn lineups(
             .max()
             .unwrap()
     };
-    let most_r = l.types.iter().map(|t| t.a[0] + t.b[0]).max().unwrap();
+    let (ra, rb) = (most(0, 0), most(1, 0));
     let dir = out.join("lineups");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     for m in 0..cfg.maps.len() {
@@ -274,7 +282,7 @@ pub fn lineups(
                 let (mut good, mut rest) = (realistic.clone(), capable.clone());
                 rest.retain(|u| !good.contains(u));
                 let mut runs = Vec::new();
-                while runs.len() < most_r {
+                while runs.len() < ra + rb {
                     let from = if good.is_empty() {
                         &mut rest
                     } else {
@@ -286,13 +294,20 @@ pub fn lineups(
                         style: Style::Runaway,
                     });
                 }
-                let mut used = cards.clone();
+                // Dealt in turn, A first, so a team keeps its Runaways whatever the other team fields. Only drawn
+                // outfits are kept out of the other seats, in every line-up, so that those seats stay the same.
+                let mut used: HashSet<i32> = runs.iter().map(|v| fields.cards[v.uma]).collect();
                 let mut far: HashSet<Variant> = runs
                     .iter()
                     .copied()
                     .filter(|v| !realistic.contains(&v.uma))
                     .collect();
                 let mut pool: [[Vec<Variant>; 4]; 2] = Default::default();
+                for v in runs {
+                    let a_turn = pool[0][0].len() < ra
+                        && (pool[0][0].len() <= pool[1][0].len() || pool[1][0].len() == rb);
+                    pool[!a_turn as usize][0].push(v);
+                }
                 for k in 1..4 {
                     let (na, nb) = (most(0, k), most(1, k));
                     let (drawn, extra) = fields.draw_topped_up(&mut rng, m, na + nb, |v| {
@@ -310,8 +325,6 @@ pub fn lineups(
                 Ok(l.types
                     .iter()
                     .map(|t| {
-                        pool[0][0] = runs[..t.a[0]].to_vec();
-                        pool[1][0] = runs[t.a[0]..t.a[0] + t.b[0]].to_vec();
                         let v = lineup_field(t, &pool);
                         let field: Vec<_> =
                             v.iter().map(|&v| (v, listed(cfg, data, v, &map))).collect();
@@ -542,9 +555,26 @@ fn setup(cfg: &DraftConfig, header: &str, out: &Path) -> Result<(Gains, Vec<Vari
 
 // ---------------------------------------------------------------------------------------------------------- warp
 
+/// The Drafter rates come from a season without the Runaway skill. So the first drawn outfit that scores better as a
+/// Runaway on this map than in its drawn style runs as one. At most one per field.
+pub(super) fn one_runaway(gains: &Gains, m: usize, field: &mut [Variant]) {
+    let gain = |v: Variant| gains.get(&v).and_then(|g| g[m]);
+    for v in field {
+        let r = Variant {
+            style: Style::Runaway,
+            ..*v
+        };
+        if gain(r).is_some_and(|x| gain(*v).is_none_or(|y| x > y)) {
+            *v = r;
+            return;
+        }
+    }
+}
+
 /// Races every top pick in the seat of a drafted runner, on the same seeds, and measures what changes for the other
 /// nine by style. The seat's normal runner is the comparison. The nine are drawn as players draft them, so they hold
 /// the other top picks too. Two files per course: by style, and by how many plain Fronts are among the nine.
+/// One of the nine can be a Runaway (`one_runaway`).
 pub fn warp(
     cfg: &DraftConfig,
     data: &GameData,
@@ -552,7 +582,7 @@ pub fn warp(
     out: &Path,
     threads: usize,
 ) -> Result<(), String> {
-    let (_, picks) = setup(cfg, header, out)?;
+    let (gains, picks) = setup(cfg, header, out)?;
     let spec = cfg.next.as_ref().unwrap().warp.as_ref().unwrap();
     let fields = Fields::new(cfg, data, true)?;
     let base = start_of(cfg, "next.warp");
@@ -570,7 +600,8 @@ pub fn warp(
             .filter(|v| cfg.eligible(data, v.uma, v.style, &cfg.maps[m]))
             .collect();
         let mut team = vec![Moments::default(); here.len()];
-        let mut acc = vec![[Acc::default(); 5]; here.len()];
+        // The sixth group is every Late and End together.
+        let mut acc = vec![[Acc::default(); 6]; here.len()];
         // By plain Fronts among the nine (4 = four or more): points and wins of the pick and of the normal runner in
         // the seat, and the change in team points.
         let mut fronts = vec![[[Moments::default(); 5]; 5]; here.len()];
@@ -588,8 +619,9 @@ pub fn warp(
                 let map = with_conditions(cfg, m, key);
                 let seat = rng.below(10);
                 // Nine others, the seat's normal runner, and a spare for when the pick itself was drawn.
-                let drawn: Vec<(Variant, HorseInput)> = fields
-                    .draw(&mut rng, Some(m), &HashSet::new(), 11)?
+                let mut drawn = fields.draw(&mut rng, Some(m), &HashSet::new(), 11)?;
+                one_runaway(&gains, m, &mut drawn);
+                let drawn: Vec<(Variant, HorseInput)> = drawn
                     .into_iter()
                     .map(|v| (v, listed(cfg, data, v, &map)))
                     .collect();
@@ -648,6 +680,10 @@ pub fn warp(
                             acc[i][k].add(&a[k], &vs[k]);
                         }
                     }
+                    let back = |s: &[Sum; 5]| s[Style::Late as usize].plus(&s[Style::End as usize]);
+                    if back(a).n > 0 {
+                        acc[i][5].add(&back(a), &back(vs));
+                    }
                 }
                 Ok(())
             },
@@ -657,8 +693,13 @@ pub fn warp(
             "{header}course_set_id,card_id,pick_style,races,team_change,team_change_sd,team_change_se,style,runners{}\n",
             Acc::header()
         );
+        let groups: Vec<&str> = Style::ALL
+            .iter()
+            .map(|s| s.name())
+            .chain(["late+end"])
+            .collect();
         for (i, f) in here.iter().enumerate() {
-            for (s, x) in Style::ALL.iter().zip(&acc[i]).filter(|x| x.1.n > 0) {
+            for (s, x) in groups.iter().zip(&acc[i]).filter(|x| x.1.n > 0) {
                 let _ = writeln!(
                     text,
                     "{id},{},{},{},{:.5},{:.5},{:.5},{},{}{}",
@@ -668,7 +709,7 @@ pub fn warp(
                     team[i].mean(),
                     team[i].sd(),
                     se(&team[i]),
-                    s.name(),
+                    s,
                     x.n,
                     x.csv()
                 );
@@ -781,11 +822,23 @@ impl<'a> Drafter<'a> {
             .unwrap_or(self.floor[m])
     }
 
-    /// Best plain style of an outfit over the match's maps, and its value. `shift`: points per race a style gains on a
-    /// map from the pick being there.
-    fn best(&self, u: usize, maps: &[usize], shift: Option<&[[f64; 5]]>) -> (Variant, f64) {
-        PLAIN
+    fn value(&self, v: Variant, maps: &[usize]) -> f64 {
+        maps.iter().map(|&m| self.gain(v, m)).sum()
+    }
+
+    /// Best style of an outfit over the match's maps, and its value. `shift`: points per race a style gains on a map
+    /// from the pick being there. `runaway`: whether Runaway is allowed. A team takes at most one, because the values
+    /// are those of a lone Runaway.
+    fn best(
+        &self,
+        u: usize,
+        maps: &[usize],
+        shift: Option<&[[f64; 5]]>,
+        runaway: bool,
+    ) -> (Variant, f64) {
+        Style::ALL
             .into_iter()
+            .filter(|&s| runaway || s != Style::Runaway)
             .filter(|s| self.cfg.roster[u].builds.contains_key(s))
             .map(|style| {
                 let v = Variant { uma: u, style };
@@ -891,11 +944,15 @@ impl<'a> Drafter<'a> {
         let mut has = !sc.banned;
         let mut left: Vec<usize> = pool.to_vec();
         let mut team: [Vec<Variant>; 2] = Default::default();
-        let take = |left: &mut Vec<usize>, shift: Option<&[[f64; 5]]>| -> Result<Variant, String> {
+        let lone = |t: &[Variant]| t.iter().all(|v| v.style != Style::Runaway);
+        let take = |left: &mut Vec<usize>,
+                    shift: Option<&[[f64; 5]]>,
+                    runaway: bool|
+         -> Result<Variant, String> {
             let (k, v) = left
                 .iter()
                 .enumerate()
-                .map(|(k, &u)| (k, self.best(u, &maps, shift)))
+                .map(|(k, &u)| (k, self.best(u, &maps, shift, runaway)))
                 .max_by(|a, b| a.1.1.total_cmp(&b.1.1).then(b.0.cmp(&a.0)))
                 .ok_or("the draft pool ran out")?;
             left.remove(k);
@@ -908,14 +965,16 @@ impl<'a> Drafter<'a> {
             match st.action {
                 Action::BanUma if !a && must_ban => must_ban = false,
                 Action::BanUma => {
-                    take(&mut left, plan(a, has))?;
+                    take(&mut left, plan(a, has), true)?;
                 }
                 Action::PickUma if a && must_pick => {
                     must_pick = false;
                     team[me].push(f);
                 }
                 Action::PickUma => {
-                    let v = take(&mut left, plan(a, has))?;
+                    // A keeps its one Runaway place for the pick until it has drafted it.
+                    let free = lone(&team[me]) && !(a && must_pick && f.style == Style::Runaway);
+                    let v = take(&mut left, plan(a, has), free)?;
                     team[me].push(v);
                 }
                 Action::VetoUma => {
@@ -932,7 +991,7 @@ impl<'a> Drafter<'a> {
                             .iter()
                             .enumerate()
                             .filter(|x| *x.1 != f)
-                            .map(|(k, v)| (k, self.best(v.uma, &maps, None).1))
+                            .map(|(k, &v)| (k, self.value(v, &maps)))
                             .max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))
                             .ok_or("nothing to veto")?
                             .0
@@ -950,7 +1009,8 @@ impl<'a> Drafter<'a> {
                     if v == f {
                         (v, f64::INFINITY)
                     } else {
-                        self.best(v.uma, &maps, plan(side_a, has))
+                        let runaway = v.style == Style::Runaway;
+                        self.best(v.uma, &maps, plan(side_a, has), runaway)
                     }
                 })
                 .collect();
@@ -975,6 +1035,9 @@ fn read_shift(
     for (m, map) in cfg.maps.iter().enumerate() {
         let p = out.join("warp").join(format!("{}.csv", map.course_set_id));
         for r in rows(&p).map_err(|e| format!("{e} (run `warp` into this folder first)"))? {
+            if r["style"] == "late+end" {
+                continue;
+            }
             let k = (num(&r, "card_id")? as i32, r["pick_style"].clone());
             let s = Style::ALL
                 .iter()
@@ -1035,7 +1098,7 @@ pub fn matches(
             .iter()
             .map(|s| {
                 format!(
-                    ",{0}_win,{0}_points_a,{0}_points_b,{0}_races,{0}_fronts_a,{0}_fronts_b",
+                    ",{0}_win,{0}_points_a,{0}_points_b,{0}_races,{0}_fronts_a,{0}_fronts_b,{0}_runaways_a,{0}_runaways_b",
                     s.name
                 )
             })
@@ -1097,17 +1160,18 @@ pub fn matches(
                                 .collect();
                         run::team_points(&race(cfg, data, &courses[k], &field, keys[k]))
                     });
-                    let fronts =
-                        |t: &[Variant]| t.iter().filter(|v| v.style == Style::Front).count();
+                    let count = |t: &[Variant], s: Style| t.iter().filter(|v| v.style == s).count();
                     let _ = write!(
                         line,
-                        ",{},{},{},{},{},{}",
+                        ",{},{},{},{},{},{},{},{}",
                         (o.winner == Some(Team::A)) as u8,
                         o.points[0],
                         o.points[1],
                         o.races_played,
-                        fronts(&m.a),
-                        fronts(&m.b)
+                        count(&m.a, Style::Front),
+                        count(&m.b, Style::Front),
+                        count(&m.a, Style::Runaway),
+                        count(&m.b, Style::Runaway)
                     );
                 }
                 line.push('\n');

@@ -48,22 +48,29 @@ courses have too few eligible picks for a full field; the rest of the field is t
 
 ## Line-ups (`lineups`)
 
-A team is written as Runaways-Fronts-Paces-Late/Ends. Four runners with 0 to 3 Fronts get one open seat. Team A fills it
-with a Pace (the comparison), a Runaway, one more Front or a Late/End; team B with a Pace or its own Runaway. Eight more
-types give team A two Runaways: 136 types. `COURSE.csv` holds team A's points per race as counts (`a0`-`a7`), from which
-match win rates follow; `COURSE_styles.csv` holds every style's points, wins, pace-up, position and stamina.
+A team is written as Runaways-Fronts-Paces-Late/Ends. Four runners with 0 to 3 Fronts get one open seat. Team A fills
+it with a Pace (the comparison), a Runaway, one more Front or a Late/End; team B with a Pace or its own Runaway. Eight
+more types give team A two Runaways: 136 types. All types of a race share the same drawn runners, and a team keeps its
+Runaway whatever the other team fields. The three outfits drawn as Runaways therefore never sit in another seat.
+`COURSE.csv` holds team A's points per race as counts (`a0`-`a7`), from which match win rates follow;
+`COURSE_styles.csv` holds every style's points, wins, pace-up, position and stamina.
 
-## Picks (`warp`, `matches`)
+## Picks (`score`, `warp`, `matches`)
+
+`score` gives every realistic pick a first pass, and the best four of each style a second one on new seeds.
 
 `picks.csv` lists the tested picks: for each of the five styles, the best two over the whole pool and the best two on
 their own best courses (10% of the course weight), so a pick that is only good on a few maps is tested too.
 
-`warp` puts each pick into the seat of a drafted runner. The other nine are drawn as players draft them, other top picks
-included. `COURSE.csv` has the change per runner of each other style; `COURSE_fronts.csv` has the pick by Front count.
+`warp` puts each pick into the seat of a drafted runner. The other nine are drawn as players draft them, other top
+picks included. The Drafter rates come from a season without the Runaway skill, so the first drawn outfit that scores
+better as a Runaway on that course runs as one: at most one per field. `COURSE.csv` has the change per runner of each
+other style (and of Lates and Ends together); `COURSE_fronts.csv` has the pick by Front count.
 
 `matches` replays the same drafts in six ways: without special treatment (`plain`), with A's maps chosen for the pick
 (`maps_for_it`), also answered by B's maps, map veto and picks (`_answered`), pre-banned (`_banned`) or vetoed after it
-was picked (`_vetoed`). `matches_summary.csv` holds win rates and the paired differences.
+was picked (`_vetoed`). Both teams may draft a Runaway, for example as the answer to one, but at most one each,
+because `score` only knows a lone Runaway's worth. `matches_summary.csv` holds win rates and the paired differences.
 
 ## Measures
 

@@ -2426,7 +2426,7 @@ mod next {
                     .collect(),
                 skill_budget: 600,
                 rungs: vec![Rung { keep: 3, races: 2 }, Rung { keep: 2, races: 3 }],
-                own_rungs: vec![Rung { keep: 2, races: 2 }],
+                own_rungs: vec![Rung { keep: 24, races: 2 }],
                 rounds: 1,
                 drop: DropSpec {
                     screen: 2,
@@ -2820,5 +2820,59 @@ mod next {
                 assert_eq!(cards.len(), 10, "{}", sc.name);
             }
         }
+    }
+
+    #[test]
+    fn other_runaways_can_answer_or_join_the_field_one_at_a_time() {
+        let c = cfg();
+        // Every Runaway beats everything else, so both sides want one.
+        let g: warp::Gains = (0..c.roster.len())
+            .flat_map(|u| c.roster[u].builds.keys().map(move |&s| (u, s)))
+            .map(|(uma, style)| {
+                let x = if style == Style::Runaway { 9.0 } else { 0.0 };
+                (Variant { uma, style }, vec![Some(x); c.maps.len()])
+            })
+            .collect();
+        let runs: Vec<usize> = (0..c.roster.len())
+            .filter(|&u| c.roster[u].runaway_capable())
+            .collect();
+        let plain = |u: usize| Variant {
+            uma: u,
+            style: Style::Front,
+        };
+        let count = |t: &[Variant]| t.iter().filter(|v| v.style == Style::Runaway).count();
+        let mut field = vec![plain(runs[0]), plain(runs[1])];
+        warp::one_runaway(&g, 0, &mut field);
+        assert_eq!(count(&field), 1);
+        let f = Variant {
+            uma: runs[0],
+            style: Style::Runaway,
+        };
+        let pool: Vec<usize> = (0..c.roster.len())
+            .filter(|&u| {
+                c.roster[u].card_id != c.roster[f.uma].card_id
+                    && c.roster[u].builds.keys().any(|&s| s != Style::Runaway)
+            })
+            .collect();
+        let d = warp::Drafter::new(&c, data(), &g);
+        let shift = vec![[0.0; 5]; c.maps.len()];
+        let mut answers = 0;
+        for seed in 0..6 {
+            let m = d
+                .draft(
+                    f,
+                    warp::SCENARIOS[0],
+                    Side::Second,
+                    &pool,
+                    &shift,
+                    &[],
+                    &mut Rng::new(seed),
+                )
+                .unwrap();
+            assert_eq!(count(&m.a), 1, "only the pick");
+            assert!(count(&m.b) <= 1);
+            answers += count(&m.b);
+        }
+        assert!(answers > 0);
     }
 }

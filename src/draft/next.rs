@@ -123,7 +123,7 @@ pub struct SkillBook {
 pub struct ScoreSpec {
     /// Races per realistic pick and course in the first pass.
     pub first: u32,
-    /// The best `keep` picks per course (Runaways always stay) then run `second` new races each.
+    /// The best `keep` picks of each style per course then run `second` new races each.
     pub keep: usize,
     pub second: u32,
 }
@@ -149,7 +149,7 @@ pub fn cells(cfg: &DraftConfig, data: &GameData) -> Vec<Cell> {
 
 /// Most cells there can be; the seed layout is sized with it so it needs no game data.
 const MAX_CELLS: u64 = 8;
-const MAX_OWN: u64 = 12;
+const MAX_OWN: u64 = 24;
 
 fn rung_races(r: &[Rung]) -> u64 {
     r.iter().map(|x| x.races as u64).sum()
@@ -262,7 +262,7 @@ impl NextSpec {
                 return e("tune.drop: races must be >= 1");
             }
             if t.own_rungs[0].keep as u64 > MAX_OWN {
-                return e("tune.own_rungs: at most 12 candidates");
+                return e("tune.own_rungs: at most 24 candidates");
             }
             let (lo, hi) = (t.stat_lo.iter().sum::<i32>(), t.stat_hi.iter().sum::<i32>());
             if (0..5).any(|i| t.stat_lo[i] > t.stat_hi[i]) || t.stat_total < lo || t.stat_total > hi
@@ -1308,7 +1308,12 @@ pub fn tune(
                             .collect(),
                     );
                 }
-                sets.truncate(t.own_rungs[0].keep);
+                if sets.len() > t.own_rungs[0].keep {
+                    return Err(format!(
+                        "card {card} has {} own-skill sets to test, more than own_rungs[0].keep",
+                        sets.len()
+                    ));
+                }
                 if sets.len() < 2 {
                     continue;
                 }
@@ -1513,7 +1518,7 @@ fn apply(tn: &Tuner, b: &Builds) -> DraftConfig {
 // ---------------------------------------------------------------------------------------------------------- scores
 
 /// Scores every realistic pick on every course against drafted opponents: `first` races each, then new races for the
-/// best `keep` and every Runaway. All picks of a course and pass share seeds, courses and opponents. One csv per course.
+/// best `keep` of each style. All picks of a course and pass share seeds, courses and opponents. One csv per course.
 pub fn score(
     cfg: &DraftConfig,
     data: &GameData,
@@ -1591,11 +1596,15 @@ pub fn score(
         let a = pass(&picks, first, s.first)?;
         let mut idx: Vec<usize> = (0..picks.len()).collect();
         idx.sort_by(|&x, &y| a[y][1].mean().total_cmp(&a[x][1].mean()).then(x.cmp(&y)));
+        let mut kept = [0; Style::ALL.len()];
         let stay: Vec<usize> = idx
             .iter()
-            .enumerate()
-            .filter(|(rank, i)| *rank < s.keep || picks[**i].style == Style::Runaway)
-            .map(|(_, &i)| i)
+            .copied()
+            .filter(|&i| {
+                let k = &mut kept[picks[i].style as usize];
+                *k += 1;
+                *k <= s.keep
+            })
             .collect();
         let best: Vec<Variant> = stay.iter().map(|&i| picks[i]).collect();
         let second = pass(&best, first + s.first as u64, s.second)?;
@@ -1659,18 +1668,33 @@ pub fn plan(cfg: &DraftConfig, tool: &str) -> u64 {
     };
     let roles: u64 = cfg.roster.iter().map(|u| u.builds.len() as u64).sum();
     let maps = cfg.maps.len() as u64;
-    let runs = cfg.roster.iter().filter(|u| u.runaway_capable()).count() as u64;
+    // The starting set and one swap per own skill.
+    let own = |t: &TuneSpec| -> u64 {
+        let sets =
+            |u: &draftsim::RosterUma, s| 1 + t.book.own[&u.card_id].get(s).map_or(0, Vec::len);
+        cfg.roster
+            .iter()
+            .flat_map(|u| u.builds.keys().map(move |s| (u, s)))
+            .map(|(u, s)| {
+                t.own_rungs
+                    .iter()
+                    .map(|r| r.keep.min(sets(u, s)) as u64 * r.races as u64)
+                    .sum::<u64>()
+            })
+            .sum()
+    };
     match tool {
         "tune" => n.tune.as_ref().map_or(0, |t| {
             t.rounds as u64 * 2 * 5 * MAX_CELLS * search(&t.rungs)
-                + roles * MAX_CELLS * search(&t.own_rungs)
+                + MAX_CELLS * own(t)
                 + maps * 5 * search(&t.stamina.course_rungs)
                 + roles * MAX_CELLS * search(&t.stamina.uma_rungs)
                 + 5 * MAX_CELLS
                     * (30 * t.drop.screen as u64 + (t.drop.most as u64 + 1) * t.drop.last as u64)
         }),
         "score" => n.score.as_ref().map_or(0, |s| {
-            maps * (roles * s.first as u64 + (s.keep as u64 + runs) * s.second as u64)
+            maps * (roles * s.first as u64
+                + Style::ALL.len() as u64 * s.keep as u64 * s.second as u64)
         }),
         "lineups" => n
             .lineups
