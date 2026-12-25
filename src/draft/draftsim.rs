@@ -220,7 +220,11 @@ impl RosterUma {
                 let (sp, mut sta, pw, gu, wi) = o
                     .line(run_style, map.course_set_id)
                     .expect("stat_override checked by validate()");
-                if let Some(f) = fixed {
+                let own = o
+                    .card_lines
+                    .get(&self.card_id)
+                    .and_then(|c| c.get(&map.course_set_id)?.get(&run_style).copied());
+                if let Some(f) = fixed.filter(|_| o.lines.is_none() && own.is_none()) {
                     for &c in &f.courses {
                         sta = sta.max(
                             o.line(run_style, c)
@@ -229,6 +233,8 @@ impl RosterUma {
                         );
                     }
                 }
+                let (sp, sta, pw, gu, wi) =
+                    own.map_or((sp, sta, pw, gu, wi), |x| (x[0], x[1], x[2], x[3], x[4]));
                 let mut u = self.clone();
                 let key = if u.builds.contains_key(&style) {
                     style
@@ -253,7 +259,25 @@ impl RosterUma {
                         .map(|&[id, level]| crate::draft::config::SkillSpec { id, level })
                         .collect();
                 }
-                if let Some(from) = o.raise_aptitude_from {
+                if let Some(total) = o.aptitude_total {
+                    let (cat, dirt) = map_class(data, map);
+                    let si = run_style.engine_running_style() as usize - 1;
+                    if let Some(e) = &o.equal {
+                        // style_raise is replaced: start from the base grade.
+                        b.proper_running_style = e.aptitudes[&u.card_id].style;
+                    }
+                    let g = raise_total(
+                        [
+                            b.proper_distance[cat],
+                            b.proper_ground[dirt as usize],
+                            b.proper_running_style[si],
+                        ],
+                        total,
+                    );
+                    b.proper_distance[cat] = g[0];
+                    b.proper_ground[dirt as usize] = g[1];
+                    b.proper_running_style[si] = g[2];
+                } else if let Some(from) = o.raise_aptitude_from {
                     let (cat, dirt) = map_class(data, map);
                     let (d, g) = raise_aptitudes(
                         b.proper_distance[cat],
@@ -656,6 +680,10 @@ pub struct ValueTableSpec {
     /// Which replicate drives the policies (the others evaluate them out of sample). Default 0.
     #[serde(default)]
     pub policy_replicate: u32,
+    /// Draw season, weather and ground from `conditions` for every calibration race. Default: the maps' own
+    /// conditions (spring, sunny, firm in the study configs up to prereg-v9), which favours spring-only skills.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub draw_conditions: bool,
 }
 
 fn one() -> u32 {
@@ -739,6 +767,9 @@ pub struct DraftConfig {
     /// Spark rule for roster builds marked `spark` (prereg-v6). Unset: every build runs its listed grades.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aptitude_rule: Option<AptitudeRule>,
+    /// Next-version tools: build tuning, pick scores, lobby types and drafted-field weights (`src/draft/next.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next: Option<crate::draft::next::NextSpec>,
 }
 
 /// One stat line per style; stamina per course and style (solved so that `target_share` of skill-less runners of
@@ -765,6 +796,18 @@ pub struct StatOverride {
     #[serde(default)]
     pub aptitude_order: AptitudeOrder,
     pub solver: StdSolver,
+    /// Tuned builds (`draft5v5 tune`): course_set_id -> style -> [speed, stamina, pow, guts, wiz], a complete line of
+    /// one fixed total. Replaces `stats` and `stamina`; a match build runs its anchor map's line as it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lines: Option<BTreeMap<i32, BTreeMap<Style, [i32; 5]>>>,
+    /// Outfits with a stat line of their own: card_id -> course -> style -> line. Everyone else runs the style's line.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub card_lines: BTreeMap<i32, BTreeMap<i32, BTreeMap<Style, [i32; 5]>>>,
+    /// Realistic raises (Sean, 2026-12-24): distance, surface and style share this many grades of raise per map, the
+    /// aptitude closest to A first. Replaces `equal.style_raise`, `raise_aptitude_from` and `aptitude_budget`. Outfits
+    /// that need more than this to reach A in all three are not eligible picks on that map (`DraftConfig::eligible`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aptitude_total: Option<i32>,
     /// Equal-build arm (Sean, 2026-12-17; tools/build_equal_kits.py): game base aptitudes and one skill kit per
     /// (map, outfit, style). Unset: logged aptitudes and skills.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -897,6 +940,29 @@ pub fn raise_aptitudes(
     (v[0], v[1])
 }
 
+/// Most grades one aptitude can gain before a career starts (10+ stars; Sean's chart, 2026-12-23).
+pub const MAX_SINGLE_RAISE: i32 = 4;
+
+/// Grades short of A over [distance, surface, style]; S counts as A.
+pub fn raise_need(g: [i32; 3]) -> i32 {
+    g.iter().map(|&x| (APTITUDE_A - x).max(0)).sum()
+}
+
+/// Spends `total` grades on [distance, surface, style] toward A, the aptitude closest to A first (ties: style, then
+/// distance, then surface), at most `MAX_SINGLE_RAISE` on one. S becomes A at no cost.
+pub fn raise_total(g: [i32; 3], total: i32) -> [i32; 3] {
+    let mut v = g.map(|x| x.min(APTITUDE_A));
+    let mut order = [2usize, 0, 1];
+    order.sort_by_key(|&i| APTITUDE_A - v[i]);
+    let mut left = total;
+    for i in order {
+        let r = (APTITUDE_A - v[i]).min(MAX_SINGLE_RAISE).min(left);
+        v[i] += r;
+        left -= r;
+    }
+    v
+}
+
 /// Aptitude grade A (1 G .. 8 S).
 pub const APTITUDE_A: i32 = 7;
 
@@ -918,6 +984,10 @@ pub struct StdSolver {
 impl StatOverride {
     /// (speed, stamina, pow, guts, wiz) for `style` on course `course_set_id`.
     pub fn line(&self, style: Style, course_set_id: i32) -> Option<(i32, i32, i32, i32, i32)> {
+        if let Some(l) = &self.lines {
+            let x = l.get(&course_set_id)?.get(&style)?;
+            return Some((x[0], x[1], x[2], x[3], x[4]));
+        }
         let st = self.stats.get(&style)?;
         let sta = *self.stamina.get(&course_set_id)?.get(&style)?;
         Some((st[0], sta, st[1], st[2], st[3]))
@@ -950,9 +1020,51 @@ impl DraftConfig {
         Ok(c)
     }
 
+    /// Whether the outfit reaches A in the map's distance and surface and in the style within the realistic raise limit
+    /// (`stat_override.aptitude_total`) and the +4 cap on one aptitude. Always true without that limit.
+    pub fn eligible(&self, data: &GameData, uma: usize, style: Style, map: &CourseSpec) -> bool {
+        let Some(o) = &self.stat_override else {
+            return true;
+        };
+        let (Some(total), Some(e)) = (o.aptitude_total, &o.equal) else {
+            return true;
+        };
+        let a = &e.aptitudes[&self.roster[uma].card_id];
+        let (cat, dirt) = map_class(data, map);
+        let g = [
+            a.distance[cat],
+            a.ground[dirt as usize],
+            a.style[style.engine_running_style() as usize - 1],
+        ];
+        raise_need(g) <= total && g.iter().all(|&x| APTITUDE_A - x <= MAX_SINGLE_RAISE)
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         self.rules.validate()?;
+        if let Some(n) = &self.next {
+            n.validate(self)?;
+        }
         if let Some(o) = &self.stat_override {
+            if o.aptitude_total.is_some_and(|t| t < 0)
+                || (o.aptitude_total.is_some() && o.equal.is_none())
+            {
+                return Err(
+                    "stat_override.aptitude_total needs equal builds and must be >= 0".into(),
+                );
+            }
+            if let Some(l) = &o.lines {
+                for m in &self.maps {
+                    for s in Style::ALL {
+                        if l.get(&m.course_set_id).and_then(|x| x.get(&s)).is_none() {
+                            return Err(format!(
+                                "stat_override.lines: no line for {} {}",
+                                m.course_set_id,
+                                s.name()
+                            ));
+                        }
+                    }
+                }
+            }
             let sv = &o.solver;
             if sv.reps == 0
                 || !(sv.target_share > 0.0 && sv.target_share <= 1.0)
@@ -1002,6 +1114,9 @@ impl DraftConfig {
             return Err(
                 "value_table: need replicates >= 1 and policy_replicate < replicates".into(),
             );
+        }
+        if vt.draw_conditions && self.conditions.is_empty() {
+            return Err("value_table.draw_conditions needs a conditions table".into());
         }
         if vt.focal_per_stratum == Some(0) {
             return Err("value_table.focal_per_stratum must be >= 1".into());
@@ -1193,7 +1308,7 @@ pub fn map_class(data: &GameData, c: &CourseSpec) -> (usize, bool) {
 }
 
 /// An (Uma, style) the arm allows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Variant {
     pub uma: usize,
     pub style: Style,
@@ -1456,7 +1571,14 @@ pub fn build_value_table_rep(
                         targeted_field(cfg, &variants, &cells, ts, max_r, r_tot, &mut rng)
                     }
                 };
-                let res = run_lineups(cfg, data, arm, map, &chosen[..ts], &chosen[ts..], key);
+                let drawn;
+                let on = if cfg.value_table.draw_conditions {
+                    drawn = crate::draft::next::with_conditions(cfg, m, key);
+                    &drawn
+                } else {
+                    map
+                };
+                let res = run_lineups(cfg, data, arm, on, &chosen[..ts], &chosen[ts..], key);
                 n_races += 1;
                 let total_r = chosen.iter().filter(|v| v.style == Style::Runaway).count();
                 let tp = run::team_points(&res);
@@ -2736,6 +2858,9 @@ pub fn seed_domains(cfg: &DraftConfig) -> Vec<(String, u64, u64)> {
             "std_stamina".into(),
             cfg.maps.len() as u64 * Style::ALL.len() as u64 * o.solver.reps as u64,
         ));
+    }
+    if let Some(n) = &cfg.next {
+        ds.extend(n.domain_sizes(cfg));
     }
     let refs: Vec<(&str, u64)> = ds.iter().map(|(n, x)| (n.as_str(), *x)).collect();
     run::seed_ranges(cfg.seed_offset, &refs)

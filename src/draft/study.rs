@@ -275,6 +275,8 @@ pub struct Study<'a> {
     starts: BTreeMap<String, u64>,
     weights: Vec<f64>,
     classes: Vec<(usize, bool)>,
+    /// Opponents drawn at drafted rates (`next.study_fields`); None: random outfits in random styles.
+    fields: Option<crate::draft::next::Fields>,
 }
 
 fn vkey(v: Variant) -> u64 {
@@ -357,6 +359,7 @@ impl<'a> Study<'a> {
             starts,
             weights,
             classes,
+            fields: crate::draft::next::Fields::drafted(cfg, data)?,
         })
     }
 
@@ -400,6 +403,22 @@ impl<'a> Study<'a> {
     /// VALUE_1 team points per race of `v` on `m` with no other Runaway.
     fn tv(&self, v: Variant, m: usize) -> Option<f64> {
         self.table.team_value(v, m, 0)
+    }
+
+    /// Whether `v` is a realistic pick on map `m` (always, without `stat_override.aptitude_total`).
+    fn eligible(&self, v: Variant, m: usize) -> bool {
+        self.cfg
+            .eligible(self.data, v.uma, v.style, &self.cfg.maps[m])
+    }
+
+    /// Best member on map `m`: among the realistic ones, or among all when none is.
+    fn focal_on(&self, members: &[Variant], salt: u64, m: usize) -> Option<Variant> {
+        best_by(
+            members.iter().copied().filter(|&v| self.eligible(v, m)),
+            salt,
+            |v| self.tv(v, m),
+        )
+        .or_else(|| best_by(members.iter().copied(), salt, |v| self.tv(v, m)))
     }
 
     fn tv_sum(&self, v: Variant, maps: &[usize]) -> Option<f64> {
@@ -606,7 +625,10 @@ impl<'a> Study<'a> {
                 let key = self.key(&dname, idx as u64);
                 let mut rng = Rng::new(splitmix64(key ^ TAG_FIELD));
                 let pos = rng.below(ts);
-                let field = self.field(&mut rng, exclude, 2 * ts - 1)?;
+                let field = match &self.fields {
+                    Some(f) => f.draw(&mut rng, Some(m), exclude, 2 * ts - 1)?,
+                    None => self.field(&mut rng, exclude, 2 * ts - 1)?,
+                };
                 let on_field: HashSet<i32> = field
                     .iter()
                     .map(|v| self.cfg.roster[v.uma].card_id)
@@ -638,11 +660,13 @@ impl<'a> Study<'a> {
                 };
                 let mut rows = Vec::new();
                 for (ui, (name, members)) in units.iter().enumerate() {
-                    let f = best_by(members.iter().copied(), salt, |v| self.tv(v, m)).ok_or(
-                        format!("unit {name}: no member has a VALUE_1 value on map {m}"),
-                    )?;
+                    let f = self.focal_on(members, salt, m).ok_or(format!(
+                        "unit {name}: no member has a VALUE_1 value on map {m}"
+                    ))?;
                     let a = self
-                        .replacement(f, &on_field, salt, |v| self.tv(v, m))
+                        .replacement(f, &on_field, salt, |v| {
+                            self.tv(v, m).filter(|_| self.eligible(v, m))
+                        })
                         .ok_or(format!("unit {name}: no replacement on map {m}"))?;
                     let (sf, sa) = (seat(f), seat(a));
                     rows.push((
@@ -723,7 +747,10 @@ impl<'a> Study<'a> {
                     .collect();
                 let mut rng = Rng::new(splitmix64(keys[0] ^ TAG_FIELD));
                 let pos = rng.below(ts);
-                let field = self.field(&mut rng, exclude, 2 * ts - 1)?;
+                let field = match &self.fields {
+                    Some(f) => f.draw(&mut rng, None, exclude, 2 * ts - 1)?,
+                    None => self.field(&mut rng, exclude, 2 * ts - 1)?,
+                };
                 let maps = self.draw_maps(&mut rng, mr, &mut Vec::new());
                 let courses: Vec<CourseSpec> =
                     (0..mr).map(|k| self.course(maps[k], keys[k])).collect();
@@ -809,7 +836,10 @@ impl<'a> Study<'a> {
             .collect();
         let mut rng = Rng::new(splitmix64(keys[0] ^ TAG_FIELD));
         let pos = rng.below(ts);
-        let field = self.field(&mut rng, exclude, 2 * ts)?;
+        let field = match &self.fields {
+            Some(f) => f.draw(&mut rng, None, exclude, 2 * ts)?,
+            None => self.field(&mut rng, exclude, 2 * ts)?,
+        };
         let mates = &field[..ts - 1];
         let opp0: Vec<Variant> = field[ts - 1..2 * ts - 1].to_vec();
         let bench = field[2 * ts - 1];

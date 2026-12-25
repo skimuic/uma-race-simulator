@@ -2,7 +2,7 @@
 
 Harness for the Runaway paper (skimuic/runaway-paper, DESIGN.md). It builds 10-runner races, runs the engine
 unchanged, and writes raw per-runner CSVs plus summaries. Code: `src/draft/`, CLI: `src/bin/draft5v5.rs`,
-example config: `configs/draft5v5/smoke.json`.
+example config: `configs/draft5v5/smoke.json`. Tuned builds, line-ups and pick tests: `docs/next-version.md`.
 
 ## Rules modelled
 

@@ -47,7 +47,7 @@ pub fn parse_from(
     let mut it = args.iter();
     let cmd = it
         .next()
-        .ok_or("usage: draft5v5 plan|run|stamina|draft|draft-plan|study|study-plan|std-stamina|seeds <config.json> [options]")?
+        .ok_or("usage: draft5v5 plan|run|stamina|draft|draft-plan|study|study-plan|std-stamina|tune|score|lineups|warp|matches|next-plan|seeds <config.json> [options]")?
         .clone();
     let config = PathBuf::from(it.next().ok_or("missing config path")?);
     let mut a = Args {
@@ -117,13 +117,14 @@ pub fn parse_from(
     if (a.smoke as u8 + a.pilot as u8 + a.prereg.is_some() as u8) > 1 {
         return Err("pass only one of --smoke, --pilot, --prereg-tag".into());
     }
-    if (a.chunks.is_some() || a.resume) && a.cmd != "run" && a.cmd != "draft" {
-        return Err("--chunks and --resume are for `run` and `draft` only".into());
+    let steps = ["tune", "score", "lineups", "warp", "matches"].contains(&a.cmd.as_str());
+    if (a.chunks.is_some() || (a.resume && !steps)) && a.cmd != "run" && a.cmd != "draft" {
+        return Err("--chunks is for `run` and `draft` only, --resume also for `tune`, `score`, `lineups`, `warp` and `matches`".into());
     }
     if a.only.is_some_and(|(_, b)| a.chunks.is_none_or(|n| b > n)) {
         return Err("--only A..B needs --chunks N with B <= N".into());
     }
-    if a.resume && a.chunks.is_none() {
+    if a.resume && a.chunks.is_none() && !steps {
         return Err("--resume needs --chunks N (the same N as the first start)".into());
     }
     Ok(a)

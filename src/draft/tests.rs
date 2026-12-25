@@ -1922,7 +1922,7 @@ mod study {
     }
 }
 
-mod std_stats {
+pub(super) mod std_stats {
     use super::*;
     use crate::draft::draftsim::{self, DraftConfig, StatOverride, StdSolver, Variant};
 
@@ -1942,6 +1942,9 @@ mod std_stats {
             raise_aptitude_from: None,
             aptitude_budget: None,
             aptitude_order: Default::default(),
+            lines: None,
+            card_lines: Default::default(),
+            aptitude_total: None,
             solver: StdSolver {
                 reps: 2,
                 target_share: 0.9,
@@ -2285,5 +2288,537 @@ mod std_stats {
         let mut bad = c.clone();
         bad.stat_override = Some(o2);
         assert!(bad.validate().is_err());
+    }
+}
+
+mod next {
+    use super::*;
+    use crate::draft::draftsim::{self, DraftConfig, Rng, Side, Variant};
+    use crate::draft::next::{
+        self, DropSpec, Fields, NextSpec, Rung, ScoreSpec, SkillBook, StaminaSpec, TuneSpec,
+    };
+    use crate::draft::warp::{self, Lineup, LineupSpec, MatchSpec, WarpSpec};
+
+    /// Smoke draft config with equal builds, a 4-grade limit and every next-version block. The roster is copied under
+    /// new card ids so that a full field and a draft pool fit.
+    fn cfg() -> DraftConfig {
+        let s = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/configs/draft5v5/draft_smoke.json"
+        ))
+        .unwrap();
+        let mut c = DraftConfig::from_json(&s).unwrap();
+        // Nine maps: no limits per kind, or the draft could run out.
+        c.maps.truncate(9);
+        c.map_rules.max_dirt = 9;
+        c.map_rules.max_per_distance = 9;
+        c.matches = 0;
+        let base = c.roster.clone();
+        for k in 1..=(40 / base.len()) {
+            for u in &base {
+                let mut u = u.clone();
+                u.card_id += 1_000_000 * k as i32;
+                u.name = format!("{} {k}", u.name);
+                c.roster.push(u);
+            }
+        }
+        super::std_stats::with_equal(&mut c);
+        let apt = draftsim::BaseAptitudes {
+            distance: [5, 6, 7, 6],
+            style: [6, 7, 7, 6],
+            ground: [7, 5],
+        };
+        let o = c.stat_override.as_mut().unwrap();
+        o.aptitude_total = Some(4);
+        for a in o.equal.as_mut().unwrap().aptitudes.values_mut() {
+            *a = apt.clone();
+        }
+        let plain = [Style::Front, Style::Pace, Style::Late, Style::End];
+        let drafted: BTreeMap<_, _> = c
+            .roster
+            .iter()
+            .map(|u| {
+                (
+                    u.card_id,
+                    plain.iter().map(|&s| (s, 1.0)).collect::<BTreeMap<_, _>>(),
+                )
+            })
+            .collect();
+        let own = c
+            .roster
+            .iter()
+            .map(|u| {
+                (
+                    u.card_id,
+                    u.builds
+                        .keys()
+                        .map(|&s| (s, vec![(200352, true)]))
+                        .collect(),
+                )
+            })
+            .collect();
+        let book = SkillBook {
+            // 200332 -> 200331 is one chain.
+            skills: BTreeMap::from([
+                (202051, [100, 40012, 1]),
+                (100011, [0, 9, 1]),
+                (200332, [100, 20033, 1]),
+                (200331, [250, 20033, 2]),
+                (200012, [90, 20001, 1]),
+                (200352, [150, 20035, 1]),
+                (200162, [80, 20016, 1]),
+            ]),
+            blocked: Style::ALL
+                .iter()
+                .map(|&s| {
+                    (
+                        s,
+                        c.maps
+                            .iter()
+                            .map(|m| (m.course_set_id, vec![200162]))
+                            .collect(),
+                    )
+                })
+                .collect(),
+            shared: Style::ALL
+                .iter()
+                .map(|&s| {
+                    (
+                        s,
+                        std::array::from_fn(|_| {
+                            vec![(200332, 0.9), (200162, 0.8), (200331, 0.5), (200012, 0.4)]
+                        }),
+                    )
+                })
+                .collect(),
+            unique: c.roster.iter().map(|u| (u.card_id, 100011)).collect(),
+            unique_level: 4,
+            inherits: c
+                .maps
+                .iter()
+                .map(|m| {
+                    let x = c
+                        .roster
+                        .iter()
+                        .map(|u| (u.card_id, u.builds.keys().map(|&s| (s, vec![])).collect()))
+                        .collect();
+                    (m.course_set_id, x)
+                })
+                .collect(),
+            own,
+        };
+        c.next = Some(NextSpec {
+            style_mix: plain.iter().map(|&s| (s, 0.25)).collect(),
+            drafted: c
+                .maps
+                .iter()
+                .map(|m| (m.course_set_id, drafted.clone()))
+                .collect(),
+            course_weights: c.maps.iter().map(|m| (m.course_set_id, 1.0)).collect(),
+            study_fields: true,
+            tune: Some(TuneSpec {
+                stat_total: 5000,
+                stat_lo: [900, 500, 700, 400, 700],
+                stat_hi: [1600, 1200, 1300, 1200, 1300],
+                start: Style::ALL
+                    .iter()
+                    .map(|&s| (s, [1200, 800, 1000, 500, 1000]))
+                    .collect(),
+                skill_budget: 600,
+                rungs: vec![Rung { keep: 3, races: 2 }, Rung { keep: 2, races: 3 }],
+                own_rungs: vec![Rung { keep: 2, races: 2 }],
+                rounds: 1,
+                drop: DropSpec {
+                    screen: 2,
+                    most: 2,
+                    last: 2,
+                },
+                stamina: StaminaSpec {
+                    shifts: vec![-100, 100],
+                    course_rungs: vec![Rung { keep: 3, races: 2 }],
+                    uma_rungs: vec![Rung { keep: 3, races: 2 }],
+                },
+                book,
+            }),
+            score: Some(ScoreSpec {
+                first: 2,
+                keep: 2,
+                second: 2,
+            }),
+            lineups: Some(LineupSpec {
+                types: vec![
+                    Lineup {
+                        a: [0, 1, 2, 2],
+                        b: [0, 1, 2, 2],
+                        vs: 0,
+                    },
+                    Lineup {
+                        a: [1, 1, 1, 2],
+                        b: [0, 1, 2, 2],
+                        vs: 0,
+                    },
+                    Lineup {
+                        a: [0, 2, 1, 2],
+                        b: [1, 1, 1, 2],
+                        vs: 1,
+                    },
+                ],
+                races: 4,
+            }),
+            warp: Some(WarpSpec {
+                by_mean: 1,
+                by_peak: 1,
+                peak_share: 0.2,
+                races: 3,
+            }),
+            matches: Some(MatchSpec {
+                matches: 3,
+                pool: 24,
+            }),
+        });
+        c.conditions = vec![draftsim::ConditionRow {
+            season: 1,
+            weather: 1,
+            ground_condition: 1,
+            weight: 1.0,
+        }];
+        c.validate().unwrap();
+        c
+    }
+
+    fn all_files(d: &Path) -> BTreeMap<String, Vec<u8>> {
+        let mut out = BTreeMap::new();
+        let mut todo = vec![d.to_path_buf()];
+        while let Some(p) = todo.pop() {
+            for e in std::fs::read_dir(&p).unwrap().flatten() {
+                if e.path().is_dir() {
+                    todo.push(e.path());
+                } else {
+                    let name = e
+                        .path()
+                        .strip_prefix(d)
+                        .unwrap()
+                        .to_string_lossy()
+                        .into_owned();
+                    out.insert(name, std::fs::read(e.path()).unwrap());
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn raises_spend_the_total_on_the_closest_aptitude_first() {
+        use draftsim::{raise_need, raise_total};
+        // Chiyono O: sprint E and Front B need 5 grades, either alone fits in 4.
+        assert_eq!(raise_need([3, 7, 6]), 5);
+        assert_eq!(raise_need([3, 7, 7]), 4);
+        assert_eq!(raise_total([3, 7, 6], 4), [6, 7, 7]);
+        assert_eq!(raise_total([3, 7, 7], 4), [7, 7, 7]);
+        // S counts as A, and one aptitude never rises by more than 4.
+        assert_eq!(raise_need([8, 7, 7]), 0);
+        assert_eq!(raise_total([1, 8, 7], 6), [5, 7, 7]);
+    }
+
+    #[test]
+    fn kits_stay_in_budget_and_a_chain_costs_its_top_skill() {
+        let c = cfg();
+        let t = c.next.as_ref().unwrap().tune.as_ref().unwrap();
+        let who = |s: Style| {
+            c.roster
+                .iter()
+                .find(|u| u.builds.contains_key(&s))
+                .unwrap()
+                .card_id
+        };
+        let (card, course) = (who(Style::Pace), c.maps[0].course_set_id);
+        let order = [200332, 200162, 200331, 200012];
+        let ids = |k: &[[i32; 2]]| k.iter().map(|x| x[0]).collect::<Vec<_>>();
+        let k = next::fill_kit(
+            &t.book,
+            600,
+            card,
+            Style::Pace,
+            course,
+            Some(&[200352]),
+            &order,
+        );
+        assert_eq!(k[0], [100011, 4]);
+        assert!(
+            ids(&k).contains(&200331) && !ids(&k).contains(&200332),
+            "{k:?}"
+        );
+        assert!(!ids(&k).contains(&200162), "blocked skill taken: {k:?}");
+        assert_eq!(next::kit_cost(&t.book, &k), 490);
+        // The gold no longer fits; the cheaper skill after it still does.
+        let k = next::fill_kit(
+            &t.book,
+            350,
+            card,
+            Style::Pace,
+            course,
+            Some(&[200352]),
+            &order,
+        );
+        assert_eq!(next::kit_cost(&t.book, &k), 340);
+        let k = next::fill_kit(
+            &t.book,
+            600,
+            who(Style::Runaway),
+            Style::Runaway,
+            course,
+            Some(&[200352]),
+            &order,
+        );
+        assert!(ids(&k).contains(&202051));
+        assert!(next::kit_cost(&t.book, &k) <= 600);
+    }
+
+    #[test]
+    fn stat_tries_keep_the_total_and_the_bounds() {
+        let c = cfg();
+        let t = c.next.as_ref().unwrap().tune.as_ref().unwrap();
+        let start = next::scale_line(
+            [1200, 800, 1000, 500, 1000],
+            t.stat_total,
+            t.stat_lo,
+            t.stat_hi,
+        );
+        let v = next::stat_candidates(start, 50, t, 7);
+        assert_eq!((v.len(), v[0]), (50, start));
+        for x in &v {
+            assert_eq!(x.iter().sum::<i32>(), t.stat_total);
+            assert!(
+                (0..5).all(|i| (t.stat_lo[i]..=t.stat_hi[i]).contains(&x[i])),
+                "{x:?}"
+            );
+        }
+        // More Stamina is paid for by the other four stats.
+        let x = next::with_stamina(start, 150, t);
+        assert_eq!(
+            (x[1], x.iter().sum::<i32>()),
+            (start[1] + 150, t.stat_total)
+        );
+        assert!([0, 2, 3, 4].iter().all(|&i| x[i] <= start[i]));
+        assert_eq!(next::with_stamina(start, 0, t), start);
+        assert_eq!(next::with_stamina(start, 5000, t)[1], t.stat_hi[1]);
+        let share = [(1, 0.9), (2, 0.5), (3, 0.1), (4, 0.05)];
+        for o in next::order_candidates(&[1, 2, 3, 4], &share, 12, 3) {
+            let mut o = o.clone();
+            o.sort();
+            assert_eq!(o, [1, 2, 3, 4]);
+        }
+    }
+
+    #[test]
+    fn the_start_build_never_drops_out_of_a_search() {
+        // The start build is worst in the first rung and best in the last.
+        let rungs = [Rung { keep: 4, races: 2 }, Rung { keep: 2, races: 2 }];
+        let (w, log) = next::search(4, &rungs, |r, alive| {
+            assert_eq!(alive[0], 0);
+            Ok(vec![
+                alive
+                    .iter()
+                    .map(|&i| (if r == 0 { i as i32 } else { 9 - i as i32 }, 0))
+                    .collect();
+                2
+            ])
+        })
+        .unwrap();
+        assert_eq!(w, 0);
+        assert_eq!(
+            log.iter()
+                .filter(|x| x.rung == 1)
+                .map(|x| x.candidate)
+                .collect::<Vec<_>>(),
+            [0, 3]
+        );
+    }
+
+    #[test]
+    fn line_ups_take_the_first_runners_of_each_team() {
+        let v = |u| Variant {
+            uma: u,
+            style: Style::Pace,
+        };
+        let pool: [[Vec<Variant>; 4]; 2] = std::array::from_fn(|t| {
+            std::array::from_fn(|k| (0..5).map(|i| v(100 * t + 10 * k + i)).collect())
+        });
+        let l = Lineup {
+            a: [1, 2, 0, 2],
+            b: [0, 1, 3, 1],
+            vs: 0,
+        };
+        let u: Vec<usize> = warp::lineup_field(&l, &pool)
+            .iter()
+            .map(|x| x.uma)
+            .collect();
+        assert_eq!(u, [0, 10, 11, 30, 31, 110, 120, 121, 122, 130]);
+    }
+
+    #[test]
+    fn a_specialist_shows_in_the_peak_not_the_mean() {
+        let w = [1.0; 10];
+        let steady = [Some(0.2); 10];
+        let mut special = [Some(-0.2); 10];
+        special[3] = Some(1.0);
+        special[9] = None;
+        let (a, b) = (
+            warp::mean_and_peak(&steady, &w, 0.1),
+            warp::mean_and_peak(&special, &w, 0.1),
+        );
+        assert!((a.0 - 0.2).abs() < 1e-9 && (a.1 - 0.2).abs() < 1e-9);
+        assert!((b.0 - (1.0 - 1.6) / 10.0).abs() < 1e-9 && (b.1 - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn tools_give_the_same_files_for_any_thread_count_and_after_a_stop() {
+        let c = cfg();
+        let run = |d: &Path, threads: usize| -> DraftConfig {
+            next::tune(&c, data(), "# h\n", "x", &d.join("t"), threads).unwrap();
+            let t = DraftConfig::from_json(
+                &std::fs::read_to_string(d.join("t/tuned_config.json")).unwrap(),
+            )
+            .unwrap();
+            next::score(&t, data(), "# h\n", d, threads).unwrap();
+            warp::lineups(&t, data(), "# h\n", d, threads).unwrap();
+            warp::warp(&t, data(), "# h\n", d, threads).unwrap();
+            warp::matches(&t, data(), "# h\n", d, threads).unwrap();
+            t
+        };
+        let (d1, d3) = (tmp("next1"), tmp("next3"));
+        for d in [&d1, &d3] {
+            std::fs::create_dir_all(d.join("t")).unwrap();
+        }
+        let t = run(&d1, 1);
+        run(&d3, 3);
+        let f = all_files(&d1);
+        assert_eq!(f, all_files(&d3));
+        // Files that were lost are made again, the rest is kept.
+        let course = c.maps[4].course_set_id;
+        for p in [
+            format!("lineups/{course}.csv"),
+            format!("warp/{course}.csv"),
+            "t/tuned_config.json".into(),
+            "t/steps/r1-pace-turf-mile-stats.json".into(),
+        ] {
+            let _ = std::fs::remove_file(d1.join(p));
+        }
+        run(&d1, 2);
+        assert_eq!(f, all_files(&d1));
+        // The tuned config keeps every other seed range, and its kits and stats respect the budget.
+        let (a, b) = (draftsim::seed_domains(&c), draftsim::seed_domains(&t));
+        assert_eq!(a[..b.len()], b[..]);
+        let spec = c.next.as_ref().unwrap().tune.as_ref().unwrap();
+        let o = t.stat_override.as_ref().unwrap();
+        assert!(!o.card_lines.is_empty());
+        let own = o.card_lines.values().flat_map(|x| x.values());
+        for l in o
+            .lines
+            .as_ref()
+            .unwrap()
+            .values()
+            .chain(own)
+            .flat_map(|x| x.values())
+        {
+            assert_eq!(l.iter().sum::<i32>(), spec.stat_total);
+            assert!(
+                (0..5).all(|i| (spec.stat_lo[i]..=spec.stat_hi[i]).contains(&l[i])),
+                "{l:?}"
+            );
+        }
+        for k in &o.equal.as_ref().unwrap().kits {
+            assert!(next::kit_cost(&spec.book, k) <= spec.skill_budget);
+        }
+        // Four points for first, two for second, one for third: team A's histogram holds every race.
+        for r in read_csv(&d1.join(format!("lineups/{course}.csv"))) {
+            assert_eq!(
+                (0..8)
+                    .map(|i| r[&format!("a{i}")].parse::<u32>().unwrap())
+                    .sum::<u32>(),
+                4
+            );
+        }
+        // Every style is tested, not only Runaways.
+        let styles: std::collections::BTreeSet<String> = read_csv(&d1.join("picks.csv"))
+            .into_iter()
+            .map(|r| r["style"].clone())
+            .collect();
+        assert!(styles.len() > 1, "{styles:?}");
+        let sum = read_csv(&d1.join("matches_summary.csv"));
+        assert!(sum.iter().any(|r| r["measure"] == "change:not_banning"));
+    }
+
+    #[test]
+    fn drafted_fields_hold_different_realistic_outfits() {
+        let c = cfg();
+        let f = Fields::new(&c, data(), true).unwrap();
+        let mut rng = Rng::new(5);
+        for m in 0..c.maps.len() {
+            let v = f.draw(&mut rng, Some(m), &Default::default(), 10).unwrap();
+            let cards: std::collections::HashSet<i32> =
+                v.iter().map(|x| c.roster[x.uma].card_id).collect();
+            assert_eq!(cards.len(), 10);
+            assert!(v.iter().all(|x| x.style != Style::Runaway));
+        }
+    }
+
+    #[test]
+    fn a_banned_or_vetoed_pick_never_runs_and_a_kept_one_always_does() {
+        let c = cfg();
+        let f = Variant {
+            uma: (0..c.roster.len())
+                .find(|&u| c.roster[u].runaway_capable())
+                .unwrap(),
+            style: Style::Runaway,
+        };
+        // The pick is best on map 0 and worst on map 1.
+        let g: warp::Gains = (0..c.roster.len())
+            .flat_map(|u| {
+                c.roster[u]
+                    .builds
+                    .keys()
+                    .map(move |&style| Variant { uma: u, style })
+            })
+            .map(|v| {
+                (
+                    v,
+                    (0..c.maps.len())
+                        .map(|m| {
+                            Some(if v == f {
+                                [5.0, -5.0, 0.0][m.min(2)]
+                            } else {
+                                v.uma as f64 * 0.01
+                            })
+                        })
+                        .collect(),
+                )
+            })
+            .collect();
+        let d = warp::Drafter::new(&c, data(), &g);
+        let pool: Vec<usize> = (0..c.roster.len())
+            .filter(|&u| {
+                c.roster[u].card_id != c.roster[f.uma].card_id
+                    && c.roster[u].builds.keys().any(|&s| s != Style::Runaway)
+            })
+            .take(30)
+            .collect();
+        let shift = vec![[0.0; 5]; c.maps.len()];
+        let bans = c.formats[0].ban_steps();
+        for sc in warp::SCENARIOS {
+            for (seed, side) in [(1, Side::First), (2, Side::Second), (3, Side::First)] {
+                let m = d
+                    .draft(f, sc, side, &pool, &shift, &bans, &mut Rng::new(seed))
+                    .unwrap();
+                assert_eq!((m.a.len(), m.b.len(), m.maps.len()), (5, 5, 7));
+                assert_eq!(m.a.contains(&f), !(sc.banned || sc.vetoed), "{}", sc.name);
+                let cards: std::collections::HashSet<i32> =
+                    m.a.iter()
+                        .chain(&m.b)
+                        .map(|v| c.roster[v.uma].card_id)
+                        .collect();
+                assert_eq!(cards.len(), 10, "{}", sc.name);
+            }
+        }
     }
 }

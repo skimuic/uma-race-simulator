@@ -7,6 +7,8 @@
 //!   draft5v5 draft-plan <draft_config.json>
 //!   draft5v5 study   <draft_config.json> --stage value|select|confirm|main|all|p3team --out DIR (--smoke | --pilot | --prereg-tag TAG) [--data-dir D]
 //!   draft5v5 study-plan <draft_config.json>
+//!   draft5v5 tune|score|lineups|warp|matches <draft_config.json> --out DIR (--smoke | --pilot | --prereg-tag TAG) [--resume] [--data-dir D]
+//!   draft5v5 next-plan <draft_config.json>
 //!
 //! `run` refuses without `--smoke` (capped at SMOKE_CAP races) or `--prereg-tag` (the frozen design tag, recorded in
 //! every output file), so the main grid can't be run by accident before DESIGN.md is pre-registered.
@@ -160,6 +162,9 @@ fn real_main() -> Result<(), String> {
     }
     if a.cmd == "study" || a.cmd == "study-plan" {
         return study_main(&a, &text);
+    }
+    if ["tune", "score", "lineups", "warp", "matches", "next-plan"].contains(&a.cmd.as_str()) {
+        return next_main(&a, &text);
     }
     if a.cmd == "seeds" {
         return seeds_main(&a);
@@ -609,6 +614,112 @@ fn study_main(a: &Args, text: &str) -> Result<(), String> {
     study::run_stage(&cfg, &data, &prov, &out, a.threads, &stage).map_err(|e| e.to_string())?;
     println!(
         "study {stage}: {:.1}s -> {}",
+        t.elapsed().as_secs_f64(),
+        out.display()
+    );
+    Ok(())
+}
+
+/// Next-version tools (docs/next-version.md). Finished steps are kept in `--out`; `--resume` carries on from them.
+fn next_main(a: &Args, text: &str) -> Result<(), String> {
+    use uma_race_sim::draft::draftsim::{self, DraftConfig};
+    use uma_race_sim::draft::{next, warp};
+    let mut cfg = DraftConfig::from_json(text)?;
+    if cfg.next.is_none() {
+        return Err("config has no next block".into());
+    }
+    if let Some(s) = a.spot {
+        cfg.spot_struggle_entry = s;
+    }
+    if a.cmd == "next-plan" {
+        for t in ["tune", "score", "lineups", "warp", "matches"] {
+            println!("{t}: races at most {}", next::plan(&cfg, t));
+        }
+        let (report, _) = experiment::seed_audit(&draftsim::seed_domains(&cfg));
+        print!("{report}");
+        return Ok(());
+    }
+    let design_tag = design_tag(a, next::plan(&cfg, &a.cmd), text)?;
+    let out = a.out.clone().ok_or("--out DIR is required")?;
+    // `warp` reads the files of `score`, and `matches` those of both, so these tools can share a folder.
+    let hf = out.join(format!("run_header_{}.txt", a.cmd));
+    let others: Vec<_> = ["tune", "score", "lineups", "warp", "matches"]
+        .iter()
+        .map(|c| out.join(format!("run_header_{c}.txt")))
+        .filter(|p| p.exists())
+        .collect();
+    if !a.resume {
+        if hf.exists() {
+            return Err(format!(
+                "{} already holds a {} run (--resume continues it)",
+                out.display(),
+                a.cmd
+            ));
+        }
+        if others.is_empty() {
+            check_fresh_out(&out)?;
+        }
+    }
+    let (data, mut prov) = load_and_provenance(
+        a,
+        text,
+        &design_tag,
+        &cfg.label,
+        &cfg.data_label,
+        cfg.era_date.as_deref(),
+        cfg.spot_struggle_entry,
+    )?;
+    prov.push("motivation", cfg.motivation);
+    prov.push("roster_model", &cfg.roster_model);
+    prov.push("race_type", cfg.race_type);
+    prov.push("base_seed", cfg.base_seed);
+    prov.push("tool", &a.cmd);
+    let eq = cfg.stat_override.as_ref().and_then(|o| o.equal.as_ref());
+    let tuned = cfg.next.as_ref().and_then(|n| n.tune.as_ref());
+    run::check_skills_known(
+        &data,
+        eq.into_iter()
+            .flat_map(|e| e.kits.iter().flatten().map(|k| ("kit", k[0])))
+            .chain(
+                tuned
+                    .into_iter()
+                    .flat_map(|t| t.book.skills.keys().map(|&k| ("skill book", k))),
+            ),
+    )?;
+    std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+    // Everything in a folder comes from the same config, binary and data.
+    let header = prov.header();
+    let shared = |h: &str| -> Vec<String> {
+        h.lines()
+            .filter(|l| !l.starts_with("# command=") && !l.starts_with("# tool="))
+            .map(String::from)
+            .collect()
+    };
+    for p in &others {
+        let h = std::fs::read_to_string(p).map_err(|e| e.to_string())?;
+        if shared(&h) != shared(&header) {
+            return Err(format!(
+                "{} was started with another config, binary or data",
+                out.display()
+            ));
+        }
+    }
+    if !hf.exists() {
+        std::fs::write(out.join("config.json"), text).map_err(|e| e.to_string())?;
+        std::fs::write(&hf, &header).map_err(|e| e.to_string())?;
+    }
+    let t = Instant::now();
+    let hash = format!("{:016x}", fnv1a64(header.as_bytes()));
+    match a.cmd.as_str() {
+        "tune" => next::tune(&cfg, &data, &header, &hash, &out, a.threads)?,
+        "score" => next::score(&cfg, &data, &header, &out, a.threads)?,
+        "lineups" => warp::lineups(&cfg, &data, &header, &out, a.threads)?,
+        "warp" => warp::warp(&cfg, &data, &header, &out, a.threads)?,
+        _ => warp::matches(&cfg, &data, &header, &out, a.threads)?,
+    }
+    println!(
+        "{}: {:.1}s -> {}",
+        a.cmd,
         t.elapsed().as_secs_f64(),
         out.display()
     );
