@@ -7,8 +7,10 @@ pub mod cli;
 pub mod config;
 pub mod draftsim;
 pub mod experiment;
+pub mod next;
 pub mod rules;
 pub mod run;
 pub mod study;
+pub mod warp;
 #[cfg(test)]
 mod tests;

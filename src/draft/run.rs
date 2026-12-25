@@ -302,6 +302,42 @@ pub struct RunnerResult {
     pub spot_struggle_time: f32,
     pub rushed_time: f32,
     pub start_delay: f32,
+    pub pacing: Pacing,
+}
+
+/// Position keeping of one runner, and where it was at two moments of the race.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Pacing {
+    /// Metres run in pace-up mode, and in the stronger mode that starts when a style that belongs behind is ahead.
+    pub pace_up_m: f32,
+    pub pace_up_ex_m: f32,
+    /// Metres run in pace-down mode.
+    pub pace_down_m: f32,
+    /// Distance run at a fixed clock time, `MARK_SHARE` of the course at 20 m/s: compares races with the same seed.
+    pub at_mark: f32,
+    /// Metres behind the leader when the leader starts the last third.
+    pub behind_leader: f32,
+}
+
+/// About where position keeping ends (section 10 of 24).
+const MARK_SHARE: f32 = 10.0 / 24.0;
+
+/// Distance of horse `h` at time `t`, between the two recorded frames around it.
+fn distance_at(frames: &[crate::api::Frame], h: usize, t: f32) -> f32 {
+    let i = frames.partition_point(|f| f.time < t);
+    let Some(b) = frames.get(i) else {
+        return frames.last().map_or(0.0, |f| f.horses[h].distance);
+    };
+    if i == 0 {
+        return b.horses[h].distance;
+    }
+    let a = &frames[i - 1];
+    let x = if b.time > a.time {
+        (t - a.time) / (b.time - a.time)
+    } else {
+        1.0
+    };
+    a.horses[h].distance + x * (b.horses[h].distance - a.horses[h].distance)
 }
 
 impl RunnerResult {
@@ -393,6 +429,28 @@ pub fn run_race_full(
             _ => {}
         }
     }
+    let frames = &race.recorder.frames;
+    let mark = race.info.phase_distances.course_distance * MARK_SHARE / 20.0;
+    let late = race.info.phase_distances.course_distance * 2.0 / 3.0;
+    let lead = |f: &crate::api::Frame| f.horses.iter().fold(0f32, |x, h| x.max(h.distance));
+    let late_frame = frames.iter().find(|f| lead(f) >= late).or(frames.last());
+    let mut pacing: Vec<Pacing> = (0..n)
+        .map(|h| Pacing {
+            at_mark: distance_at(frames, h, mark),
+            behind_leader: late_frame.map_or(0.0, |f| lead(f) - f.horses[h].distance),
+            ..Default::default()
+        })
+        .collect();
+    for s in &race.recorder.spans {
+        let p = &mut pacing[s.horse];
+        let to = match s.kind {
+            span_kind::PACE_UP => &mut p.pace_up_m,
+            span_kind::PACE_UP_EX => &mut p.pace_up_ex_m,
+            span_kind::PACE_DOWN => &mut p.pace_down_m,
+            _ => continue,
+        };
+        *to += distance_at(frames, s.horse, s.end) - distance_at(frames, s.horse, s.start);
+    }
     let places: Vec<i32> = (0..n)
         .map(|slot| race.horses[setup.gate_of_slot[slot]].finish_order + 1)
         .collect();
@@ -450,6 +508,7 @@ pub fn run_race_full(
                 spot_struggle_time: spot[g],
                 rushed_time: rushed[g],
                 start_delay: r.start_delay_time,
+                pacing: pacing[g],
             }
         })
         .collect();
